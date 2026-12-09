@@ -1,6 +1,17 @@
 import { z } from 'zod';
 import { isIP } from 'node:net';
 
+const jwtSecret = z.string().trim().regex(/^[a-f0-9]{64}$/i)
+  .transform((value) => value.toLowerCase())
+  .refine((value) => new Set(value.match(/../g)).size >= 16, 'Use a randomly generated 32-byte secret');
+
+function tokenLifetime(maxSeconds) {
+  const units = { s: 1, m: 60, h: 3600, d: 86400 };
+  return z.string().regex(/^[1-9]\d{0,6}[smhd]$/)
+    .transform((value) => Number(value.slice(0, -1)) * units[value.at(-1)])
+    .pipe(z.number().int().min(1).max(maxSeconds));
+}
+
 const environmentSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z.string().trim().default('').refine(
@@ -19,6 +30,11 @@ const environmentSchema = z.object({
   DNS_SERVERS: z.string().trim().default('')
     .transform((value) => value === '' ? [] : value.split(',').map((server) => server.trim()))
     .refine((servers) => servers.every((server) => isIP(server) !== 0), 'Must be a comma-separated list of IP addresses'),
+  JWT_ACCESS_SECRET: jwtSecret,
+  JWT_REFRESH_SECRET: jwtSecret,
+  JWT_ACCESS_EXPIRES_IN: tokenLifetime(3600).prefault('15m'),
+  JWT_REFRESH_EXPIRES_IN: tokenLifetime(30 * 86400).prefault('7d'),
+  BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 }).superRefine((value, context) => {
   if (value.NODE_ENV === 'production' && !value.MONGODB_URI) {
     context.addIssue({
@@ -26,6 +42,12 @@ const environmentSchema = z.object({
       path: ['MONGODB_URI'],
       message: 'Required in production',
     });
+  }
+  if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
+    context.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'Use independent secrets' });
+  }
+  if (value.JWT_REFRESH_EXPIRES_IN <= value.JWT_ACCESS_EXPIRES_IN) {
+    context.addIssue({ code: 'custom', path: ['JWT_REFRESH_EXPIRES_IN'], message: 'Must outlast access tokens' });
   }
 });
 
@@ -43,5 +65,10 @@ export function readConfig(environment = process.env) {
     corsOrigin: result.data.CORS_ORIGIN,
     nodeEnv: result.data.NODE_ENV,
     dnsServers: result.data.DNS_SERVERS,
+    jwtAccessSecret: Buffer.from(result.data.JWT_ACCESS_SECRET, 'hex'),
+    jwtRefreshSecret: Buffer.from(result.data.JWT_REFRESH_SECRET, 'hex'),
+    jwtAccessSeconds: result.data.JWT_ACCESS_EXPIRES_IN,
+    jwtRefreshSeconds: result.data.JWT_REFRESH_EXPIRES_IN,
+    bcryptSaltRounds: result.data.BCRYPT_SALT_ROUNDS,
   };
 }

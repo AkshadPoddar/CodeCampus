@@ -2,13 +2,50 @@
 
 ## Phase status
 - [x] Phase 1: Project Foundation — finalized December 8, 2026; all acceptance criteria satisfied with automated, live, and user-confirmed manual evidence below.
-- [ ] Phase 2: Authentication and role-based authorization — requires approval.
+- [ ] Phase 2: Authentication and role-based authorization — implemented and verified against an isolated real MongoDB and Edge browser. Local Atlas and Postman Desktop sign-off is pending.
 - [ ] Phase 3: Problem library and test-case management.
 - [ ] Phase 4: Monaco Editor and isolated Judge0 engine; Java first.
 - [ ] Phase 5: Student dashboard, analytics, DSA weakness analysis, readiness evidence.
 - [ ] Phase 6: Smart revision, placement tracks, assessment simulation.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Phase 2 verification — December 8, 2026
+
+Phase 2 implements student registration, login, bcrypt password storage, JWT access and refresh, session rotation and revocation, server-enforced roles, an interactive privileged-account CLI, React route guards, and real protected dashboard profile screens. The problem library and later phases await approval.
+
+### Automated checks
+
+| Check | Result |
+| --- | --- |
+| `npm.cmd --prefix server test` | 115 passed across 7 files, zero failed or skipped. Includes all 56 Phase 1 tests. Supertest uses mocked auth persistence and real bcrypt/JWT primitives. |
+| `npm.cmd --prefix client test` | 7 passed, zero failed or skipped. Covers password validation, public and protected Axios requests, single-flight refresh, retry limits, and session changes. |
+| `npm.cmd --prefix client run lint` | Passed. |
+| `npm.cmd --prefix client run build` | Passed. |
+| `node scripts/validate-postman.mjs` | Passed structure and pre-request/response-script syntax for 18 requests. |
+| `npm audit` for both packages | Zero known vulnerabilities reported on December 8, 2026. |
+
+### Runtime checks
+
+- Started the actual Express entry point, Vite, and a separate loopback MongoDB Community 8.0.38 server. HTTP liveness and actual database readiness both returned `200`.
+- Confirmed real unique-index enforcement under concurrent registration (`201` and `409`), bcrypt and refresh hashes in storage, the refresh TTL index, `401` when signed out, `403` for the wrong role, and a database role change taking effect with the original access token.
+- Confirmed concurrent use of one refresh token yields one success and one `401`, invalidates the rotated cookie for that family, and leaves the user's other session usable. Confirmed logout rejects reuse of the logged-out refresh cookie.
+- Used headless Edge with the real API and database for password confirmation and visibility, invalid login, all three dashboard routes, an access-denied redirect, restoration after a reload, two-tab restoration, automatic refresh after access expiration, and logout. `API online` was visible. Registration had no horizontal overflow from 320px through 1440px at the tested widths. The 375px registration screen was visually inspected.
+- Fixed an issue found in the real database run. Mongoose attempted auto-creation before the connection was ready with query buffering disabled. Auth indexes now initialize explicitly once persistence is available. The full integration flow passed after the fix.
+- The privileged CLI rejected a public role and non-interactive input. The browser role checks used synthetic accounts created with the CLI's shared creation service in the isolated database.
+
+### Local credential-dependent checks
+
+- Add independent JWT signing secrets to the existing `server/.env` and restart the backend. Both entries were absent during handoff. The recorded Phase 1 Atlas check below predates this auth work. Phase 2 database and browser checks used an isolated MongoDB with synthetic accounts.
+- Run the interactive CLI in a local terminal when privileged Atlas accounts are needed. Confirm the prompts and role logins, then import the updated collection and environment in Postman Desktop and execute the authentication requests.
+
+Follow the [setup and manual verification steps](../README.md#manual-browser-verification). The [API specification](API_SPEC.md) and [architecture](ARCHITECTURE.md) describe token lifetime, concurrency, and production limitations.
+
+### Registration college picker — December 9, 2026
+
+- Added suggestions from a bundled AISHE snapshot covering 71,465 institutions across 36 states and union territories. Suggestions show district and state when available. The college field accepts manual entry and remains optional.
+- Client tests passed (9), server tests passed (115), and client lint, production build, and Postman validation passed.
+- Tested the production preview in Edge with stubs for the auth API. Verified keyboard and touch selection, a single directory download on first search, the no-results and unavailable states, and the selected name in the registration request.
 
 ## Phase 1 implementation checklist
 - [x] Inspect empty directory and installed tools.
@@ -74,9 +111,9 @@ All Phase 1 acceptance criteria are complete. No unresolved implementation block
 - Native Node/c-ares DNS discovery remains an environment limitation; the explicitly configured development workaround works. Production deployment is outside Phase 1 and must have functioning DNS without relying on the development-only override.
 - Checked real local `.env` credentials only in memory during the candidate/browser-bundle scan; no values were printed, written to documentation, or changed. Git ignores `.env` variants, dependencies, builds, logs, private keys, credential files, and QA/audit caches; `.env.example` and both lockfiles are eligible.
 - First-commit preparation is complete: 54 eligible project files, no staged/tracked files, and no commits. README contains explicit manual staging, staged-diff review, and first-commit commands. No automatic staging or commit occurred.
-- No additional manual Phase 1 acceptance work remains. Keep local secrets private and rerun checks after future changes. Phase 2 requires explicit approval; JWT, bcrypt, accounts, protected APIs, judging, analytics, and dashboards remain unimplemented.
+- No additional manual Phase 1 acceptance work remained at finalization. The Phase 2 approval and current status are recorded above.
 
-Automated simulated readiness and database lifecycle tests are not Atlas integration tests. Real connectivity was independently verified through the actual server startup and HTTP readiness endpoint during the DNS follow-up below. External account creation, paid services, deployment, and Phase 2 remain outside this implementation.
+Phase 1 connectivity was independently verified through startup and HTTP readiness during the DNS follow-up below. The historical Phase 1 checks here describe the foundation at its finalization.
 
 ## Database diagnostics follow-up — December 6, 2026
 - Inspected dotenv loading and effective configuration without printing values. The server-relative `.env` path is correct, the URI is present and passes current validation, and no shell `MONGODB_URI` overrides it. No obvious template placeholders or insecure TLS URI options were found.

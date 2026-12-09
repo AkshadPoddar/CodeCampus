@@ -1,6 +1,12 @@
 import { ZodError } from 'zod';
 import { ApiError } from '../utils/ApiError.js';
 
+const databaseUnavailableErrors = new Set([
+  'MongoNetworkError', 'MongoNetworkTimeoutError', 'MongoServerSelectionError',
+  'MongooseServerSelectionError', 'MongoNotConnectedError', 'MongoTopologyClosedError',
+  'MongoPoolClearedError', 'MongoPoolClosedError',
+]);
+
 export function notFound(request, response, next) {
   next(new ApiError(404, 'API route not found'));
 }
@@ -14,12 +20,18 @@ export function errorHandler(error, request, response, next) {
 
   if (error instanceof ApiError) {
     statusCode = error.statusCode;
-    message = error.statusCode >= 500 ? 'Internal server error' : error.message;
+    message = statusCode === 503 ? 'Database is unavailable' : statusCode >= 500 ? 'Internal server error' : error.message;
     errors = error.statusCode >= 500 ? [] : error.errors;
+  } else if (databaseUnavailableErrors.has(error.name)) {
+    statusCode = 503;
+    message = 'Database is unavailable';
   } else if (error instanceof ZodError) {
     statusCode = 400;
     message = 'Validation failed';
-    errors = error.issues.map((issue) => ({ field: issue.path.join('.'), message: issue.message }));
+    errors = error.issues.map((issue) => ({
+      field: issue.path.join('.'),
+      message: issue.code === 'unrecognized_keys' ? 'Remove unrecognized fields' : issue.message,
+    }));
   } else if (error.type === 'entity.parse.failed') {
     statusCode = 400;
     message = 'Invalid JSON request body';

@@ -1,14 +1,21 @@
-# Proposed MongoDB schema
+# MongoDB schema
 
-**Design only. Phase 1 creates no application models or collections.** Mongoose establishes a connection; real schemas are introduced with their features. Every collection below is proposed and must be reviewed in its implementation phase.
+Phase 2 introduces `users` and `refreshSessions`. The other collections are planned and will be reviewed in their implementation phase. Store dates in UTC and use MongoDB ObjectIds for references.
 
-Use MongoDB ObjectIds for references and `createdAt`/`updatedAt` timestamps. Store dates in UTC. References connect documents without duplicating passwords, hidden answers, or authoritative attempt records.
+## Implemented in Phase 2
+
+| Collection | Fields | Indexes and constraints |
+| --- | --- | --- |
+| `users` | `_id` ObjectId, `fullName`, `email`, `passwordHash`, `role`, optional `college`, `department`, and `graduationYear`, `isActive`, `lastLoginAt`, `createdAt`, `updatedAt` | Unique trimmed lowercase email. Roles are `student`, `coordinator`, and `admin`. Defaults are `student`, `isActive: true`, and `lastLoginAt: null`. The password hash is excluded from ordinary query results and the public profile serializer. |
+| `refreshSessions` | `_id` family UUID, `userId` ObjectId reference, current `tokenId` UUID, current `tokenHash` SHA-256 hex, `expiresAt`, `revokedAt`, `createdAt`, `updatedAt` | Unique `_id` and `tokenId`, lookup index on `userId`, and TTL index on `expiresAt` with zero delay configured. `revokedAt` starts as `null`. The API checks expiration on every refresh because TTL deletion is asynchronous. |
+
+Each login creates a family, so several devices can sign in independently. Rotation updates the current token ID and hash in the same record. The fixed expiration and revocation timestamp apply to the entire family. See the [refresh sequence](ARCHITECTURE.md#refresh).
+
+## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
-| `users` | name, normalized email, passwordHash, role (`student`, `placement_coordinator`, `admin`), collegeId, account status | Unique email; index collegeId/role. Hash excluded from ordinary selection and every response. Default student role. |
 | `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
-| `refreshSessions` | userId, tokenHash, expiresAt, revokedAt, rotation metadata | User reference; unique token hash; TTL on expiresAt. Exact JWT/session design belongs to Phase 2. |
 | `topics` | name, unique slug | Canonical DSA topics for filtering and analytics. |
 | `problems` | slug, currentVersionId, topicIds, visibility, collegeId if private, authorId, archivedAt | Unique slug; indexes for difficulty/topic browsing where fields are stored; public/private access enforced server-side. |
 | `problemVersions` | problemId, version, title, statement, difficulty, Java starter/runner metadata, limits, publication state | Unique problemId/version. Published versions immutable; submissions pin a version. Exact Java submission contract is reviewed before judging implementation. |
@@ -26,7 +33,7 @@ Use MongoDB ObjectIds for references and `createdAt`/`updatedAt` timestamps. Sto
 ## Key relationships
 One college has many students/coordinators. One problem has many versions, and one version has many test cases and submissions. One student has many submissions, topic statistics, revision items, and assessment attempts.
 
-The initial proposed user model has one college affiliation. Cross-college coordinators or multiple memberships require an explicit design change; do not quietly grant global coordinator access. Administrators have a trusted platform-level role.
+The Phase 2 `college` field is optional profile text. Future coordinator access requires verified membership records and college-scoped queries. Cross-college memberships need their own access policy. Administrators have a trusted platform-level role.
 
 ## Integrity and retention
 - Normalize emails before enforcing uniqueness. Validate reference IDs and access to referenced resources.

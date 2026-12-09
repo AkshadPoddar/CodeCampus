@@ -7,19 +7,58 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 2);
+assert.equal(collection.item.length, 3);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
-const paths = ['/api/v1/health', '/api/v1/health/ready'];
-for (const [index, item] of collection.item.entries()) {
-  assert.equal(item.request.method, 'GET');
-  assert.equal(item.request.url.raw, `{{baseUrl}}${paths[index]}`);
-  assert.equal(`/${item.request.url.path.join('/')}`, paths[index]);
-  const tests = item.event.find((event) => event.listen === 'test');
-  assert.ok(tests.script.exec.length > 0);
-  new vm.Script(tests.script.exec.join('\n'));
+for (const role of ['student', 'coordinator', 'admin']) {
+  assert.match(environment.values.find((value) => value.key === `${role}Email`).value, /@example\.test$/);
+}
+for (const key of ['accessToken', 'studentPassword', 'coordinatorPassword', 'adminPassword']) {
+  const variable = environment.values.find((value) => value.key === key);
+  assert.equal(variable.type, 'secret');
+  assert.equal(variable.value, '');
 }
 
-console.info('Postman collection/environment structure and test-script syntax passed.');
-console.info('This validates export structure, not an actual Postman desktop import.');
+function validateRequest(item, method, path) {
+  assert.equal(item.request.method, method);
+  assert.equal(item.request.url.raw, `{{baseUrl}}/api/v1/${path}`);
+  assert.equal(item.request.url.path.join('/'), `api/v1/${path}`);
+  assert.ok(item.event.find(({ listen }) => listen === 'test')?.script.exec.length > 0);
+  for (const { script } of item.event) new vm.Script(script.exec.join('\n'));
+}
+
+validateRequest(collection.item[0], 'GET', 'health');
+validateRequest(collection.item[1], 'GET', 'health/ready');
+
+const folder = collection.item[2];
+assert.equal(folder.name, 'Authentication');
+const expected = [
+  ['Register student', 'POST', 'auth/register'],
+  ['Duplicate registration', 'POST', 'auth/register'],
+  ['Invalid registration', 'POST', 'auth/register'],
+  ['Attempted privileged public registration', 'POST', 'auth/register'],
+  ['Invalid login', 'POST', 'auth/login'],
+  ['Unauthorized request', 'GET', 'auth/me'],
+  ['Login student', 'POST', 'auth/login'],
+  ['Get current user', 'GET', 'auth/me'],
+  ['Student dashboard access', 'GET', 'student/dashboard'],
+  ['Forbidden role access', 'GET', 'admin/dashboard'],
+  ['Refresh access token', 'POST', 'auth/refresh'],
+  ['Logout', 'POST', 'auth/logout'],
+  ['Login coordinator', 'POST', 'auth/login'],
+  ['Coordinator dashboard access', 'GET', 'coordinator/dashboard'],
+  ['Login admin', 'POST', 'auth/login'],
+  ['Administrator dashboard access', 'GET', 'admin/dashboard'],
+];
+assert.equal(folder.item.length, expected.length);
+for (const [name, method, path] of expected) {
+  const item = folder.item.find((entry) => entry.name === name);
+  assert.ok(item, name);
+  validateRequest(item, method, path);
+  if (['auth/login', 'auth/refresh', 'auth/logout'].includes(path)) {
+    assert.equal(item.request.header.find(({ key }) => key === 'Origin')?.value, '{{frontendOrigin}}');
+  }
+}
+
+console.info('Postman export check passed for 18 requests and all pre-request and response scripts.');
