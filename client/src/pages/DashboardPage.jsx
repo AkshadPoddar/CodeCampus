@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { protectedApi } from '../services/api.js';
 import { authRequestError, dashboardPath } from '../utils/auth.js';
 
 const dashboards = {
-  student: { title: 'Student dashboard', future: 'Coding practice, submission history, and placement preparation will be added in future phases.' },
+  student: { title: 'Student dashboard', future: 'Browse the problem library and prepare for coding practice.' },
   coordinator: { title: 'Placement coordinator dashboard', future: 'College assessments, private contests, and student performance reports will be added in future phases.' },
-  admin: { title: 'Administrator dashboard', future: 'User, problem, and platform management will be added in future phases.' },
+  admin: { title: 'Administrator dashboard', future: 'Manage the global problem library, test cases, and publication.' },
 };
 
 export function DashboardPage({ role }) {
@@ -54,6 +55,12 @@ export function DashboardPage({ role }) {
           {user.department && <div><dt>Department</dt><dd>{user.department}</dd></div>}
           {user.graduationYear && <div><dt>Graduation year</dt><dd>{user.graduationYear}</dd></div>}
         </dl>}
+        {user && <div className="problem-row-actions dashboard-problem-actions">
+          {role === 'admin' ? <>
+            <Link className="button-primary" to="/admin/problems">Manage problems</Link>
+            <Link className="problem-button" to="/admin/problems/new">Create problem</Link>
+          </> : <Link className="button-primary" to="/problems">Browse problems</Link>}
+        </div>}
       </section>
     </div>
   );

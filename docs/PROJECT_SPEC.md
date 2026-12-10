@@ -11,7 +11,7 @@ The project is being built by a third-year AIML student learning full-stack deve
 - Phase 2 enforces server-side authentication and roles. Resource ownership and verified college scope are required when those resources are introduced.
 - Future integrations: Monaco Editor, isolated Judge0 execution, Recharts.
 - Tests use Vitest, Supertest, and Node's test runner. Postman supports API exploration.
-- Java is the first supported judge language. Execution is not part of Phase 1.
+- Java is the first supported judge language. Phase 3 provides read-only starters and standard input/output metadata. Execution begins in Phase 4.
 - Use free services where feasible. Do not subscribe, deploy, or enable paid execution automatically.
 
 These decisions replace the earlier Next.js/PostgreSQL/JDoodle proposal. Future judge runtime, provider limits, runner contract, queue, and deployment choices must be verified before their implementation phase.
@@ -24,10 +24,17 @@ These decisions replace the earlier Next.js/PostgreSQL/JDoodle proposal. Future 
 - React authentication screens and in-memory access tokens. A refresh cookie restores a session after a page reload.
 - Automated tests and Postman requests for the authentication and role boundaries. See [progress and verification](PROGRESS.md).
 
+## Phase 3 deliverables
+
+- An authenticated problem library with title search, topic and difficulty filters, server-side sorting and pagination, and public problem statements and examples. Students and coordinators share read access.
+- Global administrator tools for creating and editing drafts, managing sample and hidden cases, previewing, publishing, unpublishing, archiving, and restoring.
+- Separate test-case storage and sample-only read projections. Published and archived records require a transition to draft before editing.
+- A 24-topic catalog, read-only Java starters, execution metadata, and 30 starter problems with independently verified fixtures. An explicit seed command requires an existing active administrator.
+- Automated model, API, dataset, frontend, and isolated replica-set checks. Manual Atlas and Postman Desktop sign-off are tracked in the progress log. [Verification evidence](PROGRESS.md)
+
 ## Planned functional requirements
 
-3. Coding problem library with search, pagination, difficulty, and topic filters.
-4. Monaco coding editor, Java starter code, and understandable execution feedback.
+4. Monaco coding editor and understandable execution feedback.
 5. Automated execution through Judge0, never the application server.
 6. Sample and hidden test evaluation, with hidden material inaccessible to students.
 7. Private submission history, verdicts, and execution metrics.
@@ -50,9 +57,9 @@ For analytics and readiness, define minimum evidence, sparse-data behavior, topi
 - Responsive dark React shell, landing page, honest future-module navigation, and a real API status indicator.
 - Importable Postman files and automated health/security-boundary tests.
 
-## Phase 2 boundary
+## Phase 3 boundary
 
-The dashboards display authenticated profile information and describe planned features. Problem authoring, judging, submissions, contests, analytics, ownership rules for those records, and institutional verification are future work.
+The library and authoring tools cover global problems. Judging, submissions, per-student solved status, problem versioning, contests, analytics, verified college membership, and college-scoped assessment authoring belong to future phases.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -63,7 +70,7 @@ The dashboards display authenticated profile information and describe planned fe
 - Postman exports are valid importable JSON; separately record whether Postman UI import was tested.
 - Documentation and Git exclusions exist; no secrets are tracked.
 
-Without Atlas credentials, the database integration acceptance item stays pending. Do not mark all acceptance criteria complete in that state.
+Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 2 is approved. Phase 3 requires explicit approval. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 3 is approved. Phase 4 requires explicit approval. Keep project context and verification evidence in the repository.

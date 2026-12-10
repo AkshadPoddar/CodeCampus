@@ -2,7 +2,7 @@
   "info": {
     "_postman_id": "662d616a-e05a-4b69-8d3a-cb80caf016b9",
     "name": "CodeCampus API",
-    "description": "Select CodeCampus Local. Health and readiness are public. Authentication uses local credentials and the Postman cookie jar.",
+    "description": "Select CodeCampus Local. Health and readiness are public. Authentication uses local credentials and the cookie jar. Problem requests use separate access tokens for each role.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
@@ -478,7 +478,8 @@
                   "  pm.expect(data.accessToken).to.be.a('string');",
                   "  pm.expect(pm.response.headers.get('Set-Cookie')).to.include('HttpOnly');",
                   "});",
-                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);"
+                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);",
+                  "if (pm.response.code === 200 && pm.response.json().data.user.role === 'student') pm.environment.set('studentAccessToken', pm.response.json().data.accessToken);"
                 ]
               }
             }
@@ -671,7 +672,8 @@
                   "  pm.expect(data.accessToken).to.be.a('string');",
                   "  pm.expect(pm.response.headers.get('Set-Cookie')).to.include('HttpOnly');",
                   "});",
-                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);"
+                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);",
+                  "if (pm.response.code === 200) { const { user, accessToken } = pm.response.json().data; pm.environment.set(user.role + 'AccessToken', accessToken); }"
                 ]
               }
             }
@@ -718,7 +720,8 @@
                   "  pm.expect(cookie).to.include('codecampus_refresh=; Path=/api/v1/auth');",
                   "  pm.expect(cookie).to.include('01 Jan 1970');",
                   "});",
-                  "if (pm.response.code === 200) pm.environment.set('accessToken', '');"
+                  "if (pm.response.code === 200) pm.environment.set('accessToken', '');",
+                  "if (pm.response.code === 200) ['student', 'coordinator', 'admin'].forEach((role) => pm.environment.unset(role + 'AccessToken'));"
                 ]
               }
             }
@@ -794,7 +797,8 @@
                   "  pm.expect(data.accessToken).to.be.a('string');",
                   "  pm.expect(pm.response.headers.get('Set-Cookie')).to.include('HttpOnly');",
                   "});",
-                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);"
+                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);",
+                  "if (pm.response.code === 200 && pm.response.json().data.user.role === 'coordinator') pm.environment.set('coordinatorAccessToken', pm.response.json().data.accessToken);"
                 ]
               }
             }
@@ -919,7 +923,8 @@
                   "  pm.expect(data.accessToken).to.be.a('string');",
                   "  pm.expect(pm.response.headers.get('Set-Cookie')).to.include('HttpOnly');",
                   "});",
-                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);"
+                  "if (pm.response.code === 200) pm.environment.set('accessToken', pm.response.json().data.accessToken);",
+                  "if (pm.response.code === 200 && pm.response.json().data.user.role === 'admin') pm.environment.set('adminAccessToken', pm.response.json().data.accessToken);"
                 ]
               }
             }
@@ -969,6 +974,1832 @@
                   "  pm.expect(Object.keys(user).every((key) => ['id', 'fullName', 'email', 'role', 'college', 'department', 'graduationYear'].includes(key))).to.equal(true);",
                   "  pm.expect(user.role).to.equal('admin');",
                   "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem Library",
+      "item": [
+        {
+          "name": "List published problems",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Summaries and pagination use the public contract', () => {",
+                  "  const { items, pagination } = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an('array'); pm.expect(pagination.totalItems).to.be.at.least(items.length);",
+                  "  pm.expect(items.every((row) => Object.keys(row).sort().join(',') === 'difficulty,problemNumber,slug,title,topics')).to.equal(true);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Search by title",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems?search=Postman",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "search",
+                  "value": "Postman"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Summaries and pagination use the public contract', () => {",
+                  "  const { items, pagination } = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an('array'); pm.expect(pagination.totalItems).to.be.at.least(items.length);",
+                  "  pm.expect(items.every((row) => Object.keys(row).sort().join(',') === 'difficulty,problemNumber,slug,title,topics')).to.equal(true);",
+                  "});",
+                  "pm.test('All results match the title search', () => pm.expect(pm.response.json().data.items.every((row) => /postman/i.test(row.title))).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Filter by difficulty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems?difficulty=easy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "difficulty",
+                  "value": "easy"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Summaries and pagination use the public contract', () => {",
+                  "  const { items, pagination } = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an('array'); pm.expect(pagination.totalItems).to.be.at.least(items.length);",
+                  "  pm.expect(items.every((row) => Object.keys(row).sort().join(',') === 'difficulty,problemNumber,slug,title,topics')).to.equal(true);",
+                  "});",
+                  "pm.test('All results are easy', () => pm.expect(pm.response.json().data.items.every((row) => row.difficulty === 'easy')).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Filter by topic",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems?topic=mathematics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "topic",
+                  "value": "mathematics"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Summaries and pagination use the public contract', () => {",
+                  "  const { items, pagination } = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an('array'); pm.expect(pagination.totalItems).to.be.at.least(items.length);",
+                  "  pm.expect(items.every((row) => Object.keys(row).sort().join(',') === 'difficulty,problemNumber,slug,title,topics')).to.equal(true);",
+                  "});",
+                  "pm.test('All results include mathematics', () => pm.expect(pm.response.json().data.items.every((row) => row.topics.includes('mathematics'))).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Page and sort results",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems?page=1&limit=2&sort=problemNumber&order=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "2"
+                },
+                {
+                  "key": "sort",
+                  "value": "problemNumber"
+                },
+                {
+                  "key": "order",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Summaries and pagination use the public contract', () => {",
+                  "  const { items, pagination } = pm.response.json().data;",
+                  "  pm.expect(items).to.be.an('array'); pm.expect(pagination.totalItems).to.be.at.least(items.length);",
+                  "  pm.expect(items.every((row) => Object.keys(row).sort().join(',') === 'difficulty,problemNumber,slug,title,topics')).to.equal(true);",
+                  "});",
+                  "pm.test('Page size and ordering are applied', () => { const { items, pagination } = pm.response.json().data; pm.expect(pagination.limit).to.equal(2); pm.expect(items.length).to.be.at.most(2); if (items.length === 2) pm.expect(items[0].problemNumber).to.be.above(items[1].problemNumber); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get topic catalog",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Catalog exposes stable IDs and labels', () => pm.expect(pm.response.json().data.topics).to.deep.include({ id: 'mathematics', label: 'Mathematics' }));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read published problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{qaProblemSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{qaProblemSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Returns only student-facing fields and exactly two sample cases', () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.sampleTestCases).to.have.lengthOf(2);",
+                  "  pm.expect(data.sampleTestCases.every((item) => Object.keys(item).sort().join(',') === 'expectedOutput,explanation,input,order')).to.equal(true);",
+                  "  ['hiddenTestCases', 'publication', 'referenceSolution', 'createdBy', 'updatedBy', 'status'].forEach((key) => pm.expect(data).to.not.have.property(key));",
+                  "  pm.expect(Object.keys(data.starterCode)).to.deep.equal(['java']);",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read missing problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/nonexistent-postman-problem",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "nonexistent-postman-problem"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject invalid page size",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems?limit=51",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "51"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administrator Problems",
+      "item": [
+        {
+          "name": "List drafts as administrator",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems?status=draft&sort=updatedAt&order=desc",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft"
+                },
+                {
+                  "key": "sort",
+                  "value": "updatedAt"
+                },
+                {
+                  "key": "order",
+                  "value": "desc"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('All returned rows are drafts', () => pm.expect(pm.response.json().data.items.every((row) => row.status === 'draft' && Boolean(row.id))).to.equal(true));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create synthetic draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{qaDraftBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('qaDraftBody', JSON.stringify({ title: 'Postman Sum ' + Date.now() + '-' + Math.floor(Math.random() * 100000) }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Starts as an incomplete draft', () => { const data = pm.response.json().data; pm.expect(data.status).to.equal('draft'); pm.expect(data.publication.ready).to.equal(false); });",
+                  "if (pm.response.code === 201) { const data = pm.response.json().data; pm.environment.set('qaProblemId', data.id); pm.environment.set('qaProblemSlug', data.slug); }"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read administrator problem details",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Includes administrator checklist', () => pm.expect(pm.response.json().data.publication.checks.length).to.be.above(0));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Preview draft sample data",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/preview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "preview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Preview omits administrator-only fields', () => { const data = pm.response.json().data; pm.expect(data.sampleTestCases).to.be.an('array'); pm.expect(data).to.not.have.property('createdBy'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject incomplete publication",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Lists missing sample and hidden cases', () => { const fields = pm.response.json().errors.map((item) => item.field); pm.expect(fields).to.include.members(['sampleTestCases', 'hiddenTestCases']); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Complete draft content",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Print the total of two signed changes to a practice ledger.\",\n  \"difficulty\": \"easy\",\n  \"topics\": [\n    \"mathematics\"\n  ],\n  \"constraints\": [\n    \"Both values are between -100 and 100.\"\n  ],\n  \"inputFormat\": \"Read two whitespace-separated integers.\",\n  \"outputFormat\": \"Print their sum.\",\n  \"starterCode\": {\n    \"java\": \"import java.util.Scanner;\\npublic class Main {\\n public static void main(String[] args) {\\n  Scanner in = new Scanner(System.in);\\n  int a = in.nextInt(), b = in.nextInt();\\n }\\n}\\n\"\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Keeps the original slug', () => pm.expect(pm.response.json().data.slug).to.equal(pm.environment.get('qaProblemSlug')));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Publish ready problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Lifecycle state updated', () => pm.expect(pm.response.json().data.status).to.equal('published'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Unpublish problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/unpublish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "unpublish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Lifecycle state updated', () => pm.expect(pm.response.json().data.status).to.equal('draft'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archive problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "archive"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Lifecycle state updated', () => pm.expect(pm.response.json().data.status).to.equal('archived'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Restore archived problem as draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/restore",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "restore"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Lifecycle state updated', () => pm.expect(pm.response.json().data.status).to.equal('draft'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Administrator Test Cases",
+      "item": [
+        {
+          "name": "Add sample case one",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"sample\",\n  \"order\": 10,\n  \"input\": \"5 7\\n\",\n  \"expectedOutput\": \"12\\n\",\n  \"explanation\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "if (pm.response.code === 201) pm.environment.set('qaSampleCaseId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Add sample case two",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"sample\",\n  \"order\": 20,\n  \"input\": \"-5 1\\n\",\n  \"expectedOutput\": \"-4\\n\",\n  \"explanation\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Add hidden case 1",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"hidden\",\n  \"order\": 30,\n  \"input\": \"98 99\\n\",\n  \"expectedOutput\": \"197\\n\",\n  \"explanation\": \"PRIVATE_QA_MARKER\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Preserves hidden visibility', () => pm.expect(pm.response.json().data.visibility).to.equal('hidden'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Add hidden case 2",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"hidden\",\n  \"order\": 40,\n  \"input\": \"-90 -80\\n\",\n  \"expectedOutput\": \"-170\\n\",\n  \"explanation\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Preserves hidden visibility', () => pm.expect(pm.response.json().data.visibility).to.equal('hidden'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Add hidden case 3",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"hidden\",\n  \"order\": 50,\n  \"input\": \"50 -50\\n\",\n  \"expectedOutput\": \"0\\n\",\n  \"explanation\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Preserves hidden visibility', () => pm.expect(pm.response.json().data.visibility).to.equal('hidden'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Add disposable test case",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"visibility\": \"hidden\",\n  \"order\": 90,\n  \"input\": \"10 10\\n\",\n  \"expectedOutput\": \"20\\n\",\n  \"explanation\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "if (pm.response.code === 201) pm.environment.set('qaDisposableCaseId', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Update sample test case",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases/{{qaSampleCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases",
+                "{{qaSampleCaseId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"input\": \" 5\\n7 \\n\",\n  \"expectedOutput\": \"12\\n\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Multiline stream round trips verbatim', () => pm.expect(pm.response.json().data.input).to.equal(' 5\\n7 \\n'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Delete disposable test case",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases/{{qaDisposableCaseId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases",
+                "{{qaDisposableCaseId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List both case visibilities",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Administrator receives two samples and three hidden cases', () => { const items = pm.response.json().data.items; pm.expect(items.filter((item) => item.visibility === 'sample')).to.have.lengthOf(2); pm.expect(items.filter((item) => item.visibility === 'hidden')).to.have.lengthOf(3); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Problem Authorization Tests",
+      "item": [
+        {
+          "name": "Student cannot create a problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Forbidden student draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator cannot publish a problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "publish"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Student cannot read administrator test cases",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator cannot read administrator test cases",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{qaProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{qaProblemId}}",
+                "test-cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Anonymous access is rejected",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Published response excludes private cases",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{qaProblemSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{qaProblemSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(true); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });",
+                  "pm.test('Returns only student-facing fields and exactly two sample cases', () => {",
+                  "  const data = pm.response.json().data;",
+                  "  pm.expect(data.sampleTestCases).to.have.lengthOf(2);",
+                  "  pm.expect(data.sampleTestCases.every((item) => Object.keys(item).sort().join(',') === 'expectedOutput,explanation,input,order')).to.equal(true);",
+                  "  ['hiddenTestCases', 'publication', 'referenceSolution', 'createdBy', 'updatedBy', 'status'].forEach((key) => pm.expect(data).to.not.have.property(key));",
+                  "  pm.expect(Object.keys(data.starterCode)).to.deep.equal(['java']);",
+                  "});",
+                  "pm.test('Known private streams and explanations are absent', () => { const raw = pm.response.text(); ['PRIVATE_QA_MARKER', '98 99', '197\\\\n'].forEach((value) => pm.expect(raw).to.not.include(value)); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Draft is hidden from students",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{qaProblemSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{qaProblemSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archived problem is hidden from students",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{qaProblemSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{qaProblemSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Enveloped JSON with no-store', () => { pm.expect(pm.response.json().success).to.equal(false); pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'); });"
                 ]
               }
             }

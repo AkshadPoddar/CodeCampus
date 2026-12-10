@@ -10,6 +10,8 @@
     "dev": "node --watch src/index.js",
     "start": "node src/index.js",
     "provision-user": "node scripts/provision-user.js",
+    "seed:problems": "node scripts/seed-problems.js",
+    "validate:problems": "node scripts/validate-problems.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

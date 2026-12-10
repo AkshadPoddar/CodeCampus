@@ -3,7 +3,7 @@
 ## Read first
 - Read `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/PROGRESS.md` before changing the project.
 - This is a college-focused MERN placement preparation platform. Use JavaScript and ES modules, not TypeScript.
-- Phase 2 authentication is approved. Stop after Phase 2. Phase 3 and later phases require user approval.
+- Phase 3 problem library and test-case management is approved. Stop after Phase 3. Phase 4 and later phases require user approval.
 - Preserve planned features in documentation without claiming they are implemented.
 
 ## Structure and conventions
@@ -26,7 +26,8 @@
 - Never expose internal errors or stack traces in production responses; redact credentials from logs.
 
 ## Verification and handoff
-- Run `npm.cmd --prefix server test`, `npm.cmd --prefix client test`, `npm.cmd --prefix client run lint`, `npm.cmd --prefix client run build`, and `node scripts/validate-postman.mjs` when relevant.
+- Run `npm.cmd --prefix server test`, `npm.cmd --prefix client test`, `npm.cmd --prefix client run lint`, `npm.cmd --prefix client run build`, and `node scripts/validate-postman.mjs` when relevant. Run `npm.cmd --prefix server run validate:problems` for starter dataset changes.
+- Use an isolated database for write and concurrency verification. The Phase 3 starter seed on the development Atlas database is user-run.
 - Check the live HTTP endpoints and frontend integration when changing their behavior.
 - Do not overwrite an existing `.env`. Do not create credentials, external accounts, deployments, or Git commits without authorization.
 - Update `docs/PROGRESS.md` using actual evidence. Separate automated, runtime, and credential-dependent checks.

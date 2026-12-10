@@ -7,14 +7,17 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 3);
+assert.equal(collection.item.length, 7);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
 for (const role of ['student', 'coordinator', 'admin']) {
   assert.match(environment.values.find((value) => value.key === `${role}Email`).value, /@example\.test$/);
 }
-for (const key of ['accessToken', 'studentPassword', 'coordinatorPassword', 'adminPassword']) {
+for (const key of [
+  'accessToken', 'studentPassword', 'coordinatorPassword', 'adminPassword',
+  'studentAccessToken', 'coordinatorAccessToken', 'adminAccessToken',
+]) {
   const variable = environment.values.find((value) => value.key === key);
   assert.equal(variable.type, 'secret');
   assert.equal(variable.value, '');
@@ -22,7 +25,8 @@ for (const key of ['accessToken', 'studentPassword', 'coordinatorPassword', 'adm
 
 function validateRequest(item, method, path) {
   assert.equal(item.request.method, method);
-  assert.equal(item.request.url.raw, `{{baseUrl}}/api/v1/${path}`);
+  const query = (item.request.url.query ?? []).map(({ key, value }) => `${key}=${value}`).join('&');
+  assert.equal(item.request.url.raw, `{{baseUrl}}/api/v1/${path}${query ? `?${query}` : ''}`);
   assert.equal(item.request.url.path.join('/'), `api/v1/${path}`);
   assert.ok(item.event.find(({ listen }) => listen === 'test')?.script.exec.length > 0);
   for (const { script } of item.event) new vm.Script(script.exec.join('\n'));
@@ -61,4 +65,29 @@ for (const [name, method, path] of expected) {
   }
 }
 
-console.info('Postman export check passed for 18 requests and all pre-request and response scripts.');
+const problemFolders = [
+  ['Problem Library', 9], ['Administrator Problems', 10],
+  ['Administrator Test Cases', 9], ['Problem Authorization Tests', 8],
+];
+for (const [index, [name, count]] of problemFolders.entries()) {
+  const problemFolder = collection.item[index + 3];
+  assert.equal(problemFolder.name, name);
+  assert.equal(problemFolder.item.length, count);
+  assert.equal(new Set(problemFolder.item.map((item) => item.name)).size, count);
+  for (const item of problemFolder.item) {
+    const { method, url, auth } = item.request;
+    assert.ok(['GET', 'POST', 'PATCH', 'DELETE'].includes(method));
+    const path = url.path.slice(2).join('/');
+    validateRequest(item, method, path);
+    if (auth.type === 'noauth') {
+      assert.equal(item.name, 'Anonymous access is rejected');
+    } else {
+      assert.equal(auth.type, 'bearer');
+      const token = auth.bearer.find(({ key }) => key === 'token').value;
+      assert.match(token, /^\{\{(student|admin|coordinator)AccessToken\}\}$/);
+      if (name.startsWith('Administrator')) assert.equal(token, '{{adminAccessToken}}');
+      if (name === 'Problem Authorization Tests') assert.notEqual(token, '{{adminAccessToken}}');
+    }
+  }
+}
+console.info('Postman export check passed for 54 requests and all pre-request and response scripts.');

@@ -8,13 +8,13 @@ Students often spread DSA practice, revision, mock assessments, and placement pr
 CodeCampus aims to connect those activities: coding practice → evidence about weak topics → deliberate revision → placement-style assessments. The readiness indicator will describe practice evidence, not predict employment.
 
 ## Current release
-**Phase 2 adds authentication and role-based authorization.** Students can create an account and sign in. Students, placement coordinators, and administrators each have a protected dashboard with profile information. See the current verification status in [PROGRESS.md](docs/PROGRESS.md).
+**Phase 3 adds the problem library and administrator authoring tools.** Signed-in students and coordinators can browse published problems, apply filters, and read Java starters and sample cases. Administrators can manage drafts, sample and hidden cases, and publication. See [verification and remaining setup](docs/PROGRESS.md).
 
 The Phase 1 foundation includes the responsive landing page and roadmap, live API status, Express error handling, MongoDB readiness, and Postman health requests.
 
-Future phases cover the problem library, Monaco editor, isolated Judge0 execution for Java, grading, submission history, DSA weakness analysis, spaced revision, tracks, assessments, contests, coordinator tools, analytics, and a preparation readiness indicator.
+Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Future phases cover the Monaco editor, isolated Judge0 execution for Java, grading, submission history, DSA weakness analysis, spaced revision, tracks, assessments, contests, and analytics.
 
-See [project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), and [API contracts](docs/API_SPEC.md). Phase 3 requires explicit approval.
+Phase 4 requires explicit approval. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md).
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, and Lucide React.
@@ -188,6 +188,28 @@ npm.cmd --prefix server run provision-user -- admin
 
 Enter the full name and an unused email, then type and confirm the password at the hidden prompts. The script validates the account, uses the same bcrypt and email uniqueness rules as registration, and refuses an existing email. Sign in on the same login page as students. Use a different email for each role.
 
+### Validate and seed the starter library
+
+The 30 original starter problems include 15 easy, 12 medium, and 3 hard problems. Each has two public samples, five private fixtures, and a Java starter. The offline check validates metadata, fixture constraints and expected output for every case. It also compares four reference algorithms with brute-force implementations on small deterministic randomized inputs.
+
+```powershell
+npm.cmd --prefix server run validate:problems
+npm.cmd --prefix server run seed:problems -- --dry-run
+# Optional compilation check with a JDK on PATH
+npm.cmd --prefix server run validate:problems -- --check-java
+```
+
+After reviewing the dataset, choose the email of an existing active administrator on the database configured in `server/.env`. Run the seed explicitly:
+
+```powershell
+$CodeCampusAdminEmail = Read-Host 'Existing administrator email'
+npm.cmd --prefix server run seed:problems -- --admin-email $CodeCampusAdminEmail
+```
+
+Each insert publishes the starter and its cases in one MongoDB transaction. The report classifies records as inserted, skipped, conflicting, or failed. Re-run the command after an interruption. Existing seed identifiers are skipped, including problems edited or archived by administrators. A slug conflict with an unrelated draft is reported, and the other compatible entries continue. Run against Atlas or a replica set that supports MongoDB transactions.
+
+The dataset and reference algorithms live under `server/scripts/data/`. Anyone with repository access can inspect those starter fixtures. Keep production hidden cases out of a public source repository.
+
 ## Test the API
 Browser or PowerShell:
 
@@ -213,6 +235,14 @@ Readiness: **http://localhost:5000/api/v1/health/ready**. It returns 200 only wh
 7. In **Authentication**, run **Register student**, **Duplicate registration**, **Invalid registration**, **Attempted privileged public registration**, **Invalid login**, and **Unauthorized request**. Then run **Login student**, **Get current user**, **Student dashboard access**, **Forbidden role access**, **Refresh access token**, and **Logout**. Login and refresh update the local `accessToken` variable. Leave Postman's cookie jar enabled for `codecampus_refresh`; the collection supplies `Origin`.
 8. If you provisioned privileged test accounts, run **Login coordinator** then **Coordinator dashboard access** and **Logout**. Run **Login admin** then **Administrator dashboard access** and **Logout**. Use fresh emails when repeating the registration sequence.
 
+#### Problem collection order
+
+1. Run **Login student**, **Login coordinator**, and **Login admin** using the local environment values for existing test accounts. For this sequence, run **Logout** at the end. Each login fills its own role token, while the cookie jar follows the latest login.
+2. In **Administrator Problems**, run **Create synthetic draft**, **Read administrator problem details**, and **Reject incomplete publication**. The draft request captures its ID and slug. In **Problem Authorization Tests**, run **Draft is hidden from students**.
+3. Run **Complete draft content**, then the requests in **Administrator Test Cases** from top to bottom. They create two samples and three hidden cases, update a sample, then delete a disposable case. Confirm the administrator sees both visibilities.
+4. Run **Preview draft sample data** and **Publish ready problem**. Run **Problem Library** and **Published response excludes private cases**. Check student and coordinator denials and **Anonymous access is rejected**.
+5. Run **Unpublish problem**, then **Draft is hidden from students**. Run **Archive problem**, **Archived problem is hidden from students**, and **Restore archived problem as draft**. Run the draft visibility request once more. Archive the synthetic draft if you want to retain it without listing it among active drafts.
+
 No environment secrets are included. Collection export syntax/structure is validated with:
 
 ```powershell
@@ -225,15 +255,24 @@ npm.cmd --prefix server test
 npm.cmd --prefix client test
 npm.cmd --prefix client run lint
 npm.cmd --prefix client run build
+npm.cmd --prefix server run validate:problems
 node scripts/validate-postman.mjs
 ```
 
-Backend tests cover validation, hashing, token rules, cookies, replay, role checks, and the Phase 1 health and error behavior. Auth persistence is mocked in the automated suite. Client tests cover validation and Axios session behavior. See [PROGRESS.md](docs/PROGRESS.md) for separate runtime and credential-dependent evidence.
+Backend tests cover validation, auth, the case serialization boundary, and fixture correctness. The default test command skips the real-MongoDB suite when no loopback replica-set port is supplied. To include it, start an isolated local replica set and use its port. The suite generates its own database name and removes only that test database.
+
+```powershell
+$env:CODECAMPUS_TEST_MONGO_PORT = '27183'
+npm.cmd --prefix server test
+Remove-Item Env:CODECAMPUS_TEST_MONGO_PORT
+```
+
+Client tests use Node's test runner and Vite's JSX loading for rendering checks. See [verification evidence](docs/PROGRESS.md).
 
 ## Understand the backend request flow
 `index.js` loads settings and starts the server. `app.js` installs middleware. Helmet adds headers; CORS controls which browser origin can read responses; JSON middleware parses bounded request bodies. A route chooses a controller. The health controller returns an `ApiResponse`; readiness reads the real connection state. Unknown routes and thrown errors reach the central error middleware, which returns a safe JSON response.
 
-Future controllers will call services for business rules and Mongoose models for data. Authentication establishes identity; authorization decides whether that identity may access a record. Neither is implemented yet.
+Problem controllers call services for lifecycle rules and Mongoose models for storage. Authentication establishes identity, authorization checks the current database role, and response serializers select fields for that request.
 
 ### Important files and concepts
 | File or folder | What to understand |
@@ -262,6 +301,15 @@ Middleware is code a request passes through before its controller. A promise rep
 
 Follow the request step by step in the [registration, login, protected access, and refresh diagrams](docs/ARCHITECTURE.md#authentication-and-authorization).
 
+## Understand the problem flow
+
+1. **Create a draft.** `AdminProblemPages.jsx` opens a controlled React form in `AdminProblemForms.jsx`. The form keeps values in component state and sends them through the existing Axios client. `problem.routes.js` checks the admin role and validates the payload, and `problem.controller.js` returns the new draft. `problem.service.js` reserves a display number with an atomic counter and writes the Problem document. MongoDB's unique indexes enforce number and slug uniqueness.
+2. **Manage test cases.** `testCase.model.js` uses a MongoDB ObjectId reference to connect each case to its Problem. Create, read, update, and delete operations use a nested REST resource, `/admin/problems/:problemId/test-cases`. The service filters by both parent ID and child ID for updates and deletes. The unique case-order index also groups lookup keys by parent.
+3. **Publish.** `problem.service.js` checks the content and case counts inside the transaction that moves the problem from draft to published. The API calculates the checklist shown by the editor. Unpublishing or restoring makes the problem editable again. Archiving retains the database record.
+4. **Browse.** `App.jsx` combines dynamic routes with the existing role guards. `ProblemsPage.jsx` saves filters in the URL, waits briefly after typing, then requests one page through `problemService.js`. The database filter limits the result to published problems and matching fields. Sorting orders records and a stable number breaks ties. Pagination returns a bounded table plus metadata for Previous and Next.
+5. **Open a problem.** The slug in `/problems/:slug` tells `ProblemDetailsPage.jsx` which API record to fetch. The service fetches the problem and only sample cases. `problemSerializer.js` allows only the fields displayed by the public problem view. Admin-only screens use separate responses, and sign-out removes them from component state.
+6. **Load the starter data.** The seed script checks every fixture before writing. Its stable seed identifiers make re-running it idempotent. The first successful transaction inserts a problem and its cases. Later runs skip that identifier and preserve administrator edits.
+
 ## Manual browser verification
 
 1. Start the server and frontend. Check readiness for `200` and look for **API online** in the browser.
@@ -271,7 +319,17 @@ Follow the request step by step in the [registration, login, protected access, a
 5. Choose **Sign out**, reload, and revisit the dashboard to confirm it redirects to login. Repeat login for your locally provisioned coordinator and administrator accounts and confirm each sees only its own dashboard.
 6. Import and run the Postman requests above using separate test credentials. Do not export the populated local environment.
 
-## Phase 2 Git commit
+### Phase 3 checklist
+
+1. Sign in as a student and open **Browse problems**. With seed data loaded, search for a title fragment. Combine difficulty and topic filters, try a no-match search, then clear the filters.
+2. Use **Next** and **Previous**. Open a problem and verify the statement, sample I/O, copy feedback, and Java preview. Use **Back to problem library** and confirm the original query returns.
+3. Sign in as an admin. Create a title-only draft, then try to publish it from **Manage problems**. Confirm the validation message lists missing requirements.
+4. Edit the draft and complete its metadata. Add two samples and three hidden cases. Edit one case's order, preserve multiline input, and check **Preview** displays samples only.
+5. Publish the problem and find it as a student or coordinator. Confirm the details show neither hidden cases nor authoring metadata. Visit an admin test-case URL from each reader account and confirm access is denied.
+6. Unpublish, archive, and restore the problem. Check that it returns to draft, becomes editable, and disappears from the reader list whenever unpublished or archived.
+7. Sign out from the administrator's test-case screen. Verify the private case content disappears. Run the [Postman problem sequence](#problem-collection-order) and confirm the role and hidden-case checks pass.
+
+## Phase 3 Git commit
 
 Include source code, tests, documentation, `.env.example` templates, Postman exports, `.gitignore`, and both package lockfiles. Real `.env` files, `node_modules`, builds, logs, private key/credential files, and temporary QA/audit artifacts are excluded. Do not use `git add -f` for ignored files.
 
@@ -284,7 +342,7 @@ git diff --cached --check
 git diff --cached --stat
 git diff --cached
 # Only after reviewing the staged contents:
-git commit -m "feat: add Phase 2 authentication and role authorization"
+git commit -m "feat: add Phase 3 problem library and test case management"
 ```
 
 Check that the staged diff excludes private environment files and credentials before committing.

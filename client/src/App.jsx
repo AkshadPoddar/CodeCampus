@@ -9,6 +9,9 @@ import { DashboardPage } from './pages/DashboardPage.jsx';
 import { LoginPage } from './pages/LoginPage.jsx';
 import { RegisterPage } from './pages/RegisterPage.jsx';
 import { UnauthorizedPage } from './pages/UnauthorizedPage.jsx';
+import { ProblemsPage } from './pages/ProblemsPage.jsx';
+import { ProblemDetailsPage } from './pages/ProblemDetailsPage.jsx';
+import { AdminProblemEditor, ManageTestCasesPage } from './pages/AdminProblemPages.jsx';
 
 export function App() {
   return (
@@ -28,6 +31,15 @@ export function App() {
           ))}
           <Route element={<ProtectedRoute />}>
             <Route path="unauthorized" element={<UnauthorizedPage />} />
+            <Route path="problems" element={<ProblemsPage />} />
+            <Route path="problems/:slug" element={<ProblemDetailsPage />} />
+          </Route>
+          <Route element={<ProtectedRoute role="admin" />}>
+            <Route path="admin/problems" element={<ProblemsPage administrator />} />
+            <Route path="admin/problems/new" element={<AdminProblemEditor create />} />
+            <Route path="admin/problems/:id/edit" element={<AdminProblemEditor />} />
+            <Route path="admin/problems/:id/test-cases" element={<ManageTestCasesPage />} />
+            <Route path="admin/problems/:id/preview" element={<ProblemDetailsPage preview />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

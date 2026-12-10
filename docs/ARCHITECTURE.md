@@ -7,7 +7,7 @@ The client and server are separate packages in one repository. React draws the i
 flowchart LR
   Browser[React browser app] -->|Axios HTTP request| Route[Express route]
   Route --> Controller[Controller]
-  Controller -->|Authentication logic| Service[Service]
+  Controller -->|Business rules| Service[Service]
   Service -->|Read or write| Model[Mongoose model]
   Model --> Atlas[(MongoDB Atlas)]
   Controller --> JSON[JSON response]
@@ -28,7 +28,7 @@ Health controllers do not need a service or model. Add those layers when actual 
 | `server/src/config` | Environment validation and database connection |
 | `server/src/routes`, `controllers` | URL dispatch and HTTP request/response handling |
 | `server/src/middleware`, `utils` | Shared request handling, errors, responses, async wrapper |
-| `server/src/models`, `services`, `validators` | Authentication persistence, session logic, and request schemas |
+| `server/src/models`, `services`, `validators` | Authentication and problem persistence, domain rules, and request schemas |
 | `server/src/workers` | Reserved for future background judging |
 
 ## Backend startup and shutdown
@@ -60,7 +60,70 @@ Express 5 already forwards promise rejections from async route handlers. The sma
 ## Frontend flow
 React Router chooses a page inside the shared layout. The status hook calls the Axios health service on mount and 30 seconds after each completed check. Requests time out after five seconds. Cleanup aborts in-flight requests and removes timers; manual retry starts a new check.
 
-`VITE_API_BASE_URL` is public browser configuration. Server secrets must never use `VITE_` names. Requests go directly to the backend; there is no fake adapter or development-only health stub. CORS permits the configured frontend origin. CORS is a browser policy, not authentication or server-to-server access control.
+`VITE_API_BASE_URL` is public browser configuration. Server secrets must never use `VITE_` names. Requests go directly to the backend. CORS permits the configured frontend origin. Authentication and role checks run independently on the server.
+
+## Problem library and authoring
+
+`problem.routes.js` reuses the authentication and role middleware. It validates bodies, queries, and path parameters before dispatching to `problem.controller.js`. The controller calls the problem and test-case services and returns the shared JSON envelope. The server's `problemTopics.js` owns the topic catalog. Clients fetch the catalog from `GET /problems/topics` and use its identifiers and labels for forms, filtering, and display.
+
+### Draft creation and publication
+
+```mermaid
+flowchart TD
+  Form[Administrator saves a draft] --> Validate[Zod checks authoring fields]
+  Validate --> Allocate[Atomically reserve a problem number]
+  Allocate --> Draft[Create draft with a unique slug]
+  Draft --> Cases[Add sample and hidden cases]
+  Cases --> Publish[Start publication transaction]
+  Publish --> Parent[Change parent state inside transaction]
+  Parent --> Check[Validate statement, metadata and counts in that transaction]
+  Check -->|Requirements met| Commit[Commit published state]
+  Check -->|Requirements missing| Abort[Roll back and return missing fields]
+```
+
+A problem starts as `draft`. Only a draft accepts content changes or case mutations. An admin can unpublish a published problem to draft and archive either a published problem or a draft. A restored problem always becomes draft. The latest successful publication time stays on the record through other state changes. The slug and problem number stay stable through every transition. When submissions arrive, they will need to reference a fixed problem version with the exact statement, limits, and test cases used for the verdict.
+
+### Administrator case management
+
+```mermaid
+sequenceDiagram
+  actor Admin as Administrator
+  participant API as Admin test-case route
+  participant Tx as MongoDB transaction
+  Admin->>API: Add, edit, reorder or delete a case
+  API->>API: Authenticate, check admin role and validate input
+  API->>Tx: Write the parent only while its status is draft
+  Tx->>Tx: Check child belongs to parent and write case
+  Tx-->>API: Commit parent and case changes together
+  API-->>Admin: Return the result
+```
+
+The transaction writes and increments the parent problem's internal revision before doing case work. Publication writes the same document before reading counts. MongoDB detects conflicting writes across requests and processes. If a case deletion commits first, publication evaluates the new counts. If publication commits first, the draft-only guard rejects the deletion. The driver retries transient transaction conflicts. This requires MongoDB Atlas or a compatible replica set. The integration suite uses a loopback replica set.
+
+### Student browsing
+
+```mermaid
+flowchart LR
+  Reader[Student or coordinator] --> Filters[React URL filters and pagination]
+  Filters --> List[Authenticated list with published filter]
+  List --> Summary[Lightweight summaries and pagination]
+  Summary --> Detail[Open problem by slug]
+  Detail --> Snapshot[Read published problem and sample cases in one snapshot]
+  Snapshot --> Serializer[Project and serialize permitted fields]
+  Serializer --> Page[Render statement and read-only Java starter]
+```
+
+`App.jsx` uses role-aware routes. `ProblemsPage.jsx` owns URL-driven filters and pagination. The search control waits 300 ms after typing, and changing a filter resets the page. `ProblemDetailsPage.jsx` reuses `ProblemContent.jsx` for the administrator's sample-only preview. `AdminProblemPages.jsx` uses common authoring and test-case forms. Page requests and pending mutations are canceled on unmount. The protected outlet unmounts on sign-out, role denial redirects out of the screen, and test-case state stays inside the admin pages.
+
+The detail aggregation matches published status and projects only samples from `testCases` with a snapshot read. Admin preview relaxes the status check while retaining the sample filter. Explicit serializers shape all responses. Lists select summary fields and avoid case queries. Case visibility does not depend on client-side filtering. Search escapes user input and treats it as a literal substring, which may scan titles. At larger volumes, measure query plans and revisit substring search and deep offset pagination. Exact filters and the default sort are backed by the documented compound indexes. [MongoDB schema](DATABASE_SCHEMA.md)
+
+### Java standard input and output
+
+Each statement describes the token order and result, and its Java starter reads standard input in a default-package `Main` class. Output is deterministic. Print only the requested values to stdout with the documented spacing and line breaks. In the proposed Phase 4 comparison, normalize CRLF to LF and ignore one final newline on each stream before comparing. Preserve interior line breaks and spaces. The authoring API stores and returns original stream strings. The time and memory values are metadata for a future isolated runner. The admin publication check recognizes the Java entry-point shape, while the offline validator compiles the supplied repository starters.
+
+### Data handling for deployment
+
+Phase 3 responses use `no-store`. Keep production hidden cases and reference material in restricted storage if the source becomes public. Repository seed files are readable to anyone with source access. Use authenticated transport, narrowly scoped database access, and restricted logs. Before deploying, review request quotas for library and admin endpoints, indexing under production traffic, database backups, and the session deployment boundaries below.
 
 ## Authentication and authorization
 
