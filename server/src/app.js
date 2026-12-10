@@ -4,7 +4,11 @@ import helmet from 'helmet';
 import { readConfig } from './config/env.js';
 import { isDatabaseReady } from './config/database.js';
 import { healthRouter } from './routes/health.routes.js';
+import { createAuthRouter } from './routes/auth.routes.js';
+import { dashboardRouter } from './routes/dashboard.routes.js';
+import { adminProblemRouter, problemRouter } from './routes/problem.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
+import { createAuthService } from './services/auth.service.js';
 
 export function createApp({ config = readConfig(), databaseReady = isDatabaseReady, logger = console } = {}) {
   const app = express();
@@ -12,11 +16,19 @@ export function createApp({ config = readConfig(), databaseReady = isDatabaseRea
   app.disable('x-powered-by');
   app.locals.isDatabaseReady = databaseReady;
   app.locals.logger = logger;
+  app.locals.auth = createAuthService(config, databaseReady);
 
   app.use(helmet());
-  app.use(cors({ origin: config.corsOrigin }));
+  app.use(cors({
+    origin: (origin, callback) => callback(null, origin === config.corsOrigin),
+    credentials: true,
+  }));
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/v1/health', healthRouter);
+  app.use('/api/v1/auth', createAuthRouter(config.corsOrigin));
+  app.use('/api/v1/problems', problemRouter);
+  app.use('/api/v1/admin/problems', adminProblemRouter);
+  app.use('/api/v1', dashboardRouter);
   app.use(notFound);
   app.use(errorHandler);
 

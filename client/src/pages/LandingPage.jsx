@@ -26,7 +26,7 @@ export function LandingPage() {
             <Link className="button-primary" to="/roadmap">Explore the roadmap <ArrowRight size={17} aria-hidden="true" /></Link>
             <a className="button-text" href="#platform">Meet CodeCampus <ArrowDown size={16} aria-hidden="true" /></a>
           </div>
-          <p className="release-note"><span className="status-dot" aria-hidden="true" /> A platform in progress. The foundation is here; practice tools are next.</p>
+          <p className="release-note"><span className="status-dot" aria-hidden="true" /> Student accounts are open. Practice tools are next.</p>
         </div>
         <div className="journey-card">
           <div className="journey-card-top"><span><Layers3 size={17} aria-hidden="true" /> THE BIG PICTURE</span><span className="outline-badge">Planned experience</span></div>

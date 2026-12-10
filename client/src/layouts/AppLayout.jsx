@@ -2,10 +2,18 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowUpRight, Code2, Menu, X } from 'lucide-react';
 import { ApiStatus } from '../components/ApiStatus.jsx';
+import { useAuth } from '../hooks/useAuth.js';
+import { dashboardPath } from '../utils/auth.js';
 
 export function AppLayout() {
   const [menuOpen, setMenuOpen] = useState(false);
+  const { user, isInitializing, isSigningOut, logoutFailed, logout } = useAuth();
   const closeMenu = () => setMenuOpen(false);
+
+  function signOut() {
+    closeMenu();
+    void logout();
+  }
 
   return (
     <div className="app-shell">
@@ -22,18 +30,34 @@ export function AppLayout() {
           </button>
           <nav id="main-navigation" className={`navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
             <NavLink to="/" end onClick={closeMenu}>Overview</NavLink>
-            <button className="future-nav" type="button" disabled>Practice <span>Soon</span></button>
-            <button className="future-nav" type="button" disabled>Assessments <span>Soon</span></button>
+            {user && <NavLink to="/problems" onClick={closeMenu}>Problems</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin/problems" onClick={closeMenu}>Manage problems</NavLink>}
             <NavLink to="/roadmap" onClick={closeMenu}>Roadmap <ArrowUpRight size={14} aria-hidden="true" /></NavLink>
+            {!isInitializing && !isSigningOut && <div className="account-nav">
+              {user ? <>
+                <span className="account-name" title={user.fullName}>{user.fullName}</span>
+                <NavLink to={dashboardPath(user.role)} onClick={closeMenu}>Dashboard</NavLink>
+                <button type="button" className="account-link" onClick={signOut}>Sign out</button>
+              </> : <>
+                <NavLink to="/login" onClick={closeMenu}>Sign in</NavLink>
+                <NavLink to="/register" className="nav-cta" onClick={closeMenu}>Get started</NavLink>
+              </>}
+            </div>}
           </nav>
           <div className="header-status"><ApiStatus /></div>
         </div>
       </header>
-      <main id="main-content" tabIndex={-1}><Outlet /></main>
+      <main id="main-content" tabIndex={-1}>
+        {logoutFailed && <div className="page-container signout-notice">
+          <p role="alert">The server could not end your session. Try signing out again.</p>
+          <button type="button" className="account-link" onClick={signOut}>Retry sign out</button>
+        </div>}
+        <Outlet />
+      </main>
       <footer className="site-footer">
         <span><Code2 size={16} aria-hidden="true" /> CodeCampus</span>
         <p>Built for campus ambition. One step at a time.</p>
-        <span className="footer-stage">Foundation release <span aria-hidden="true">↗</span></span>
+        <span className="footer-stage">Problem library release <span aria-hidden="true">↗</span></span>
       </footer>
     </div>
   );

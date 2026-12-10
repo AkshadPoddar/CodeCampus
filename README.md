@@ -8,18 +8,18 @@ Students often spread DSA practice, revision, mock assessments, and placement pr
 CodeCampus aims to connect those activities: coding practice → evidence about weak topics → deliberate revision → placement-style assessments. The readiness indicator will describe practice evidence, not predict employment.
 
 ## Current release
-**Phase 1 — Project Foundation is complete and finalized as of December 8, 2026.** Automated checks pass, a real Atlas connection and readiness HTTP 200 are verified, and the user has confirmed successful Postman import/request testing and the frontend's real `API online` status. Each installation still requires private Atlas configuration; this environment uses the optional development DNS override. See the acceptance evidence in [PROGRESS.md](docs/PROGRESS.md). Phase 2 has not started and requires explicit approval.
+**Phase 3 adds the problem library and administrator authoring tools.** Signed-in students and coordinators can browse published problems, apply filters, and read Java starters and sample cases. Administrators can manage drafts, sample and hidden cases, and publication. See [verification and remaining setup](docs/PROGRESS.md).
 
-Available now: responsive dark landing page and roadmap, real backend health indicator, Express security/error foundation, Mongoose configuration, separate database readiness, automated tests, and Postman exports.
+The Phase 1 foundation includes the responsive landing page and roadmap, live API status, Express error handling, MongoDB readiness, and Postman health requests.
 
-Planned, not implemented: student/coordinator/admin accounts; JWT and bcrypt; filtered problem library; Monaco editor; isolated Judge0 execution (Java first); sample/hidden grading; submission history; DSA weakness analysis; spaced revision; company-style tracks; assessment simulator; college contests; coordinator dashboard; analytics; preparation readiness indicator.
+Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Future phases cover the Monaco editor, isolated Judge0 execution for Java, grading, submission history, DSA weakness analysis, spaced revision, tracks, assessments, contests, and analytics.
 
-See [project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [proposed collections](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md), and [actual progress](docs/PROGRESS.md). Phase 2 requires approval.
+Phase 4 requires explicit approval. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md).
 
 ## Technology
-Frontend: React, Vite, JavaScript, Tailwind CSS v4 with its Vite plugin, React Router, Axios, and Lucide React.
+The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, and Lucide React.
 
-Backend: Node.js 24, Express 5, ES modules, MongoDB Atlas, Mongoose, dotenv, Zod, Helmet, and CORS. Tests: Vitest and Supertest; manual API exploration: Postman. JWT, bcrypt, Monaco, Judge0, and Recharts are reserved for their future phases and are not installed prematurely.
+The backend uses Node.js 24, Express 5, ES modules, MongoDB Atlas, Mongoose, dotenv, Zod, Helmet, and CORS. Phase 2 adds `bcrypt` for password hashing, `jsonwebtoken` for signing and verifying JWTs, `cookie-parser` for reading refresh cookies, and `express-rate-limit` for throttling auth requests. Tests use Vitest, Supertest, and Node's test runner.
 
 Two packages keep the learning workflow explicit. Each has its own lockfile; no root package installation is required. Node's built-in watcher avoids adding Nodemon.
 
@@ -59,6 +59,11 @@ MONGODB_URI=
 CORS_ORIGIN=http://localhost:5173
 NODE_ENV=development
 DNS_SERVERS=
+JWT_ACCESS_SECRET=
+JWT_REFRESH_SECRET=
+JWT_ACCESS_EXPIRES_IN=15m
+JWT_REFRESH_EXPIRES_IN=7d
+BCRYPT_SALT_ROUNDS=12
 ```
 
 | Setting | Meaning |
@@ -68,6 +73,10 @@ DNS_SERVERS=
 | `CORS_ORIGIN` | One allowed frontend origin, without a path or trailing slash |
 | `NODE_ENV` | `development`, `test`, or `production`; production requires a MongoDB URI |
 | `DNS_SERVERS` | Optional comma-separated IPv4/IPv6 resolver addresses; applied only in development; blank preserves Node defaults |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET` | Required independent 32-byte random secrets encoded as 64 hex characters each |
+| `JWT_ACCESS_EXPIRES_IN` | Defaults to `15m`. Accepts positive integer values with `s`, `m`, `h`, or `d` and caps the lifetime at one hour |
+| `JWT_REFRESH_EXPIRES_IN` | Defaults to `7d`. Uses the same units, must outlast the access token, and is capped at 30 days |
+| `BCRYPT_SALT_ROUNDS` | bcrypt cost from 10 through 15. Defaults to `12` |
 
 `client/.env` contains public configuration only:
 
@@ -76,6 +85,16 @@ VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
 Every `VITE_` value is visible to users. Never put Atlas credentials, JWT secrets, or Judge0 keys there. Restart Vite after environment changes. Frontend production builds bake this URL into their assets.
+
+### Generate the JWT signing secrets
+
+Run this once in PowerShell. The loop makes two separate calls to Node's cryptographically secure random generator.
+
+```powershell
+node -e "const { randomBytes } = require('node:crypto'); for (const kind of ['ACCESS', 'REFRESH']) console.log('JWT_' + kind + '_SECRET=' + randomBytes(32).toString('hex'))"
+```
+
+Paste the two generated lines into your existing `server/.env`. Replace those two entries if they already exist. Keep your current `MONGODB_URI`, `DNS_SERVERS`, `PORT`, `CORS_ORIGIN`, and other settings. The expiration and bcrypt settings are optional. Keep the generated values private and restart the backend. Missing or invalid JWT secrets stop startup and the error lists the setting names.
 
 ### Obtain the Atlas connection string
 1. Sign in to [MongoDB Atlas](https://www.mongodb.com/atlas) and create a project and an available free cluster.
@@ -156,7 +175,40 @@ npm.cmd --prefix client run build
 npm.cmd --prefix client run preview
 ```
 
-Preview uses port 4173. To call the API from preview, set `CORS_ORIGIN=http://localhost:4173` and restart the backend. Restore 5173 for development. Deployment, TLS, SPA routing rewrites, and production token design belong to later phases.
+Preview uses port 4173. To call the API from preview, set `CORS_ORIGIN=http://localhost:4173` and restart the backend. Restore 5173 for development. A future deployed frontend needs HTTPS, a same-site API, and SPA routing rewrites.
+
+### Provision privileged accounts locally
+
+Run either command in a real interactive PowerShell or Windows Terminal tab after configuring `server/.env` and confirming database readiness.
+
+```powershell
+npm.cmd --prefix server run provision-user -- coordinator
+npm.cmd --prefix server run provision-user -- admin
+```
+
+Enter the full name and an unused email, then type and confirm the password at the hidden prompts. The script validates the account, uses the same bcrypt and email uniqueness rules as registration, and refuses an existing email. Sign in on the same login page as students. Use a different email for each role.
+
+### Validate and seed the starter library
+
+The 30 original starter problems include 15 easy, 12 medium, and 3 hard problems. Each has two public samples, five private fixtures, and a Java starter. The offline check validates metadata, fixture constraints and expected output for every case. It also compares four reference algorithms with brute-force implementations on small deterministic randomized inputs.
+
+```powershell
+npm.cmd --prefix server run validate:problems
+npm.cmd --prefix server run seed:problems -- --dry-run
+# Optional compilation check with a JDK on PATH
+npm.cmd --prefix server run validate:problems -- --check-java
+```
+
+After reviewing the dataset, choose the email of an existing active administrator on the database configured in `server/.env`. Run the seed explicitly:
+
+```powershell
+$CodeCampusAdminEmail = Read-Host 'Existing administrator email'
+npm.cmd --prefix server run seed:problems -- --admin-email $CodeCampusAdminEmail
+```
+
+Each insert publishes the starter and its cases in one MongoDB transaction. The report classifies records as inserted, skipped, conflicting, or failed. Re-run the command after an interruption. Existing seed identifiers are skipped, including problems edited or archived by administrators. A slug conflict with an unrelated draft is reported, and the other compatible entries continue. Run against Atlas or a replica set that supports MongoDB transactions.
+
+The dataset and reference algorithms live under `server/scripts/data/`. Anyone with repository access can inspect those starter fixtures. Keep production hidden cases out of a public source repository.
 
 ## Test the API
 Browser or PowerShell:
@@ -179,6 +231,17 @@ Readiness: **http://localhost:5000/api/v1/health/ready**. It returns 200 only wh
 3. Start Express and send **Health check**. Open **Test Results** to inspect status/body/cache checks.
 4. Send **Database readiness**. A 503 is expected before Atlas is configured. Tests validate the correct body for either documented status; passing 503 checks do not verify connectivity.
 5. After supplying Atlas credentials and restarting, send readiness again and require a real 200 response to finish the database integration check.
+6. Open the imported environment in Postman Desktop. Keep `frontendOrigin` equal to the backend's `CORS_ORIGIN`. Set `studentEmail` to a fresh test address and enter `studentPassword` in the local value only. The optional `coordinatorEmail`/`coordinatorPassword` and `adminEmail`/`adminPassword` are for accounts you provisioned. Keep the shared values blank for passwords and `accessToken`, and use the original blank template when sharing or exporting. [Postman environment variables](https://learning.postman.com/docs/use/send-requests/variables/environment-variables)
+7. In **Authentication**, run **Register student**, **Duplicate registration**, **Invalid registration**, **Attempted privileged public registration**, **Invalid login**, and **Unauthorized request**. Then run **Login student**, **Get current user**, **Student dashboard access**, **Forbidden role access**, **Refresh access token**, and **Logout**. Login and refresh update the local `accessToken` variable. Leave Postman's cookie jar enabled for `codecampus_refresh`; the collection supplies `Origin`.
+8. If you provisioned privileged test accounts, run **Login coordinator** then **Coordinator dashboard access** and **Logout**. Run **Login admin** then **Administrator dashboard access** and **Logout**. Use fresh emails when repeating the registration sequence.
+
+#### Problem collection order
+
+1. Run **Login student**, **Login coordinator**, and **Login admin** using the local environment values for existing test accounts. For this sequence, run **Logout** at the end. Each login fills its own role token, while the cookie jar follows the latest login.
+2. In **Administrator Problems**, run **Create synthetic draft**, **Read administrator problem details**, and **Reject incomplete publication**. The draft request captures its ID and slug. In **Problem Authorization Tests**, run **Draft is hidden from students**.
+3. Run **Complete draft content**, then the requests in **Administrator Test Cases** from top to bottom. They create two samples and three hidden cases, update a sample, then delete a disposable case. Confirm the administrator sees both visibilities.
+4. Run **Preview draft sample data** and **Publish ready problem**. Run **Problem Library** and **Published response excludes private cases**. Check student and coordinator denials and **Anonymous access is rejected**.
+5. Run **Unpublish problem**, then **Draft is hidden from students**. Run **Archive problem**, **Archived problem is hidden from students**, and **Restore archived problem as draft**. Run the draft visibility request once more. Archive the synthetic draft if you want to retain it without listing it among active drafts.
 
 No environment secrets are included. Collection export syntax/structure is validated with:
 
@@ -189,21 +252,27 @@ node scripts/validate-postman.mjs
 ## Automated checks
 ```powershell
 npm.cmd --prefix server test
+npm.cmd --prefix client test
 npm.cmd --prefix client run lint
 npm.cmd --prefix client run build
+npm.cmd --prefix server run validate:problems
 node scripts/validate-postman.mjs
 ```
 
-Backend tests cover liveness, disconnected/simulated connected readiness, CORS, security headers, malformed/oversized bodies, 404, async errors, sanitized production errors, environment validation, and optional development-only DNS behavior. They do not need Atlas and do not prove a real connection.
+Backend tests cover validation, auth, the case serialization boundary, and fixture correctness. The default test command skips the real-MongoDB suite when no loopback replica-set port is supplied. To include it, start an isolated local replica set and use its port. The suite generates its own database name and removes only that test database.
 
-Final verification on December 8, 2026: **56 backend tests across six files passed**, frontend lint and production build passed, and Postman export/script validation passed. Fresh npm audits reported **zero known vulnerabilities** in both package dependency trees. Live health/readiness returned 200; a separate fresh server process also connected to the real Atlas database using the existing `.env` without modifying it. The user separately confirmed Postman desktop import and requests, frontend startup, and `API online`.
+```powershell
+$env:CODECAMPUS_TEST_MONGO_PORT = '27183'
+npm.cmd --prefix server test
+Remove-Item Env:CODECAMPUS_TEST_MONGO_PORT
+```
 
-Review found and fixed one configuration edge case: malformed `CORS_ORIGIN` values now produce the intended sanitized field-level startup error instead of a raw URL parsing exception. No features, frontend design, authentication, or architecture were added during finalization. There are no incomplete Phase 1 acceptance criteria. The underlying native Node DNS-discovery issue remains an environment limitation with a tested development workaround; production deployment is outside this phase.
+Client tests use Node's test runner and Vite's JSX loading for rendering checks. See [verification evidence](docs/PROGRESS.md).
 
 ## Understand the backend request flow
 `index.js` loads settings and starts the server. `app.js` installs middleware. Helmet adds headers; CORS controls which browser origin can read responses; JSON middleware parses bounded request bodies. A route chooses a controller. The health controller returns an `ApiResponse`; readiness reads the real connection state. Unknown routes and thrown errors reach the central error middleware, which returns a safe JSON response.
 
-Future controllers will call services for business rules and Mongoose models for data. Authentication establishes identity; authorization decides whether that identity may access a record. Neither is implemented yet.
+Problem controllers call services for lifecycle rules and Mongoose models for storage. Authentication establishes identity, authorization checks the current database role, and response serializers select fields for that request.
 
 ### Important files and concepts
 | File or folder | What to understand |
@@ -221,24 +290,62 @@ Future controllers will call services for business rules and Mongoose models for
 
 Middleware is code a request passes through before its controller. A promise represents a result that arrives later, such as a database connection. React state updates what the user sees; effects manage external work such as HTTP calls and must clean up timers and requests. Environment variables separate machine-specific settings from source, but only server variables are private. A health check proves HTTP is alive; readiness proves the database connection is available. CORS is a browser policy, not authentication or authorization.
 
-## First Git commit — manual review only
-The repository has no commits. Finalization did not stage or commit files. Commit candidates were reviewed against `.gitignore` and scanned for recognizable credential patterns and matches to private local database credentials; no findings were detected. The frontend build was also checked for those credentials. This is a focused review, not a guarantee against every possible secret format.
+## Understand the account flow
+
+- A **Mongoose schema** defines which fields MongoDB documents are expected to have. `user.model.js` defines users and their unique emails. `refreshSession.model.js` records one login session per device or browser login.
+- **bcrypt** turns the password into a salted hash. Registration checks input through Zod, then `auth.service.js` hashes and stores it. Login looks up the normalized email and uses `bcrypt.compare` to check the submitted password against the stored hash.
+- A **JWT** has a header, payload, and signature. `token.service.js` creates a short-lived **access token**, which the browser sends as a Bearer header. The independently signed **refresh token** lets the browser obtain fresh access when its session is still active. Its HttpOnly cookie is sent by the browser and hidden from JavaScript.
+- **Authentication** answers who is making the request. `authenticate.js` verifies the token and loads the active user. **Authorization** answers whether the user can open the requested resource. `authorizeRoles.js` enforces access using the current database role.
+- Express **middleware** runs between the incoming request and its handler. `validateRequest.js` uses **Zod** to reject invalid input and pass typed, normalized fields to `auth.controller.js`. The controller calls the service and returns the public user or sets a cookie.
+- **React Context** gives routes and the header access to the active user. `AuthProvider.jsx` keeps the access token in memory and restores the session from the cookie on page reload. The **Axios interceptors** in `api.js` attach the access token and can refresh and retry a protected request once. `AuthRoutes.jsx` sends signed-out visitors to login and directs signed-in visitors to the right dashboard.
+
+Follow the request step by step in the [registration, login, protected access, and refresh diagrams](docs/ARCHITECTURE.md#authentication-and-authorization).
+
+## Understand the problem flow
+
+1. **Create a draft.** `AdminProblemPages.jsx` opens a controlled React form in `AdminProblemForms.jsx`. The form keeps values in component state and sends them through the existing Axios client. `problem.routes.js` checks the admin role and validates the payload, and `problem.controller.js` returns the new draft. `problem.service.js` reserves a display number with an atomic counter and writes the Problem document. MongoDB's unique indexes enforce number and slug uniqueness.
+2. **Manage test cases.** `testCase.model.js` uses a MongoDB ObjectId reference to connect each case to its Problem. Create, read, update, and delete operations use a nested REST resource, `/admin/problems/:problemId/test-cases`. The service filters by both parent ID and child ID for updates and deletes. The unique case-order index also groups lookup keys by parent.
+3. **Publish.** `problem.service.js` checks the content and case counts inside the transaction that moves the problem from draft to published. The API calculates the checklist shown by the editor. Unpublishing or restoring makes the problem editable again. Archiving retains the database record.
+4. **Browse.** `App.jsx` combines dynamic routes with the existing role guards. `ProblemsPage.jsx` saves filters in the URL, waits briefly after typing, then requests one page through `problemService.js`. The database filter limits the result to published problems and matching fields. Sorting orders records and a stable number breaks ties. Pagination returns a bounded table plus metadata for Previous and Next.
+5. **Open a problem.** The slug in `/problems/:slug` tells `ProblemDetailsPage.jsx` which API record to fetch. The service fetches the problem and only sample cases. `problemSerializer.js` allows only the fields displayed by the public problem view. Admin-only screens use separate responses, and sign-out removes them from component state.
+6. **Load the starter data.** The seed script checks every fixture before writing. Its stable seed identifiers make re-running it idempotent. The first successful transaction inserts a problem and its cases. Later runs skip that identifier and preserve administrator edits.
+
+## Manual browser verification
+
+1. Start the server and frontend. Check readiness for `200` and look for **API online** in the browser.
+2. Open `/student/dashboard` while signed out and confirm the login screen appears. Register a new student through **Get started**. Test mismatched confirmation and duplicate email first or in a separate attempt.
+3. Submit an incorrect password. Then use the correct password and confirm the student dashboard displays your profile.
+4. Reload the dashboard. Open `/admin/dashboard` or `/coordinator/dashboard` as the student and confirm **Access denied**. Use **Back to my dashboard**.
+5. Choose **Sign out**, reload, and revisit the dashboard to confirm it redirects to login. Repeat login for your locally provisioned coordinator and administrator accounts and confirm each sees only its own dashboard.
+6. Import and run the Postman requests above using separate test credentials. Do not export the populated local environment.
+
+### Phase 3 checklist
+
+1. Sign in as a student and open **Browse problems**. With seed data loaded, search for a title fragment. Combine difficulty and topic filters, try a no-match search, then clear the filters.
+2. Use **Next** and **Previous**. Open a problem and verify the statement, sample I/O, copy feedback, and Java preview. Use **Back to problem library** and confirm the original query returns.
+3. Sign in as an admin. Create a title-only draft, then try to publish it from **Manage problems**. Confirm the validation message lists missing requirements.
+4. Edit the draft and complete its metadata. Add two samples and three hidden cases. Edit one case's order, preserve multiline input, and check **Preview** displays samples only.
+5. Publish the problem and find it as a student or coordinator. Confirm the details show neither hidden cases nor authoring metadata. Visit an admin test-case URL from each reader account and confirm access is denied.
+6. Unpublish, archive, and restore the problem. Check that it returns to draft, becomes editable, and disappears from the reader list whenever unpublished or archived.
+7. Sign out from the administrator's test-case screen. Verify the private case content disappears. Run the [Postman problem sequence](#problem-collection-order) and confirm the role and hidden-case checks pass.
+
+## Phase 3 Git commit
 
 Include source code, tests, documentation, `.env.example` templates, Postman exports, `.gitignore`, and both package lockfiles. Real `.env` files, `node_modules`, builds, logs, private key/credential files, and temporary QA/audit artifacts are excluded. Do not use `git add -f` for ignored files.
 
-When you choose to create the first commit, run these yourself from the project root:
+After manual verification, review the changes from the project root before committing.
 
 ```powershell
 git status --short
-git add -- .gitignore AGENTS.md README.md client server docs postman scripts
+git add -- AGENTS.md README.md client server docs postman scripts
 git diff --cached --check
 git diff --cached --stat
 git diff --cached
 # Only after reviewing the staged contents:
-git commit -m "chore: initialize CodeCampus Phase 1 foundation"
+git commit -m "feat: add Phase 3 problem library and test case management"
 ```
 
-Check that the staged diff contains neither actual environment files nor credentials before the commit. If you later change files or configuration, rerun the checks above. Phase 2 still requires explicit approval.
+Check that the staged diff excludes private environment files and credentials before committing.
 
 ## Security and troubleshooting
 - Never commit `.env`, tokens, private keys, or connection strings. Never execute student source code on Express.
@@ -246,7 +353,5 @@ Check that the staged diff contains neither actual environment files nor credent
 - Frontend unavailable indicator: check backend startup, `VITE_API_BASE_URL`, and browser origin/CORS. No fake fallback is used.
 - Port already in use: stop the existing listener or deliberately update ports and both environment values.
 - `npm.ps1` blocked: use `npm.cmd`; do not relax machine security policy.
-- Future JWT, role, ownership, college-scope, hidden-test isolation, and abuse controls must be implemented and tested before protected modules launch.
-
-## Before Phase 2
-Understand HTTP status codes, middleware order, ES modules, promises/async errors, React state/effects, environment boundaries, CORS, MongoDB connection state, and the separation of authentication from authorization. Phase 2 will introduce JWTs and bcrypt with a reviewed session/token policy. It must not begin without approval.
+- Login, refresh, and logout require an exact frontend `Origin`. Keep host names consistent between the browser and API URLs so same-site cookies work.
+- Review [session behavior and production hardening](docs/ARCHITECTURE.md#browser-session-and-deployment-boundaries) before deployment.

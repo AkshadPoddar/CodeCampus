@@ -6,21 +6,35 @@ CodeCampus is a college-focused online coding judge and placement preparation pl
 The project is being built by a third-year AIML student learning full-stack development. Favor understandable modules, explicit data flow, and tested increments over clever abstractions. A production-oriented foundation is a design goal, not a claim that this foundation is production-ready.
 
 ## Authoritative technology choices
-- Client: React, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React.
-- Server: Node.js, Express, JavaScript ES modules, MongoDB Atlas, Mongoose, dotenv, Helmet, CORS, Zod.
-- Future security: JWT authentication, bcrypt password hashing, role and ownership checks.
+- Client uses React, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React, and React Context.
+- Server uses Node.js, Express, JavaScript ES modules, MongoDB Atlas, Mongoose, dotenv, Helmet, CORS, Zod, bcrypt, jsonwebtoken, cookie-parser, and express-rate-limit.
+- Phase 2 enforces server-side authentication and roles. Resource ownership and verified college scope are required when those resources are introduced.
 - Future integrations: Monaco Editor, isolated Judge0 execution, Recharts.
-- Tests: Vitest and Supertest; Postman for API exploration.
-- Java is the first supported judge language. Execution is not part of Phase 1.
+- Tests use Vitest, Supertest, and Node's test runner. Postman supports API exploration.
+- Java is the first supported judge language. Phase 3 provides read-only starters and standard input/output metadata. Execution begins in Phase 4.
 - Use free services where feasible. Do not subscribe, deploy, or enable paid execution automatically.
 
 These decisions replace the earlier Next.js/PostgreSQL/JDoodle proposal. Future judge runtime, provider limits, runner contract, queue, and deployment choices must be verified before their implementation phase.
 
-## Planned functional requirements (not Phase 1 implementations)
-1. Student, placement coordinator, and administrator roles. Student is the default; privileged roles require trusted provisioning.
-2. JWT authentication and authorization, with secure password storage and an explicit token refresh/revocation strategy.
-3. Coding problem library with search, pagination, difficulty, and topic filters.
-4. Monaco coding editor, Java starter code, and understandable execution feedback.
+## Phase 2 deliverables
+
+- Public student registration and separate login, protected profiles, and dashboards for `student`, `coordinator`, and `admin`. Registration suggests institutions from the AISHE directory and accepts a manually entered college name.
+- bcrypt password hashing, short-lived access JWTs, and fixed-lifetime refresh sessions with rotation and replay revocation.
+- A local interactive script creates coordinator and administrator accounts. Roles are enforced using the current database record.
+- React authentication screens and in-memory access tokens. A refresh cookie restores a session after a page reload.
+- Automated tests and Postman requests for the authentication and role boundaries. See [progress and verification](PROGRESS.md).
+
+## Phase 3 deliverables
+
+- An authenticated problem library with title search, topic and difficulty filters, server-side sorting and pagination, and public problem statements and examples. Students and coordinators share read access.
+- Global administrator tools for creating and editing drafts, managing sample and hidden cases, previewing, publishing, unpublishing, archiving, and restoring.
+- Separate test-case storage and sample-only read projections. Published and archived records require a transition to draft before editing.
+- A 24-topic catalog, read-only Java starters, execution metadata, and 30 starter problems with independently verified fixtures. An explicit seed command requires an existing active administrator.
+- Automated model, API, dataset, frontend, and isolated replica-set checks. Manual Atlas and Postman Desktop sign-off are tracked in the progress log. [Verification evidence](PROGRESS.md)
+
+## Planned functional requirements
+
+4. Monaco coding editor and understandable execution feedback.
 5. Automated execution through Judge0, never the application server.
 6. Sample and hidden test evaluation, with hidden material inaccessible to students.
 7. Private submission history, verdicts, and execution metrics.
@@ -43,8 +57,9 @@ For analytics and readiness, define minimum evidence, sparse-data behavior, topi
 - Responsive dark React shell, landing page, honest future-module navigation, and a real API status indicator.
 - Importable Postman files and automated health/security-boundary tests.
 
-## Explicit exclusions
-No accounts, JWTs, passwords, judge integration, student records, working problem library, contests, dashboards, or analytics are implemented in Phase 1. Empty future directories preserve the requested layout. No fake backend responses or invented MongoDB credentials.
+## Phase 3 boundary
+
+The library and authoring tools cover global problems. Judging, submissions, per-student solved status, problem versioning, contests, analytics, verified college membership, and college-scoped assessment authoring belong to future phases.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -55,7 +70,7 @@ No accounts, JWTs, passwords, judge integration, student records, working proble
 - Postman exports are valid importable JSON; separately record whether Postman UI import was tested.
 - Documentation and Git exclusions exist; no secrets are tracked.
 
-Without Atlas credentials, the database integration acceptance item stays pending. Do not mark all acceptance criteria complete in that state.
+Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Implement and test the approved phase, explain the results and remaining setup, and stop. Phase 2 requires approval. Keep all context in this repository; do not rely on conversation memory.
+Follow the eight phases in `PROGRESS.md`. Phase 3 is approved. Phase 4 requires explicit approval. Keep project context and verification evidence in the repository.
