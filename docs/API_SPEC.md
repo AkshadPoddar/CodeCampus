@@ -162,16 +162,46 @@ An input or output can be empty. Each stream accepts up to 6,000 characters. Exp
 
 Publication requires a valid title, difficulty, topic, statement, both formats, constraint, Java starter with a `Main` entry point, time and memory limits, two sample cases, and three hidden cases. If incomplete, the API returns `400` with `errors` entries such as `{"field":"sampleTestCases","message":"Add at least 2 sample test cases (0 added)"}`. Published and archived content changes return `409`.
 
+## Implemented in Phase 4
+
+All Phase 4 endpoints require a Bearer token and use `Cache-Control: no-store`. The public problem detail includes an ID, revision, and public sample IDs for students. Student problem listings include a `progress` status of `not_attempted`, `attempted`, `practice_solved`, or `solved`. Verified `solved` takes precedence when both kinds of credit exist. Other library roles retain the Phase 3 shape.
+
+| Method and route | Role | Success | Parameters and behavior |
+| --- | --- | --- | --- |
+| `GET /judge/status` | Student | 200 | Returns availability, mode, Java, size limits, and the caller's credit balances. Pass a published problem's `slug` to receive `submissionCredits`, the number of required cases. |
+| `POST /problems/:slug/run` | Student | 202 | `Idempotency-Key` plus `language: "java"`, `sourceCode`, and `mode`. Use `sample` with `sampleCaseId`, `all_samples` without an ID, or `custom` with `stdin`. |
+| `POST /problems/:slug/submit` | Student | 202 | `Idempotency-Key` plus `language: "java"` and `sourceCode`. Reserves all cases on the published revision. |
+| `GET /runs/:id` | Student owner | 200 | Poll run data by MongoDB ID. Bounded public samples or custom input/results are included when available. |
+| `GET /submissions/:id` | Student owner | 200 | Poll or read a submission. Includes source and aggregate evaluation details. |
+| `GET /submissions` | Student owner | 200 | `page`, `limit`, optional `slug`, `problemId`, `verdict`, and `language`. |
+| `GET /problems/:slug/submissions` | Student owner | 200 | Problem-specific history with `page`, `limit`, `verdict`, and `language`. |
+| `GET /student/progress/summary` | Student | 200 | Verified totals plus `practiceSolvedProblems`, a unique count of problems with an output-based acceptance. |
+| `GET /student/progress/problems` | Student | 200 | `page` and `limit` for progress by problem, including verified `lastAccepted` and `lastPracticeAccepted` when available. |
+| `GET /admin/judge/usage` | Admin | 200 | Daily local credits, queue counts, reset time, and the last provider observation. |
+
+`202` replies have a `Location` header and a payload with `runId` or `submissionId`, problem metadata, and a status of `queued`, `running`, `completed`, or `failed`. Reusing a key with identical request data returns the existing ID within its retention period. Keys are scoped to user and operation and accept 8–128 letters, digits, dots, underscores, and dashes. Conflicting reuse or active user work returns `409`. A selected hidden case, unpublished problem, or someone else's result returns `404`. Pagination defaults to 20 and caps at 50. History lists omit source. Submission detail omits all per-case material.
+
+Credit rejections use HTTP `429` and include `credits.required`, `credits.scope`, and the current balances. `provider_quota` identifies an exhausted JDoodle allowance, `global_daily_credits` identifies the shared CodeCampus budget, and `user_daily_credits` identifies the caller's student budget. `submission_credits_insufficient` identifies a positive balance that cannot cover all required cases. `credits.scope` identifies the limiting budget. When the system can predict the next eligible window, it supplies `retryAt` and `Retry-After`. An unavailable worker returns `503` with `judge_disabled`. Jobs stopped by quota after admission expose the reason in `quotaCode` alongside the `quota_exceeded` verdict. [Judge setup and verdict behavior](JUDGE_SETUP.md)
+
+The credit balances are `providerRemaining` from the last free usage lookup, `applicationRemaining` after accounting for the shared budget and reservations, and `studentRemaining` after accounting for that student's budget and reservations. `providerRemaining` is null while the provider's usage is unknown or the mock is in use. `providerCheckedAt` records the observation time and `resetAt` identifies the current credit window. The queue computes the actual reservation against the published revision inside the admission transaction.
+
+`executedCases` counts evaluated cases. `comparedCases` and `matchedCases` count output comparisons and matches. `verifiedCases` counts provider-verified case outcomes, including verified failures, and `passedCases` counts only verified passes within the adapter's mode. `executionVerification` is `verified`, `partial`, `unavailable`, or `null` when no outcome evidence is available. `gradingMethod` is `output_based` for the new practice verdicts and `verified_execution` for confirmed submission outcomes, or `null` when no method was recorded. For output-based practice results, `gradingVerified` is `false`. Check `simulated` for mock records.
+
+Sample runs can end with `output_matched` or `output_differs`. Custom runs can end with `output_received_unverified` and have zero comparisons. A complete JDoodle submission with unverified execution returns `accepted_output_based` when every required output matches, or `wrong_answer_output_based` when an output differs. A confirmed program or infrastructure failure preserves its verdict and any partial counts. History filters accept both practice verdicts and retain historical verdicts such as `all_outputs_matched_unverified`. The dashboard's verified totals retain their meanings, and `practiceSolvedProblems` counts at most one qualifying practice solve per problem.
+
+Ordinary Java runs and submissions can produce `inferred_runtime_error` or `inferred_compilation_error`. These verdicts identify patterns in JDoodle output and do not increase `verifiedCases`. Expected output matches take precedence over text inference. The history filter accepts the inferred verdicts. A submission can end early on an inferred error and keeps the aggregate counts from earlier cases.
+
+Runs expose output in `cases[].output` and distinguish per-case verification via `cases[].executionVerified`. Submission responses expose no case-level streams. `reportedMetrics.cpuTime` and `reportedMetrics.memory` are nonnegative numeric observations or `null`. Job observations are the maximum values among evaluated responses, and public runs can also include per-case observations. The JDoodle REST documentation supplies no units, so JDoodle's `runtimeMs` and `memoryKb` remain null. `durationMs` measures CodeCampus worker wall-clock time from claim to completion.
+
 ## Planned endpoints
 Names below establish feature groups, not working endpoints or frozen wire contracts. Validate detailed inputs, pagination, token transport, and role policy at each phase.
 
 | Phase | Proposed endpoints | Access boundary |
 | --- | --- | --- |
-| 4 | `POST /executions` (sample runs), `POST /submissions`, `GET /submissions/:id`, `GET /me/submissions` | Authenticated owner, authorized problem access, quotas, durable async processing |
 | 5 | `GET /me/analytics`, `/me/weaknesses`, `/me/readiness` | Current student only; evidence-based derived outputs |
 | 6 | `GET /me/revisions`, `POST /me/revisions/:id/review`; `GET /tracks`, `/tracks/:id` | Own review state and authorized published tracks |
 | 6 | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
 | 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |
 | 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
 
-Future Judge0 callbacks/tasks are internal, authenticated interfaces rather than public student APIs. Final grading trusts server-side expected answers, not a browser-provided result. Standardized ownership and college checks must precede all record access.
+Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.

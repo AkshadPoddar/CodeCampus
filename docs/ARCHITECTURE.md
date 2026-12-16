@@ -29,7 +29,7 @@ Health controllers do not need a service or model. Add those layers when actual 
 | `server/src/routes`, `controllers` | URL dispatch and HTTP request/response handling |
 | `server/src/middleware`, `utils` | Shared request handling, errors, responses, async wrapper |
 | `server/src/models`, `services`, `validators` | Authentication and problem persistence, domain rules, and request schemas |
-| `server/src/workers` | Reserved for future background judging |
+| `server/src/workers` | Background judge and adapter orchestration |
 
 ## Backend startup and shutdown
 1. `index.js` loads `server/.env` using a path relative to its own file, regardless of the shell's working directory.
@@ -38,7 +38,7 @@ Health controllers do not need a service or model. Add those layers when actual 
 3. `createApp()` configures Express. It does not start a listener or connect to the database, so Supertest can test it independently.
 4. The HTTP listener starts, then Mongoose attempts a connection with a five-second server-selection timeout.
 5. Blank development URI produces a warning. A failed connection leaves HTTP alive and readiness unavailable. Correct an initial connection failure and restart. Mongoose can reconnect after losing a previously established connection.
-6. Shutdown signals close HTTP, then MongoDB, with a ten-second upper bound. Port conflicts produce a useful error.
+6. After MongoDB connects, enabled judge modes start the worker if its configuration permits. On shutdown, the server stops accepting requests, cancels judge polling and outbound calls, then closes MongoDB. Shutdown has a ten-second upper bound. Port conflicts produce a useful error.
 
 Production requires `MONGODB_URI`, but HTTP liveness still does not imply database readiness. A future deployment must use readiness for database-dependent traffic and monitor failures.
 
@@ -119,7 +119,7 @@ The detail aggregation matches published status and projects only samples from `
 
 ### Java standard input and output
 
-Each statement describes the token order and result, and its Java starter reads standard input in a default-package `Main` class. Output is deterministic. Print only the requested values to stdout with the documented spacing and line breaks. In the proposed Phase 4 comparison, normalize CRLF to LF and ignore one final newline on each stream before comparing. Preserve interior line breaks and spaces. The authoring API stores and returns original stream strings. The time and memory values are metadata for a future isolated runner. The admin publication check recognizes the Java entry-point shape, while the offline validator compiles the supplied repository starters.
+Each statement describes the token order and result, and its Java starter reads standard input in a default-package `Main` class. Print the requested values to stdout. The Phase 4 comparator normalizes CRLF, trims spaces and tabs at line ends, and ignores one final newline. Interior line breaks, case, and spaces matter. The authoring API stores original stream strings. Problem time and memory values remain reference metadata. The admin publication check recognizes the Java entry-point shape, while the offline validator compiles the supplied repository starters.
 
 ### Data handling for deployment
 
@@ -218,20 +218,10 @@ Login, refresh, and logout require the exact `CORS_ORIGIN` header. Origin checki
 
 The limiter is a per-process IP counter, so production behind a proxy or multiple instances needs explicit trusted proxy configuration and shared abuse controls. Production review should also cover TLS, key storage and rotation, login monitoring, verified account recovery and email ownership, MFA for privileged users, and an explicit revocation policy if immediate access-token invalidation becomes necessary.
 
-## Future trust boundaries
+## Phase 4 judge and trust boundaries
 
-Ownership and verified college scope will restrict access to specific records. Route guards guide browser navigation. Server middleware and database queries enforce access.
+`CodingWorkspace.jsx` lazy-loads Monaco and uses the protected Axios client for queue requests. Submission and run reads enforce the current student role and ownership in MongoDB queries. Polls wait for the previous request to finish, back off on temporary failures, and stop when the page leaves, the job finishes, or the status check reaches its eleven-minute deadline. A paused status check can resume by reading the same job ID.
 
-```mermaid
-flowchart LR
-  Student --> API[Authorized submission API]
-  API --> Store[(Submission and job state)]
-  Store --> Worker[Future judging worker]
-  Worker --> Judge[Isolated Judge0 service]
-  Judge --> Worker
-  Worker --> Store
-  Store --> Safe[Student-safe result serializer]
-  Safe --> Student
-```
+Admission writes the queue gate and Problem record inside a MongoDB transaction to serialize credit, capacity, and revision decisions. A worker lease and fencing token authorize progress updates. The first outbound attempt is recorded as uncertain before it leaves the process. A timed-out or abandoned call is never retried automatically. Recent provider observations and the local ledger bound estimated usage. A single shared database and aligned configuration are required for coordinated processing.
 
-Never compile or execute Java on Express. Future judging needs resource limits, bounded outputs, provider timeouts, retry/idempotency rules, explicit runtime versions, and safe verdict mapping. Hidden test inputs and expected answers stay in restricted storage and never enter public serializers. Choose a durable job mechanism during Phase 4 rather than installing an unused queue now.
+Live student code runs through the provider adapter. The mock returns controlled data without compiling code. The worker compares bounded output even when JDoodle cannot attest to successful termination. It records grading method, comparison counts, execution verification evidence, and provider-reported metrics independently. A complete JDoodle suite with matching outputs earns a practice acceptance. A confirmed program failure or provider failure retains its original verdict. Progress groups qualifying submissions by owner and problem to count each practice solve once, alongside separate verified totals. The worker removes snapshots and excludes hidden execution output from public records. Later coordinator access requires verified college membership and college-scoped queries. [Detailed flows and provider limitations](JUDGE_SETUP.md)

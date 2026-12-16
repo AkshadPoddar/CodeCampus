@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { readProblemData, writeProblemData } from '../services/problemService.js';
 
 export function useProblemResource(url) {
   const [result, setResult] = useState(null);
   const [attempt, setAttempt] = useState(0);
+  const retry = useCallback(() => setAttempt((value) => value + 1), []);
   useEffect(() => {
     if (!url) return undefined;
     const controller = new AbortController();
@@ -15,7 +16,7 @@ export function useProblemResource(url) {
   }, [url, attempt]);
 
   const current = result?.url === url && result.attempt === attempt ? result : null;
-  return { data: current?.data, error: current?.error, retry: () => setAttempt((value) => value + 1) };
+  return { data: current?.data, error: current?.error, retry };
 }
 
 export function useProblemMutation() {

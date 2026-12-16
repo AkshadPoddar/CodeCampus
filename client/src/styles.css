@@ -231,6 +231,59 @@ h1, h2, h3, p { margin: 0; }
 .publication-checklist svg { flex: 0 0 auto; color: #a8d4b3; }
 .problem-case-group h2 { font-size: 19px; }
 .problem-case-group--hidden h2, .problem-danger { color: #f4c4a8; }
+
+.problem-detail-layout.judge-detail-layout { grid-template-columns: minmax(0, 1fr) minmax(0, 1.26fr); }
+.judge-workspace { overflow: hidden; min-width: 0; }
+.judge-toolbar, .judge-inline, .judge-tabs, .judge-filters { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.judge-toolbar, .judge-actions, .judge-tabs, .judge-tab-content, .judge-results { padding: 12px 16px; }
+.judge-toolbar, .judge-tabs { border-bottom: 1px solid #344b3b; background: #17271e; }
+.judge-toolbar label, .judge-filters label, .judge-tab-content label { color: #c0d3c2; font-size: .88rem; font-weight: 600; }
+.judge-toolbar select, .judge-filters :is(select, input), .judge-tab-content :is(select, textarea), .judge-source-fallback {
+  min-width: 0; margin: 0 0 0 5px; padding: 7px 9px; color: #e4eee5; border: 1px solid #496453;
+  border-radius: 6px; background: #101b15;
+}
+.judge-editor { height: clamp(320px, 48vh, 560px); background: #0c1712; border-bottom: 1px solid #344b3b; }
+.judge-editor-state { padding: 18px; color: #c0d3c2; }
+.judge-editor > p[role="alert"] { padding: 8px 16px; }
+.judge-editor .judge-source-fallback { display: block; width: calc(100% - 32px); height: calc(100% - 62px); margin: 0 16px; resize: none; }
+.judge-tab-content, .judge-results, .judge-summary { display: grid; gap: 12px; min-width: 0; }
+.judge-summary, .judge-filters { padding: 18px; margin: 16px 0; }
+.judge-summary .judge-results { padding: 0; }
+.judge-tab-content textarea { width: 100%; margin: 0; font-family: Consolas, monospace; resize: vertical; }
+.judge-source-fallback { font-family: Consolas, monospace; }
+.judge-tabs button[aria-pressed="true"] { color: #d6f5da; background: #294334; border-color: #6a9879; }
+.judge-workspace > .auth-message, .judge-workspace > p { margin: 8px 16px; }
+.judge-notice, .judge-summary > p, .judge-results > p { color: #c0d3c2; font-size: .9rem; }
+.judge-credits { display: grid; gap: 8px; margin: 8px 16px 12px; color: #c0d3c2; font-size: .9rem; }
+.judge-case { display: grid; border-top: 1px solid #344b3b; padding-top: 10px; min-width: 0; }
+.judge-case > * { margin-bottom: 8px; }
+.judge-case summary { color: #d8eadd; cursor: pointer; font-size: .9rem; }
+.judge-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.judge-stats div { min-width: 102px; flex: 1; padding: 10px; border: 1px solid #344b3b; border-radius: 6px; background: #102018; }
+.judge-stats dt, .judge-table-label { color: #afc5b4; font-size: .8rem; }
+.judge-stats dd { margin: 4px 0 0; font-weight: 600; }
+.judge-table-label { display: block; margin-top: 4px; }
+.judge-verdict--accepted, .judge-verdict--execution_completed { color: #b9ebc8; background: #213a2c; border-color: #427357; }
+.judge-verdict--wrong_answer, .judge-verdict--runtime_error, .judge-verdict--wrong_answer_output_based {
+  color: #ffc5bc; background: #422825; border-color: #81514b;
+}
+.judge-verdict--accepted_output_based { color: #c1ece5; background: #183a35; border-color: #498b80; }
+.judge-verdict--compilation_error, .judge-verdict--time_limit_exceeded, .judge-verdict--quota_exceeded,
+.judge-verdict--inferred_compilation_error, .judge-verdict--inferred_runtime_error,
+.judge-verdict--execution_error, .judge-verdict--judge_error, .judge-verdict--output_matched, .judge-verdict--output_differs,
+.judge-verdict--output_received_unverified, .judge-verdict--all_outputs_matched_unverified {
+  color: #f3d590; background: #372f1d; border-color: #77633d;
+}
+.judge-verdict--queued, .judge-verdict--running { color: #c1dfef; background: #23333d; border-color: #577185; }
+@media (max-width: 880px) {
+  .problem-detail-layout.judge-detail-layout { grid-template-columns: minmax(0, 1fr); }
+}
+@media (max-width: 480px) {
+  .judge-toolbar, .judge-actions, .judge-tabs, .judge-tab-content, .judge-results { padding: 10px; }
+  .judge-tabs { gap: 5px; }
+  .judge-tabs .problem-button { padding-inline: 6px; }
+  .judge-filters input { max-width: 100%; }
+}
 .problem-case-group > p { margin-bottom: 11px; }
 .problem-case { display: grid; padding: 12px; margin-bottom: 9px; }
 .problem-case > :not(summary) { margin-top: 10px; }

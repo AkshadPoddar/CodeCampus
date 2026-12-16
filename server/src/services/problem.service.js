@@ -4,6 +4,7 @@ import { Counter } from '../models/counter.model.js';
 import { Problem } from '../models/problem.model.js';
 import { TestCase } from '../models/testCase.model.js';
 import { ApiError } from '../utils/ApiError.js';
+import { progressForProblems } from './judge/read.js';
 import {
   adminDetailFields, adminProblem, detailFields, problemSummary, publicProblem, sampleFields, summaryFields,
 } from '../utils/problemSerializer.js';
@@ -42,7 +43,7 @@ function titleSlug(title, problemNumber) {
   return slug || `problem-${problemNumber}`;
 }
 
-export async function listProblems(query, administrator = false) {
+export async function listProblems(query, administrator = false, studentId) {
   const { search, difficulty, topic, status, sort, order, page, limit } = query;
   const filter = {};
   if (!administrator || status) filter.status = administrator ? status : 'published';
@@ -54,26 +55,30 @@ export async function listProblems(query, administrator = false) {
   const sorting = { [sort]: direction, problemNumber: direction };
   const [documents, totalItems] = await Promise.all([
     Problem.find(filter)
-      .select(administrator ? [...summaryFields, 'status', 'updatedAt', 'publishedAt'] : [...summaryFields, '-_id'])
+      .select(administrator ? [...summaryFields, 'status', 'updatedAt', 'publishedAt'] : summaryFields)
       .sort(sorting).skip((page - 1) * limit).limit(limit).lean(),
     Problem.countDocuments(filter),
   ]);
   const totalPages = Math.ceil(totalItems / limit);
+  const progress = studentId ? await progressForProblems(studentId, documents.map(({ _id }) => _id)) : null;
   return {
-    items: documents.map((problem) => problemSummary(problem, administrator)),
+    items: documents.map((problem) => ({
+      ...problemSummary(problem, administrator),
+      ...(progress && { progress: progress.get(String(problem._id)) ?? 'not_attempted' }),
+    })),
     pagination: { page, limit, totalItems, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1 },
   };
 }
 
-export async function getPublishedProblem(slug) {
-  return getProblemWithSamples({ slug, status: 'published' });
+export async function getPublishedProblem(slug, student = false) {
+  return getProblemWithSamples({ slug, status: 'published' }, student);
 }
 
 export async function previewProblem(id) {
   return getProblemWithSamples({ _id: new mongoose.Types.ObjectId(id) });
 }
 
-async function getProblemWithSamples(filter) {
+async function getProblemWithSamples(filter, student = false) {
   const [problem] = await Problem.aggregate([
     { $match: filter },
     { $lookup: {
@@ -83,17 +88,22 @@ async function getProblemWithSamples(filter) {
       pipeline: [
         { $match: { visibility: 'sample' } },
         { $sort: { order: 1 } },
-        { $project: { ...projection(sampleFields), _id: 0 } },
+        { $project: { ...projection(sampleFields), _id: student ? 1 : 0 } },
       ],
       as: 'sampleTestCases',
     } },
     { $project: {
       ...projection(detailFields.filter((field) => field !== 'starterCode')),
-      'starterCode.java': 1, sampleTestCases: 1, _id: 0,
+      'starterCode.java': 1, sampleTestCases: 1, _id: student ? 1 : 0, ...(student && { revision: 1 }),
     } },
   ]).readConcern('snapshot');
   if (!problem) throw problemNotFound();
-  return publicProblem(problem);
+  const result = publicProblem(problem);
+  if (!student) return result;
+  return {
+    ...result, id: String(problem._id), revision: problem.revision ?? 0,
+    sampleTestCases: result.sampleTestCases.map((item, index) => ({ ...item, id: String(problem.sampleTestCases[index]._id) })),
+  };
 }
 
 export function publicationChecklist(problem, counts) {

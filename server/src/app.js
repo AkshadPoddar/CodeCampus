@@ -7,6 +7,7 @@ import { healthRouter } from './routes/health.routes.js';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { adminProblemRouter, problemRouter } from './routes/problem.routes.js';
+import { judgeRouter } from './routes/judge.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { createAuthService } from './services/auth.service.js';
 
@@ -16,6 +17,7 @@ export function createApp({ config = readConfig(), databaseReady = isDatabaseRea
   app.disable('x-powered-by');
   app.locals.isDatabaseReady = databaseReady;
   app.locals.logger = logger;
+  app.locals.judgeConfig = config.judge;
   app.locals.auth = createAuthService(config, databaseReady);
 
   app.use(helmet());
@@ -26,6 +28,7 @@ export function createApp({ config = readConfig(), databaseReady = isDatabaseRea
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(config.corsOrigin));
+  app.use('/api/v1', judgeRouter);
   app.use('/api/v1/problems', problemRouter);
   app.use('/api/v1/admin/problems', adminProblemRouter);
   app.use('/api/v1', dashboardRouter);

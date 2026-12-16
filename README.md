@@ -8,13 +8,13 @@ Students often spread DSA practice, revision, mock assessments, and placement pr
 CodeCampus aims to connect those activities: coding practice → evidence about weak topics → deliberate revision → placement-style assessments. The readiness indicator will describe practice evidence, not predict employment.
 
 ## Current release
-**Phase 3 adds the problem library and administrator authoring tools.** Signed-in students and coordinators can browse published problems, apply filters, and read Java starters and sample cases. Administrators can manage drafts, sample and hidden cases, and publication. See [verification and remaining setup](docs/PROGRESS.md).
+**Phase 4 adds the Java coding workspace, execution queue, private submission history, and student progress.** JDoodle submissions earn **Accepted (Output-based)** and one practice solve when every required output matches. The dashboard and problem library show practice progress, and submission history displays execution verification separately. Use the mock for local tests and the opt-in JDoodle smoke check for live verification. [Judge setup](docs/JUDGE_SETUP.md), [verification and remaining setup](docs/PROGRESS.md)
 
 The Phase 1 foundation includes the responsive landing page and roadmap, live API status, Express error handling, MongoDB readiness, and Postman health requests.
 
-Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Future phases cover the Monaco editor, isolated Judge0 execution for Java, grading, submission history, DSA weakness analysis, spaced revision, tracks, assessments, contests, and analytics.
+Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Phase 3 adds the published problem library, Java starters and sample cases, and administrator authoring. Future phases cover DSA weakness analysis, spaced revision, tracks, assessments, contests, and analytics.
 
-Phase 4 requires explicit approval. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md).
+Phase 5 requires explicit approval. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md)
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, and Lucide React.
@@ -84,7 +84,19 @@ BCRYPT_SALT_ROUNDS=12
 VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
-Every `VITE_` value is visible to users. Never put Atlas credentials, JWT secrets, or Judge0 keys there. Restart Vite after environment changes. Frontend production builds bake this URL into their assets.
+Every `VITE_` value is visible to users. Keep Atlas credentials, JWT secrets, and JDoodle credentials in server configuration. Restart Vite after environment changes. Frontend production builds bake this URL into their assets.
+
+### Configure the coding judge
+
+Execution defaults to disabled. Use a disposable replica-set database to try mock mode. The worker starts with Express after MongoDB connects.
+
+```powershell
+$env:JUDGE_PROVIDER = 'mock'
+$env:JUDGE_ENABLED = 'true'
+npm.cmd --prefix server run dev
+```
+
+Start the frontend in a second terminal with `npm.cmd --prefix client run dev`. Follow the judge guide for the live setup, Postman request order, smoke test, and troubleshooting. [Phase 4 guide](docs/JUDGE_SETUP.md)
 
 ### Generate the JWT signing secrets
 

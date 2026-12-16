@@ -9,12 +9,12 @@ The project is being built by a third-year AIML student learning full-stack deve
 - Client uses React, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React, and React Context.
 - Server uses Node.js, Express, JavaScript ES modules, MongoDB Atlas, Mongoose, dotenv, Helmet, CORS, Zod, bcrypt, jsonwebtoken, cookie-parser, and express-rate-limit.
 - Phase 2 enforces server-side authentication and roles. Resource ownership and verified college scope are required when those resources are introduced.
-- Future integrations: Monaco Editor, isolated Judge0 execution, Recharts.
+- Phase 4 uses Monaco for Java editing and a provider-independent adapter with JDoodle REST and a development mock. Future charting may use Recharts.
 - Tests use Vitest, Supertest, and Node's test runner. Postman supports API exploration.
 - Java is the first supported judge language. Phase 3 provides read-only starters and standard input/output metadata. Execution begins in Phase 4.
 - Use free services where feasible. Do not subscribe, deploy, or enable paid execution automatically.
 
-These decisions replace the earlier Next.js/PostgreSQL/JDoodle proposal. Future judge runtime, provider limits, runner contract, queue, and deployment choices must be verified before their implementation phase.
+The MERN implementation replaces the earlier Next.js and PostgreSQL proposal. Provider limits, contracts, and deployment assumptions need verification before changes to judging.
 
 ## Phase 2 deliverables
 
@@ -32,12 +32,14 @@ These decisions replace the earlier Next.js/PostgreSQL/JDoodle proposal. Future 
 - A 24-topic catalog, read-only Java starters, execution metadata, and 30 starter problems with independently verified fixtures. An explicit seed command requires an existing active administrator.
 - Automated model, API, dataset, frontend, and isolated replica-set checks. Manual Atlas and Postman Desktop sign-off are tracked in the progress log. [Verification evidence](PROGRESS.md)
 
+## Phase 4 deliverables
+
+- Java workspace using Monaco, per-user revision-scoped browser drafts, public sample or custom runs, official submissions, and owner-only history and details.
+- MongoDB queue, credit reservations, execution rate limits, leases, provider isolation, and an administrator usage view.
+- Per-student progress derived from qualifying submissions. A complete JDoodle output match earns one practice solve per problem. Verified progress requires a confirmed outcome. Submission history records the grading method, execution verification, and reported provider metrics. [Judge contract and setup](JUDGE_SETUP.md)
+
 ## Planned functional requirements
 
-4. Monaco coding editor and understandable execution feedback.
-5. Automated execution through Judge0, never the application server.
-6. Sample and hidden test evaluation, with hidden material inaccessible to students.
-7. Private submission history, verdicts, and execution metrics.
 8. Personalized DSA weakness analysis based on actual attempts and topic evidence.
 9. Smart revision using spaced repetition, recording due dates and review outcomes.
 10. Company-style preparation tracks; clearly describe them as practice, not company-endorsed assessments.
@@ -57,9 +59,9 @@ For analytics and readiness, define minimum evidence, sparse-data behavior, topi
 - Responsive dark React shell, landing page, honest future-module navigation, and a real API status indicator.
 - Importable Postman files and automated health/security-boundary tests.
 
-## Phase 3 boundary
+## Scope boundary
 
-The library and authoring tools cover global problems. Judging, submissions, per-student solved status, problem versioning, contests, analytics, verified college membership, and college-scoped assessment authoring belong to future phases.
+The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions and keeps student progress private. Contests, analytics, verified college membership, and college-scoped assessment authoring belong to later phases.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -73,4 +75,4 @@ The library and authoring tools cover global problems. Judging, submissions, per
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 3 is approved. Phase 4 requires explicit approval. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 4 is approved. Phase 5 requires explicit approval. Keep project context and verification evidence in the repository.

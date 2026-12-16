@@ -43,6 +43,7 @@ const problemSchema = new mongoose.Schema({
   updatedBy: { type: ObjectId, ref: 'User', required: true },
   publishedAt: { type: Date, default: null },
   revision: { type: Number, default: 0, select: false },
+  judgeAdmissions: { type: Number, select: false },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
 
 problemSchema.index({ status: 1, problemNumber: 1 });

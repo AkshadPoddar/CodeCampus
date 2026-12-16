@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIP } from 'node:net';
+import { judgeEnvironment, readJudgeConfig, validateJudgeEnvironment } from './judge.js';
 
 const jwtSecret = z.string().trim().regex(/^[a-f0-9]{64}$/i)
   .transform((value) => value.toLowerCase())
@@ -13,6 +14,7 @@ function tokenLifetime(maxSeconds) {
 }
 
 const environmentSchema = z.object({
+  ...judgeEnvironment,
   PORT: z.coerce.number().int().min(1).max(65535).default(5000),
   MONGODB_URI: z.string().trim().default('').refine(
     (value) => value === '' || /^mongodb(?:\+srv)?:\/\/\S+$/.test(value),
@@ -36,6 +38,7 @@ const environmentSchema = z.object({
   JWT_REFRESH_EXPIRES_IN: tokenLifetime(30 * 86400).prefault('7d'),
   BCRYPT_SALT_ROUNDS: z.coerce.number().int().min(10).max(15).default(12),
 }).superRefine((value, context) => {
+  validateJudgeEnvironment(value, context);
   if (value.NODE_ENV === 'production' && !value.MONGODB_URI) {
     context.addIssue({
       code: 'custom',
@@ -60,6 +63,7 @@ export function readConfig(environment = process.env) {
   }
 
   return {
+    judge: readJudgeConfig(result.data),
     port: result.data.PORT,
     mongodbUri: result.data.MONGODB_URI,
     corsOrigin: result.data.CORS_ORIGIN,

@@ -6,7 +6,8 @@ import { createTestCase, deleteTestCase, listTestCases, updateTestCase } from '.
 import { ApiResponse } from '../utils/ApiResponse.js';
 
 export async function showLibrary(request, response) {
-  response.json(new ApiResponse('Published problems', await listProblems(request.validatedQuery)));
+  const studentId = request.user.role === 'student' ? request.user.id : undefined;
+  response.json(new ApiResponse('Published problems', await listProblems(request.validatedQuery, false, studentId)));
 }
 
 export function showTopics(request, response) {
@@ -14,7 +15,7 @@ export function showTopics(request, response) {
 }
 
 export async function showPublishedProblem(request, response) {
-  response.json(new ApiResponse('Published problem', await getPublishedProblem(request.validatedParams.slug)));
+  response.json(new ApiResponse('Published problem', await getPublishedProblem(request.validatedParams.slug, request.user.role === 'student')));
 }
 
 export async function showAdminLibrary(request, response) {
