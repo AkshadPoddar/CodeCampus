@@ -20,7 +20,9 @@ export function errorHandler(error, request, response, next) {
 
   if (error instanceof ApiError) {
     statusCode = error.statusCode;
-    message = statusCode === 503 ? 'Database is unavailable' : statusCode >= 500 ? 'Internal server error' : error.message;
+    message = statusCode === 503
+      ? error.publicCode === 'judge_disabled' ? error.message : 'Database is unavailable'
+      : statusCode >= 500 ? 'Internal server error' : error.message;
     errors = error.statusCode >= 500 ? [] : error.errors;
   } else if (databaseUnavailableErrors.has(error.name)) {
     statusCode = 503;
@@ -49,6 +51,12 @@ export function errorHandler(error, request, response, next) {
   }
 
   const body = { success: false, message };
+  if (error instanceof ApiError && error.publicCode) body.code = error.publicCode;
+  if (error instanceof ApiError && error.credits) body.credits = error.credits;
+  if (error instanceof ApiError && error.retryAt) {
+    body.retryAt = error.retryAt;
+    response.set('Retry-After', String(Math.max(1, Math.ceil((error.retryAt.getTime() - Date.now()) / 1000))));
+  }
   if (errors.length > 0) body.errors = errors;
   return response.status(statusCode).json(body);
 }

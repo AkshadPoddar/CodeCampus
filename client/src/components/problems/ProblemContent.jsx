@@ -35,7 +35,7 @@ export function CaseContent({ item }) {
   </>;
 }
 
-export function ProblemContent({ problem, topics, preview }) {
+export function ProblemContent({ problem, topics, preview, workspace }) {
   return <>
     <header className="problem-page-heading problem-detail-heading">
       <div>
@@ -45,7 +45,7 @@ export function ProblemContent({ problem, topics, preview }) {
         <TopicTags topics={problem.topics} catalog={topics} />
       </div>
     </header>
-    <div className="problem-detail-layout">
+    <div className={`problem-detail-layout${workspace ? ' judge-detail-layout' : ''}`}>
       <article aria-label="Problem statement" className="problem-panel problem-detail-main">
         <section><h2>Description</h2><p className="problem-copy">{problem.description || 'Description pending.'}</p></section>
         <section><h2>Input format</h2><p className="problem-copy">{problem.inputFormat || 'Input format pending.'}</p></section>
@@ -64,17 +64,15 @@ export function ProblemContent({ problem, topics, preview }) {
           <ul className="problem-constraints">{problem.hints.map((hint, index) => <li key={index}>{hint}</li>)}</ul>
         </details>}
       </article>
-      <aside className="problem-panel problem-detail-side" aria-label="Language and execution details">
+      {workspace ?? <aside className="problem-panel problem-detail-side" aria-label="Language and execution details">
         <h2>Starter code</h2>
         <dl className="problem-limits">
           <div><dt>Language</dt><dd>{problem.supportedLanguages.includes('java') ? 'Java' : 'Pending'}</dd></div>
-          <div><dt>Time limit</dt><dd>{problem.timeLimitMs} ms</dd></div>
-          <div><dt>Memory limit</dt><dd>{problem.memoryLimitMb} MB</dd></div>
+          <div><dt>Target time</dt><dd>{problem.timeLimitMs} ms</dd></div>
+          <div><dt>Target memory</dt><dd>{problem.memoryLimitMb} MB</dd></div>
         </dl>
         <CodeBlock label="Java starter code" value={problem.starterCode.java} />
-        <section className="problem-next-phase"><h3>Interactive editor and judging</h3>
-          <p>Phase 4 will add the coding editor and automated judging. The execution limits above are proposed for that phase.</p></section>
-      </aside>
+      </aside>}
     </div>
   </>;
 }

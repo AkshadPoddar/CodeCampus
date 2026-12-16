@@ -205,9 +205,17 @@ describe.skipIf(!testPort)('Phase 3 with an isolated MongoDB replica set', () =>
       expect(Object.keys(response.body.data).sort()).toEqual([
         'problemNumber', 'title', 'slug', 'difficulty', 'topics', 'description', 'constraints', 'inputFormat',
         'outputFormat', 'hints', 'supportedLanguages', 'starterCode', 'timeLimitMs', 'memoryLimitMb', 'judgeMode', 'sampleTestCases',
+        ...(role === 'student' ? ['id', 'revision'] : []),
       ].sort());
       expect(Object.keys(response.body.data.starterCode)).toEqual(['java']);
       expect(response.body.data.sampleTestCases).toHaveLength(2);
+      if (role === 'student') {
+        expect(response.body.data.id).toBe(draft.id);
+        expect(response.body.data.revision).toBeGreaterThan(0);
+        expect(response.body.data.sampleTestCases.every(({ id }) => /^[a-f\d]{24}$/.test(id))).toBe(true);
+      } else {
+        expect(response.body.data.sampleTestCases.every(({ id }) => id === undefined)).toBe(true);
+      }
     }
     await call('get', `${libraryPath}/missing-slug`, 'student').expect(404);
     await call('get', `${libraryPath}/${draft.slug}`, null).expect(401);
@@ -229,7 +237,9 @@ describe.skipIf(!testPort)('Phase 3 with an isolated MongoDB replica set', () =>
     expect([a.body.data.items[0].problemNumber, b.body.data.items[0].problemNumber]).toEqual(
       [first.problemNumber, second.problemNumber].sort((x, y) => x - y),
     );
-    expect(Object.keys(a.body.data.items[0]).sort()).toEqual(['difficulty', 'problemNumber', 'slug', 'title', 'topics']);
+    expect(Object.keys(a.body.data.items[0]).sort()).toEqual(['difficulty', 'problemNumber', 'progress', 'slug', 'title', 'topics']);
+    expect(a.body.data.items[0].progress).toBe('not_attempted');
+    expect(b.body.data.items[0]).not.toHaveProperty('progress');
     const admin = await call('get', `${adminPath}?status=archived&search=Filters%20xy`).expect(200);
     expect(admin.body.data.items).toEqual([expect.objectContaining({ title: third.title, status: 'archived' })]);
     await call('get', `${libraryPath}?topic=arrays&difficulty%5B%24ne%5D=hard`, 'student').expect(400);

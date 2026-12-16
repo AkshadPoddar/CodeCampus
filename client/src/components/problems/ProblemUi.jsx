@@ -19,12 +19,12 @@ export function ProblemRequestState({ resource, loading = 'Loading…' }) {
     : <p className="problem-panel problem-state" role="status">{loading}</p>;
 }
 
-export function ProblemError({ error, retry }) {
+export function ProblemError({ error, retry, fallback = 'Could not reach CodeCampus. Please try again.' }) {
   const redirect = accessRedirect(error);
   if (redirect) return <Navigate replace to={redirect} />;
   if (!error) return null;
   return <div className="auth-message auth-error" role="alert">
-    <p>{authRequestError(error, 'Could not reach CodeCampus. Please try again.')}</p>
+    <p>{authRequestError(error, fallback)}</p>
     {retry && <button className="problem-link" type="button" onClick={retry}>Retry</button>}
   </div>;
 }

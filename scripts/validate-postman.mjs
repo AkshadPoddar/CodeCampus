@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 7);
+assert.equal(collection.item.length, 16);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -17,6 +17,7 @@ for (const role of ['student', 'coordinator', 'admin']) {
 for (const key of [
   'accessToken', 'studentPassword', 'coordinatorPassword', 'adminPassword',
   'studentAccessToken', 'coordinatorAccessToken', 'adminAccessToken',
+  'secondStudentPassword', 'secondStudentAccessToken',
 ]) {
   const variable = environment.values.find((value) => value.key === key);
   assert.equal(variable.type, 'secret');
@@ -90,4 +91,33 @@ for (const [index, [name, count]] of problemFolders.entries()) {
     }
   }
 }
-console.info('Postman export check passed for 54 requests and all pre-request and response scripts.');
+const judgeFolders = [
+  ['Judge Availability', 2], ['Sample Code Execution', 3], ['Custom Code Execution', 2],
+  ['Code Submissions', 4], ['Submission History', 2], ['Student Progress', 2],
+  ['Judge Usage', 1], ['Execution Authorization Tests', 5], ['Execution Validation Tests', 10],
+];
+for (const [index, [name, count]] of judgeFolders.entries()) {
+  const judgeFolder = collection.item[7 + index];
+  assert.equal(judgeFolder.name, name);
+  assert.equal(judgeFolder.item.length, count);
+  assert.equal(new Set(judgeFolder.item.map((item) => item.name)).size, count);
+  for (const item of judgeFolder.item) {
+    const { method, url, auth, header } = item.request;
+    const path = url.path.slice(2).join('/');
+    assert.ok(['GET', 'POST'].includes(method));
+    validateRequest(item, method, path);
+    if (auth.type === 'bearer') {
+      assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator|admin)AccessToken\}\}$/);
+    } else {
+      assert.equal(auth.type, 'noauth');
+    }
+    if (method === 'POST' && path.startsWith('problems/')) {
+      assert.ok(header.some(({ key }) => key === 'Idempotency-Key'));
+      const guard = item.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+      assert.match(guard, /judgeMode.*pm\.execution\.skipRequest/);
+    }
+  }
+}
+assert.equal(environment.values.find(({ key }) => key === 'judgeAllowMockWrites').value, 'false');
+const requestCount = collection.item.reduce((count, item) => count + (item.item?.length ?? 1), 0);
+console.info(`Postman export check passed for ${requestCount} requests and all pre-request and response scripts.`);

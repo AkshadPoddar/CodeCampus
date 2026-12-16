@@ -12,6 +12,7 @@ import { UnauthorizedPage } from './pages/UnauthorizedPage.jsx';
 import { ProblemsPage } from './pages/ProblemsPage.jsx';
 import { ProblemDetailsPage } from './pages/ProblemDetailsPage.jsx';
 import { AdminProblemEditor, ManageTestCasesPage } from './pages/AdminProblemPages.jsx';
+import { JudgeUsagePage, SubmissionDetailsPage, SubmissionsPage } from './pages/JudgePages.jsx';
 
 export function App() {
   return (
@@ -34,7 +35,12 @@ export function App() {
             <Route path="problems" element={<ProblemsPage />} />
             <Route path="problems/:slug" element={<ProblemDetailsPage />} />
           </Route>
+          <Route element={<ProtectedRoute role="student" />}>
+            <Route path="submissions" element={<SubmissionsPage />} />
+            <Route path="submissions/:id" element={<SubmissionDetailsPage />} />
+          </Route>
           <Route element={<ProtectedRoute role="admin" />}>
+            <Route path="admin/judge/usage" element={<JudgeUsagePage />} />
             <Route path="admin/problems" element={<ProblemsPage administrator />} />
             <Route path="admin/problems/new" element={<AdminProblemEditor create />} />
             <Route path="admin/problems/:id/edit" element={<AdminProblemEditor />} />

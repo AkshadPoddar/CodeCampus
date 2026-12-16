@@ -7,10 +7,22 @@ import { useProblemMutation, useProblemResource } from '../hooks/useProblemReque
 import { adminProblemUrl, adminProblemsUrl, libraryUrl, topicsUrl } from '../services/problemService.js';
 import { accessRedirect, displayLabel, libraryEmptyMessage, libraryQuery, lifecycleActions, updateLibraryQuery } from '../utils/problems.js';
 
-export function Pagination({ metadata, setPage }) {
+const progressBadges = {
+  solved: { label: 'Solved (Verified)', style: 'accepted' },
+  practice_solved: { label: 'Solved (Practice)', style: 'accepted_output_based' },
+  attempted: { label: 'Attempted', style: 'queued' },
+  not_attempted: { label: 'Not attempted', style: 'queued' },
+};
+
+function ProgressBadge({ value }) {
+  const { label, style } = progressBadges[value] ?? progressBadges.not_attempted;
+  return <span className={`problem-badge judge-verdict--${style}`}>{label}</span>;
+}
+
+export function Pagination({ metadata, setPage, label = 'Problem pages' }) {
   const { hasPreviousPage, hasNextPage, page, totalPages } = metadata;
   if (totalPages <= 1 && page <= 1) return null;
-  return <nav className="problem-pagination" aria-label="Problem pages">
+  return <nav className="problem-pagination" aria-label={label}>
     <button className="problem-button" type="button" disabled={!hasPreviousPage} onClick={() => setPage(page - 1)}>
       <ArrowLeft size={15} aria-hidden="true" /> Previous
     </button>
@@ -25,6 +37,7 @@ export function ProblemTable({ items, topics, administrator, onUpdated }) {
   const location = useLocation();
   const { pending, error, submit } = useProblemMutation();
   const state = { librarySearch: location.search };
+  const showProgress = items.some((item) => item.progress);
 
   function transition(problem, action) {
     if (['unpublish', 'archive'].includes(action) &&
@@ -40,6 +53,7 @@ export function ProblemTable({ items, topics, administrator, onUpdated }) {
         <caption className="sr-only">{administrator ? 'All problems with management actions' : 'Published problems'}</caption>
         <thead><tr>
           <th scope="col">#</th><th scope="col">Title</th><th scope="col">Difficulty</th><th scope="col">Topics</th>
+          {showProgress && <th scope="col">Progress</th>}
           {administrator && <><th scope="col">Status</th><th scope="col">Updated</th></>}
           <th scope="col">Actions</th>
         </tr></thead>
@@ -50,6 +64,7 @@ export function ProblemTable({ items, topics, administrator, onUpdated }) {
             state={state}>{problem.title}</Link></th>
           <td data-label="Difficulty"><ProblemBadge value={problem.difficulty} /></td>
           <td data-label="Topics"><TopicTags topics={problem.topics} catalog={topics} /></td>
+          {showProgress && <td data-label="Progress"><ProgressBadge value={problem.progress} /></td>}
           {administrator && <>
             <td data-label="Status"><ProblemBadge value={problem.status} /></td>
             <td data-label="Updated"><time dateTime={problem.updatedAt}>{new Date(problem.updatedAt).toLocaleDateString()}</time></td>

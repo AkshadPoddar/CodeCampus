@@ -2807,6 +2807,1881 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Judge Availability",
+      "item": [
+        {
+          "name": "Get judge status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/judge/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "judge",
+                "status"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Java only and server credentials absent', () => { const data = pm.response.json().data; pm.expect(data.supportedLanguages.map(({ id }) => id)).to.deep.equal(['java']); pm.expect(data).not.to.have.property('clientSecret'); });",
+                  "if (pm.response.code === 200) pm.environment.set('judgeMode', pm.response.json().data.executionMode);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get sample identifier",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Has a public sample', () => { const data = pm.response.json().data; pm.expect(data.sampleTestCases[0].id).to.be.a('string'); pm.environment.set('judgeSampleCaseId', data.sampleTestCases[0].id); pm.environment.set('judgeProblemId', data.id); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Sample Code Execution",
+      "item": [
+        {
+          "name": "Run Java against one sample",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "description": "Uses the first public sample. The mock adapter always returns its controlled fixture.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"sample\",\n  \"sampleCaseId\": \"{{judgeSampleCaseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "if (pm.response.code === 202) pm.environment.set('judgeSampleRunId', pm.response.json().data.runId);",
+                  "if (pm.response.code === 202) pm.environment.set('judgeSampleKey', pm.variables.get('judgeRequestKey'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get sample run status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{judgeSampleRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{judgeSampleRunId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Simulated sample run', () => { const data = pm.response.json().data; pm.expect(data.simulated).to.equal(true); pm.expect(data.type).to.equal('sample-run'); if (data.status === 'completed') { pm.expect(data.cases[0].output.trim()).to.equal('12'); pm.expect(data.comparedCases).to.equal(1); pm.expect(data.matchedCases).to.equal(1); pm.expect(data.passedCases).to.equal(1); pm.expect(data.cases[0].executionVerified).to.equal(true); pm.expect(data.reportedMetrics).to.deep.equal({ cpuTime: null, memory: null }); } });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Repeat sample with the same key",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeSampleKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"sample\",\n  \"sampleCaseId\": \"{{judgeSampleCaseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Returns the original run ID', () => pm.expect(pm.response.json().data.runId).to.equal(pm.environment.get('judgeSampleRunId')));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Custom Code Execution",
+      "item": [
+        {
+          "name": "Run Java against custom input",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "if (pm.response.code === 202) pm.environment.set('judgeCustomRunId', pm.response.json().data.runId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get custom run status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/runs/{{judgeCustomRunId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "runs",
+                "{{judgeCustomRunId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Custom input returns output without an expected answer or comparison', () => { const data = pm.response.json().data; pm.expect(data.type).to.equal('custom-run'); if (data.status === 'completed') { pm.expect(data.cases[0]).not.to.have.property('expectedOutput'); pm.expect(data.cases[0].output.trim()).to.equal('12'); pm.expect(data.comparedCases).to.equal(0); pm.expect(data.passedCases).to.equal(0); pm.expect(data.verdict).to.equal('execution_completed'); } });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Code Submissions",
+      "item": [
+        {
+          "name": "Queue correct Java source",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "submit"
+              ]
+            },
+            "description": "The source adds two integers. Here the mock fixture determines the verdict. Finish the prior run first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "if (pm.response.code === 202) pm.environment.set('judgeSubmissionId', pm.response.json().data.submissionId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get submission status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/submissions/{{judgeSubmissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "submissions",
+                "{{judgeSubmissionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No hidden inputs, raw results or internal state', () => { const data = pm.response.json().data; for (const key of ['cases', 'snapshot', 'stdout', 'stderr', 'expectedOutput', 'compileOutput', 'leaseToken', 'fingerprint', 'providerResponse', 'hiddenTestCases']) pm.expect(data).not.to.have.property(key); });",
+                  "pm.test('Owner can see submitted Java source', () => pm.expect(pm.response.json().data.sourceCode).to.include('public class Main'));",
+                  "pm.test('Mock submissions expose aggregate results without a practice or verified grading method', () => { const data = pm.response.json().data; pm.expect(data.simulated).to.equal(true); pm.expect(data.gradingMethod).to.equal(null); pm.expect(data.reportedMetrics).to.deep.equal({ cpuTime: null, memory: null }); if (data.status === 'completed') { pm.expect(data.matchedCases).to.be.at.most(data.comparedCases); pm.expect(data.comparedCases).to.be.at.most(data.executedCases); pm.expect(data.gradingVerified).to.equal(false); } });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Queue incorrect Java source",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/submit",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "submit"
+              ]
+            },
+            "description": "Shows queuing an incorrect solution. Mock results model fixture behavior, regardless of the Java source; use a fresh credit window if needed.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"public class Main { public static void main(String[] args) { System.out.println(0); } }\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "if (pm.response.code === 202) pm.environment.set('judgeIncorrectSubmissionId', pm.response.json().data.submissionId);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get incorrect-source submission status",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/submissions/{{judgeIncorrectSubmissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "submissions",
+                "{{judgeIncorrectSubmissionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No hidden inputs, raw results or internal state', () => { const data = pm.response.json().data; for (const key of ['cases', 'snapshot', 'stdout', 'stderr', 'expectedOutput', 'compileOutput', 'leaseToken', 'fingerprint', 'providerResponse', 'hiddenTestCases']) pm.expect(data).not.to.have.property(key); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Submission History",
+      "item": [
+        {
+          "name": "Get my submission history",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/submissions?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "submissions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('History keeps case data private and exposes assessment fields', () => pm.response.json().data.items.forEach((item) => { for (const key of ['sourceCode', 'cases', 'snapshot', 'providerResponse']) pm.expect(item).not.to.have.property(key); for (const key of ['executedCases', 'comparedCases', 'matchedCases', 'verifiedCases', 'executionVerification', 'gradingMethod', 'gradingVerified', 'reportedMetrics']) pm.expect(item).to.have.property(key); }));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get problem submission history",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/submissions?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "submissions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Items belong to the selected problem', () => pm.response.json().data.items.forEach((item) => pm.expect(item.problemSlug).to.equal(pm.environment.get('judgeProblemSlug'))));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Student Progress",
+      "item": [
+        {
+          "name": "Get student progress summary",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/progress/summary",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "progress",
+                "summary"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Verified and practice solved totals are separate integers', () => { const data = pm.response.json().data; pm.expect(Number.isInteger(data.solvedProblems)).to.equal(true); pm.expect(Number.isInteger(data.practiceSolvedProblems)).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get student problem progress",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/progress/problems?limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "progress",
+                "problems"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Progress is paginated', () => pm.expect(pm.response.json().data.pagination.limit).to.equal(10));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Judge Usage",
+      "item": [
+        {
+          "name": "Get administrator judge usage",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/judge/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "judge",
+                "usage"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('Shows credits without credentials', () => { const data = pm.response.json().data; pm.expect(data.remaining).to.be.a('number'); pm.expect(data).not.to.have.property('clientSecret'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Execution Authorization Tests",
+      "item": [
+        {
+          "name": "Reject unauthenticated execution",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject coordinator execution",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in as a second student",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "noauth"
+            },
+            "header": [
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{secondStudentEmail}}\",\n  \"password\": \"{{secondStudentPassword}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "if (pm.response.code === 200) pm.environment.set('secondStudentAccessToken', pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Hide other students’ submissions",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/submissions/{{judgeSubmissionId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "submissions",
+                "{{judgeSubmissionId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is execution_not_found', () => pm.expect(pm.response.json().code).to.equal('execution_not_found'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject student access to usage",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/judge/usage",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "judge",
+                "usage"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Execution Validation Tests",
+      "item": [
+        {
+          "name": "Reject unsupported language",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"python\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject blank Java source",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"  \",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject oversized Java source",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{judgeOversizeBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.variables.set('judgeOversizeBody', JSON.stringify({ language: 'java', sourceCode: 'x'.repeat(32769), mode: 'custom', stdin: '' }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 413', () => pm.response.to.have.status(413));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is execution_size', () => pm.expect(pm.response.json().code).to.equal('execution_size'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject oversized custom stdin",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{{judgeOversizeBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));",
+                  "pm.variables.set('judgeOversizeBody', JSON.stringify({ language: 'java', sourceCode: 'class Main {}', mode: 'custom', stdin: 'x'.repeat(32769) }));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 413', () => pm.response.to.have.status(413));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is execution_size', () => pm.expect(pm.response.json().code).to.equal('execution_size'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Get hidden identifier for boundary test",
+          "request": {
+            "method": "GET",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/problems/{{judgeProblemId}}/test-cases",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "problems",
+                "{{judgeProblemId}}",
+                "test-cases"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "const hidden = pm.response.json().data.items.find((item) => item.visibility === 'hidden'); pm.test('A hidden fixture exists', () => pm.expect(hidden).to.exist); if (hidden) pm.environment.set('judgeHiddenCaseId', hidden.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject a hidden sample identifier",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"sample\",\n  \"sampleCaseId\": \"{{judgeHiddenCaseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is test_cases_unavailable', () => pm.expect(pm.response.json().code).to.equal('test_cases_unavailable'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject unpublished problem",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{qaProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{qaProblemSlug}}",
+                "run"
+              ]
+            },
+            "description": "Set qaProblemSlug to a disposable unpublished problem.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is problem_unavailable', () => pm.expect(pm.response.json().code).to.equal('problem_unavailable'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject changed request under the same key",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeSampleKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"public class Main { public static void main(String[] args) { System.out.println(0); } }\",\n  \"mode\": \"sample\",\n  \"sampleCaseId\": \"{{judgeSampleCaseId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is idempotency_conflict', () => pm.expect(pm.response.json().code).to.equal('idempotency_conflict'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject an exhausted budget",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "description": "Run after consuming the configured local mock budget and allowing the active job to finish.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'mock' || pm.environment.get('judgeAllowMockWrites') !== 'true') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 429', () => pm.response.to.have.status(429));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Credit error identifies the limiting budget and run cost', () => { const data = pm.response.json(); pm.expect(['user_daily_credits', 'global_daily_credits', 'provider_quota']).to.include(data.code); pm.expect(data.credits.scope).to.equal(data.code); pm.expect(data.credits.required).to.equal(1); pm.expect(data.retryAt).to.be.a('string'); pm.expect(pm.response.headers.get('Retry-After')).to.be.a('string'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject judge-disabled execution",
+          "request": {
+            "method": "POST",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "{{judgeRequestKey}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/problems/{{judgeProblemSlug}}/run",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "problems",
+                "{{judgeProblemSlug}}",
+                "run"
+              ]
+            },
+            "description": "Disable the judge, restart the API, then refresh judge status before sending this request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"language\": \"java\",\n  \"sourceCode\": \"import java.util.Scanner; public class Main { public static void main(String[] args) { Scanner sc = new Scanner(System.in); System.out.println(sc.nextInt() + sc.nextInt()); } }\",\n  \"mode\": \"custom\",\n  \"stdin\": \"5 7\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('judgeMode') !== 'disabled') pm.execution.skipRequest();",
+                  "pm.variables.set('judgeRequestKey', pm.variables.replaceIn('{{$guid}}'));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 503', () => pm.response.to.have.status(503));",
+                  "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('Error code is judge_disabled', () => pm.expect(pm.response.json().code).to.equal('judge_disabled'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ]
 }

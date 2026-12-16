@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { protectedApi } from '../services/api.js';
 import { authRequestError, dashboardPath } from '../utils/auth.js';
+import { StudentJudgeProgress } from './JudgePages.jsx';
 
 const dashboards = {
   student: { title: 'Student dashboard', future: 'Browse the problem library and prepare for coding practice.' },
@@ -62,6 +63,7 @@ export function DashboardPage({ role }) {
           </> : <Link className="button-primary" to="/problems">Browse problems</Link>}
         </div>}
       </section>
+      {role === 'student' && result.user && <StudentJudgeProgress />}
     </div>
   );
 }

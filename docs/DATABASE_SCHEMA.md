@@ -48,14 +48,23 @@ erDiagram
   }
 ```
 
+## Implemented in Phase 4
+
+| Collection | Persisted data | Indexes and lifecycle |
+| --- | --- | --- |
+| `executions` | Owner `userId`, `problemId`, published revision, title/slug/number/difficulty, language, private source and temporary case snapshot, state and verdict, safe results, lease token and deadlines, budget reference, and idempotency key/fingerprint | Unique user/operation/key. Compound indexes cover owner history and problem-specific history, progress, queue claims, and active-job counts. Only terminal runs have `expiresAt`. Official submissions are retained. |
+| `judgeusages` | Global provider/window and per-user credit ledgers, consumed/reserved/uncertain counts, conservative external usage estimate, provider block state, and short-lived rate buckets | Unique `_id` identifies a ledger or rate bucket. TTL on `expiresAt` applies only to rate buckets. |
+| `judgegates` | The queue singleton with a mutation counter and optional smoke-test lease | Unique `_id` serializes capacity and budget decisions. |
+
+The execution collection covers both persistent submissions and temporary runs, so each job stores source once. The accepted problem revision and ordered tests form its immutable evaluation input. Only the worker reads its private snapshot, which finalization removes. Run source is discarded at finalization and the terminal run expires 24 hours later. Student progress aggregates qualifying submissions from the same collection. The student response layer enforces ownership and field boundaries. [Relationships and worker lifecycle](JUDGE_SETUP.md)
+
+The execution record can store `comparedCases`, `matchedCases`, `verifiedCases`, and the maximum `reportedMetrics.cpuTime` and `reportedMetrics.memory` observed across returned cases. Only temporary sample and custom runs store a public per-case record. New practice verdicts `accepted_output_based` and `wrong_answer_output_based` record `gradingMethod: "output_based"`. Verified submission outcomes use `gradingMethod: "verified_execution"` and `countsForProgress`. Practice solves are derived from completed JDoodle submissions with `accepted_output_based` and full matching counts, grouped by owner and problem. Historical verdicts and missing grading fields are read as stored. There is no migration or backfill.
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
 | `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
-| `problemVersions` | problemId, version, title, statement, difficulty, Java starter/runner metadata, limits, publication state | Unique problemId/version. Published versions immutable; submissions pin a version. Exact Java submission contract is reviewed before judging implementation. |
-| `submissions` | studentId, problemVersionId, language, runtime version, source, context, processing status, verdict, metrics, submittedAt, completedAt | Index studentId/submittedAt and problemVersionId. Private source/history. Future idempotency key unique per user. |
-| `submissionResults` | submissionId, testCaseId, status, time, memory, restricted diagnostics | Unique submission/test pair. Student-facing projection excludes hidden case data and raw hidden diagnostics. |
 | `topicStats` | studentId, topicId, attempts, accepted attempts, evidence window, computedAt | Unique student/topic. Derived from submissions; recomputable, not the source of truth. |
 | `revisionItems` | studentId, problemId, dueAt, interval, lastReviewedAt, review outcome | Unique student/problem; index studentId/dueAt. Scheduling algorithm reviewed in Phase 6. |
 | `preparationTracks` | title, company-style label, description, ordered problem references, publication state | Track progress derived from student activity or explicit completion rules. No claim of company endorsement. |
@@ -65,7 +74,7 @@ erDiagram
 | `contestParticipants` | contestId, studentId, joinedAt, derived score/penalty | Unique contest/student. Submission context links back to contest. |
 
 ## Key relationships
-Today a problem owns many test cases. When submissions arrive, a version should capture the exact statement, starter metadata, and cases used to judge it. Future colleges will have many students and coordinators. Future student records will include submissions, topic statistics, revision items, and assessment attempts.
+A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Future colleges will have many students and coordinators. Later student data may include topic statistics, revision items, and assessment attempts.
 
 The Phase 2 `college` field is optional profile text. Future coordinator access requires verified membership records and college-scoped queries. Cross-college memberships need their own access policy. Administrators have a trusted platform-level role.
 
@@ -73,7 +82,7 @@ The Phase 2 `college` field is optional profile text. Future coordinator access 
 - Normalize emails before enforcing uniqueness. Validate reference IDs and access to referenced resources.
 - Archive published problems rather than destroying submission history.
 - Validate test-case payloads and bound their size before insertion; MongoDB documents have size limits.
-- Keep raw diagnostic retention short and configurable when judging is implemented.
+- Store only bounded public sample/custom diagnostics. Official submissions keep aggregate results.
 - Use server-defined projections/serializers. A Mongoose `select: false` field alone is not an authorization boundary.
 - JWTs must not contain passwords, test cases, or provider credentials.
 - Define analytics/readiness formulas, minimum evidence, and versioning during Phase 5. Never fill absent evidence with fake metrics.

@@ -4,11 +4,72 @@
 - [x] Phase 1: Project Foundation — finalized December 8, 2026; all acceptance criteria satisfied with automated, live, and user-confirmed manual evidence below.
 - [ ] Phase 2: Authentication and role-based authorization — implemented and verified against an isolated real MongoDB and Edge browser. Local Atlas and Postman Desktop sign-off is pending.
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
-- [ ] Phase 4: Monaco Editor and isolated Judge0 engine; Java first.
-- [ ] Phase 5: Student dashboard, analytics, DSA weakness analysis, readiness evidence.
+- [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
+- [ ] Phase 5: Practice analytics, DSA weakness analysis, and readiness evidence.
 - [ ] Phase 6: Smart revision, placement tracks, assessment simulation.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Phase 4 verification
+
+Implementation resumed from [the Phase 4 handoff](../PHASE4_PROGRESS.md). The Java workspace, API models, worker, and privacy boundaries run with an isolated mock adapter. Tests inject a verified outcome to exercise genuine-eligible progress without claiming a live provider result. [Judge setup and operating guide](JUDGE_SETUP.md)
+
+### JDoodle Java diagnostics — December 16, 2026
+
+- JDoodle placed the reported arithmetic exception in its ordinary run output. The previous comparison treated any such text that differed from the expected output as an output mismatch.
+- The judge now recognizes JVM stack traces for common main-thread exceptions and javac source diagnostics. These produce separate inferred verdicts with unavailable verification. Matching expected output takes precedence. Public runs show the provider's diagnostic text. Submission results retain aggregate verdicts and release unused reservations when evaluation ends early. [Diagnostic policy](JUDGE_SETUP.md#execution-and-grading)
+- The isolated backend suite passed 251 tests and the frontend suite passed 50. Lint, the frontend production build, and the 85-request Postman export validation passed. The Monaco chunk size warning remains. A production Edge check using mocked JDoodle responses passed both inferred verdicts, ordinary output results, output-based practice acceptance, and quota enforcement. Verification spent zero live execution credits.
+
+### JDoodle credit balances — December 16, 2026
+
+- The rejected request hit `user_daily_credits`. The student cap was 10 and the student's ledger showed 10 consumed, zero reserved, and zero uncertain. The shared ledger and JDoodle's free lookup both showed 10 consumed against the 20-credit allowance. There were zero active jobs and no outstanding reservations. The next reset was 17 December at 05:25 IST, equivalent to 16 December at 23:55 UTC.
+- The local development configuration now specifies `JUDGE_USER_DAILY_CREDIT_LIMIT=20`. The shared project example keeps the default of 10. The workspace shows provider-reported, application, and student balances and the cost of each action. Admission reports provider exhaustion, the shared cap, the student cap, or a full submission's credit shortfall.
+- The worker uses a quiet free lookup to correct a stale external-use estimate while preserving the underlying consumed, reserved, and uncertain counts. Overlapping observations update the observed usage floor. Existing lease recovery releases unused credits, and the transaction gate still serializes admissions.
+- The isolated MongoDB suite passed 237 tests, and the client passed 48. Lint, production build, and Postman export validation passed. The build still reports the Monaco chunk size warning. The production Edge test passed using simulated JDoodle responses, including the student's quota error and visible credit costs. Newman passed 100 assertions across the 31 Phase 4 requests. The live diagnosis used read-only ledger queries and the free provider lookup, spending zero execution credits.
+
+### JDoodle output-based practice grading
+
+- The user confirmed a live submission evaluated seven cases and matched every output under the earlier verdict policy. After explicit approval, new full matches earn **Accepted (Output-based)** and complete mismatches earn **Wrong Answer (Output-based)**. Grading method and execution verification are reported separately. Historical verdicts remain as recorded and receive no practice backfill.
+- Practice progress counts unique problems with qualifying new JDoodle acceptances. Private history, submission details, dashboard totals, and the problem library expose the new policy. JDoodle's REST reference leaves CPU time and memory units unspecified, so the UI continues to show the raw observations. [JDoodle REST reference](https://www.jdoodle.com/docs/api/rest)
+- `npm.cmd --prefix server test` passed 232 tests with zero failures or skips using a disposable loopback replica set. `npm.cmd --prefix client test` passed 47 tests with zero failures or skips. Frontend lint and production build passed. Vite still reports the lazy-loaded Monaco chunk size warning. The Postman export check passed all 85 requests, and Newman ran the 31 Phase 4 requests in mock or disabled mode with 100 successful assertions.
+- Edge verified the production client, Express worker, and isolated MongoDB using mocked JDoodle HTTPS responses for a seven-case acceptance and mismatch. The browser check covered grading method, execution verification, history filters, hidden-case privacy, the library badge, both dashboard totals, duplicate clicks, sample and custom runs, and quota. This change spent zero live JDoodle credits. [Manual live checks](JUDGE_SETUP.md#manual-live-checks-and-budget)
+
+### JDoodle execution repair — December 14, 2026
+
+- **Diagnosis.** The real development API readiness endpoint and frontend both returned HTTP 200. Effective file configuration enabled JDoodle and its worker, used Java index 4, and contained the required credentials. A real read-only Atlas connection found the latest sample and seven-case submission had each finished after one provider call with `execution_error`. The queue contained no active or stale jobs. The current ledger recorded two consumed credits, zero reservations, zero uncertain credits, and 18 locally available. The free JDoodle `credit-spent` endpoint returned HTTP 200 and reported two used credits. That endpoint verifies usage and credential access. The Free plan's 20-credit allowance is the published limit. [JDoodle credits and daily reset](https://www.jdoodle.com/docs/api/credits)
+- **Root cause and repair.** `caseVerdict()` returned `execution_error` before comparing valid JDoodle output. `judgeExecution()` stopped an official job after that first case and omitted raw CPU and memory values from storage. The worker now records output comparisons independently of verified passes, completes output-only assessments across the required suite, and saves aggregate observations. `serializeExecution()` and the workspace display those fields while keeping hidden data private. Status polling has an eleven-minute deadline that covers maximum configured queue and job windows and aborts a stalled status request.
+- **Progress policy.** Output-only results remain in private history. Verified student totals use genuine verified verdicts and count unique problems. The progress query excludes legacy generic execution errors and local output-limit outcomes without changing the historical records themselves. The repair introduces no practice completion credit.
+- **Automated checks.** `npm.cmd --prefix server test` passed 222 tests with zero failures and zero skips using `CODECAMPUS_TEST_MONGO_PORT=27184` and a disposable loopback replica set. With the variable unset, 190 passed and 32 MongoDB integration tests skipped. `npm.cmd --prefix client test` passed 44 tests with zero failures or skips. Frontend lint and production build passed. Vite still reports the lazy-loaded Monaco chunk size warning. `node scripts/validate-postman.mjs` validated 85 requests and all event scripts. The smoke CLI without `--live` printed the opt-in instructions and exited.
+- **Isolated runtime checks.** The production Edge client used a real Express API, worker, and temporary MongoDB database with mocked JDoodle HTTPS responses. The check covered sample match and mismatch, duplicate click suppression, custom stdin, Monaco source preservation, infrastructure errors, private aggregate submission history, verified totals, metrics, and quota. Newman ran all 31 Phase 4 requests in mock or disabled mode with 100 successful assertions. Postman Desktop import remains a manual check.
+- **Credential-dependent check.** The repaired `execute` request has not been sent to live JDoodle. This repair used the free usage lookup and spent zero live execution credits. Run the opt-in smoke and manual checks after reviewing the credit budget. [Live smoke and manual checks](JUDGE_SETUP.md#manual-live-checks-and-budget)
+
+### Initial Phase 4 automated checks
+
+| Command or check | Result |
+| --- | --- |
+| `npm.cmd --prefix server test` | 179 passed, 29 loopback integration tests skipped, zero failed. Includes the regression for JDoodle's nullable error field. |
+| Same command with `CODECAMPUS_TEST_MONGO_PORT=27183` | 207 passed, zero skipped or failed, before the nullable error regression was added. Used a real MongoDB Community 8.0.38 local replica set and injected provider responses. |
+| `npm.cmd --prefix client test` | 37 passed, zero failed or skipped. |
+| `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed. Vite reports a chunk-size warning for Monaco, which is lazy-loaded. |
+| `node scripts/validate-postman.mjs` | 85 requests and all event scripts validated. |
+| `npm.cmd --prefix server run smoke:judge` | Exited with instructions for explicit live opt-in. No external requests or credits used. |
+
+### Runtime checks
+
+- Newman ran all 31 new Postman requests against the actual Express API, worker, and loopback MongoDB with simulated executions. The run reported 99 successful assertions including the role logins and status refresh. It covered the disabled switch, ownership, sample-only selection, idempotency, and quota failure. Postman Desktop import is a separate manual check.
+- Headless Edge ran the production build against Express and the loopback replica set. Verified Monaco Java highlighting, folding and worker startup, draft refresh and account isolation, sample and custom runs, polling, submission history and details, quota feedback, and the administrator usage view. Checked horizontal overflow at 320, 375, 768, 840, and 1024 pixels. Captured desktop and mobile screenshots. No page exceptions were observed.
+- A separate TTL check on the same loopback server removed the expired run and rate bucket while retaining a queued run, an official submission, and an unsettled credit ledger.
+
+### Credential-dependent and manual checks
+
+- The user approved one live JDoodle smoke execution. JDoodle returned HTTP 200 and the expected synthetic output `12`, with a null `error` field. The original parser rejected that field and reported Judge Error. The adapter now accepts null and has a regression test for that response shape. No second live execution was sent to verify the patched adapter. The live response also contained an undocumented boolean. Official grading still leaves JDoodle execution unverified pending a reliable success contract. [Provider contract and smoke steps](JUDGE_SETUP.md#configure-jdoodle)
+- Local Postman Desktop import remains a manual check. The original automated and browser suites used an isolated local database. The explicitly approved smoke run used the configured Atlas connection for budget accounting.
+
+### Queue acknowledgement follow-up — December 13, 2026
+
+- The local API returned HTTP 200 for liveness and readiness. The browser preflight from `http://localhost:5173` allowed the execution request headers. A read-only Atlas check found a completed JDoodle run for the affected problem with one evaluated case. The browser's original transport error was unavailable.
+- Run Code and Submit Code now wait up to 15 seconds for queue confirmation. On a timeout or connection error, the workspace tells the student to retry the same action with unchanged code and input. That retry reuses the original idempotency key while the workspace stays open.
+- The 37 frontend tests, lint, and production build passed. Edge against the isolated mock API accepted a queue acknowledgement after 6.2 seconds and recovered a dropped acknowledgement using the same execution ID. The local development server served the updated client. No live execution credits were used for these checks.
 
 ## Phase 3 verification — December 10, 2026
 

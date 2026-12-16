@@ -31,7 +31,9 @@ export function AppLayout() {
           <nav id="main-navigation" className={`navigation ${menuOpen ? 'is-open' : ''}`} aria-label="Main navigation">
             <NavLink to="/" end onClick={closeMenu}>Overview</NavLink>
             {user && <NavLink to="/problems" onClick={closeMenu}>Problems</NavLink>}
+            {user?.role === 'student' && <NavLink to="/submissions" onClick={closeMenu}>Submissions</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin/problems" onClick={closeMenu}>Manage problems</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin/judge/usage" onClick={closeMenu}>Judge Usage</NavLink>}
             <NavLink to="/roadmap" onClick={closeMenu}>Roadmap <ArrowUpRight size={14} aria-hidden="true" /></NavLink>
             {!isInitializing && !isSigningOut && <div className="account-nav">
               {user ? <>
@@ -57,7 +59,7 @@ export function AppLayout() {
       <footer className="site-footer">
         <span><Code2 size={16} aria-hidden="true" /> CodeCampus</span>
         <p>Built for campus ambition. One step at a time.</p>
-        <span className="footer-stage">Problem library release <span aria-hidden="true">↗</span></span>
+        <span className="footer-stage">Coding workspace release <span aria-hidden="true">↗</span></span>
       </footer>
     </div>
   );
