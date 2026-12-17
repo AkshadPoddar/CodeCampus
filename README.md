@@ -5,19 +5,19 @@ A college-focused coding judge and placement preparation platform, built step by
 ## The problem
 Students often spread DSA practice, revision, mock assessments, and placement preparation across unrelated tools. Practice counts alone do not explain what to improve next. Placement coordinators also need an accurate view of preparation within their own college.
 
-CodeCampus aims to connect those activities: coding practice → evidence about weak topics → deliberate revision → placement-style assessments. The readiness indicator will describe practice evidence, not predict employment.
+CodeCampus connects coding practice with evidence about the topics a student can work on next. Deliberate revision and placement-style assessments are planned features.
 
 ## Current release
-**Phase 4 adds the Java coding workspace, execution queue, private submission history, and student progress.** JDoodle submissions earn **Accepted (Output-based)** and one practice solve when every required output matches. The dashboard and problem library show practice progress, and submission history displays execution verification separately. Use the mock for local tests and the opt-in JDoodle smoke check for live verification. [Judge setup](docs/JUDGE_SETUP.md), [verification and remaining setup](docs/PROGRESS.md)
+**Phase 5 adds the student analytics dashboard at `/student/dashboard`.** It shows practice accuracy, published-catalog progress, topic scores with evidence, recommended problems, streaks, a 365-day heatmap, trends, verdicts, and a practice readiness indicator. It reads persisted official submissions and uses zero judge credits. New students receive Easy recommendations and see which metrics need more evidence. [Analytics guide](docs/ANALYTICS_METHODOLOGY.md), [verification](docs/PROGRESS.md)
 
 The Phase 1 foundation includes the responsive landing page and roadmap, live API status, Express error handling, MongoDB readiness, and Postman health requests.
 
-Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Phase 3 adds the published problem library, Java starters and sample cases, and administrator authoring. Future phases cover DSA weakness analysis, spaced revision, tracks, assessments, contests, and analytics.
+Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Phase 3 adds the published problem library, Java starters and sample cases, and administrator authoring. Phase 4 adds Java execution and private submission history. JDoodle can earn **Accepted (Output-based)** and one practice completion when every required output matches. Verified execution is tracked separately. [Judge setup](docs/JUDGE_SETUP.md)
 
-Phase 5 requires explicit approval. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md)
+Spaced revision, preparation tracks, assessments, and contests are planned for later phases. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md)
 
 ## Technology
-The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, and Lucide React.
+The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.
 
 The backend uses Node.js 24, Express 5, ES modules, MongoDB Atlas, Mongoose, dotenv, Zod, Helmet, and CORS. Phase 2 adds `bcrypt` for password hashing, `jsonwebtoken` for signing and verifying JWTs, `cookie-parser` for reading refresh cookies, and `express-rate-limit` for throttling auth requests. Tests use Vitest, Supertest, and Node's test runner.
 
@@ -271,7 +271,7 @@ npm.cmd --prefix server run validate:problems
 node scripts/validate-postman.mjs
 ```
 
-Backend tests cover validation, auth, the case serialization boundary, and fixture correctness. The default test command skips the real-MongoDB suite when no loopback replica-set port is supplied. To include it, start an isolated local replica set and use its port. The suite generates its own database name and removes only that test database.
+Backend tests cover validation, auth, case serialization, fixtures, and the analytics policy. The Phase 3 problem, Phase 4 judge, and Phase 5 analytics integration suites skip when `CODECAMPUS_TEST_MONGO_PORT` is unset or empty. Start a disposable local MongoDB replica set and use its primary's port to include them. Each suite creates and removes its own test database. [Exact integration test conditions](docs/ANALYTICS_METHODOLOGY.md#manual-verification)
 
 ```powershell
 $env:CODECAMPUS_TEST_MONGO_PORT = '27183'
@@ -280,6 +280,16 @@ Remove-Item Env:CODECAMPUS_TEST_MONGO_PORT
 ```
 
 Client tests use Node's test runner and Vite's JSX loading for rendering checks. See [verification evidence](docs/PROGRESS.md).
+
+## Verify student analytics
+
+Phase 5 passed the final audit on an isolated MongoDB replica set. The production dashboard, authenticated analytics endpoints, and simulated Java judge flow were verified before merge. [Final audit and remaining checks](docs/PROGRESS.md#phase-5-final-audit--milestone-58)
+
+Start the API and client using [Run locally](#run-locally). Sign in as a student and open `/student/dashboard`. With a populated published catalog, a fresh account should show Easy suggestions, empty history, and unavailable accuracy and readiness. The dashboard works with execution disabled. To exercise assessed topics and trends without provider calls, use the isolated fixtures and the [manual verification guide](docs/ANALYTICS_METHODOLOGY.md#manual-verification).
+
+In Postman, sign in as a student and a coordinator, then open **Phase 5 • Student Analytics**. For the empty-state request, first sign in as a freshly registered account using **Sign in as a second student** in **Execution Authorization Tests**. The analytics requests are read-only.
+
+The [weakness assessment fixtures](docs/ANALYTICS_METHODOLOGY.md#verify-weakness-assessment-scenarios-in-postman) exercise six assessment and authorization scenarios with synthetic accounts on disposable MongoDB. Follow the [isolated integration test setup](docs/ANALYTICS_METHODOLOGY.md#run-the-isolated-mongodb-integration-suites) to include the problem, judge, and analytics suites in a backend run.
 
 ## Understand the backend request flow
 `index.js` loads settings and starts the server. `app.js` installs middleware. Helmet adds headers; CORS controls which browser origin can read responses; JSON middleware parses bounded request bodies. A route chooses a controller. The health controller returns an `ApiResponse`; readiness reads the real connection state. Unknown routes and thrown errors reach the central error middleware, which returns a safe JSON response.

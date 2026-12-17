@@ -193,12 +193,166 @@ Ordinary Java runs and submissions can produce `inferred_runtime_error` or `infe
 
 Runs expose output in `cases[].output` and distinguish per-case verification via `cases[].executionVerified`. Submission responses expose no case-level streams. `reportedMetrics.cpuTime` and `reportedMetrics.memory` are nonnegative numeric observations or `null`. Job observations are the maximum values among evaluated responses, and public runs can also include per-case observations. The JDoodle REST documentation supplies no units, so JDoodle's `runtimeMs` and `memoryKb` remain null. `durationMs` measures CodeCampus worker wall-clock time from claim to completion.
 
+## Implemented in Phase 5
+
+Both routes are under `/api/v1` and require a Bearer token for an active student. They derive ownership from the token and current database role, return `Cache-Control: no-store`, and share a limit of 30 reads per student per minute per process. The existing `GET /student/dashboard` profile endpoint and Phase 4 endpoints remain available.
+
+| Method and route | Accepted query parameters | Successful `data` fields |
+| --- | --- | --- |
+| `GET /student/analytics/overview` | `limit` from 1 to 20, default 8 | `computedAt`, `timezone`, `methodologyVersion`, `overview`, `difficulty`, `topics`, `topicAssessment`, `readiness`, `recommendations` |
+| `GET /student/analytics/difficulty` | None | `computedAt`, `difficulty`, `lifetimeCompletedByDifficulty` |
+| `GET /student/analytics/topics` | None | `computedAt`, `timezone`, `recentDays`, `topics`, `topicAssessment` |
+| `GET /student/analytics/recent-activity` | `limit` from 1 to 8, default 8 | `computedAt`, `timezone`, `recentActivity` |
+| `GET /student/analytics/activity` | `period` of 7, 30 or 90 days, default 90 | `computedAt`, `timezone`, `period`, `heatmapThresholds`, `heatmap`, `streaks`, `trends`, `verdicts`, `recentActivity` |
+
+An empty overview includes the following fields in the regular response envelope (excerpt).
+
+```json
+{
+  "success": true,
+  "message": "Student analytics overview",
+  "data": {
+    "timezone": "Asia/Kolkata",
+    "methodologyVersion": "1",
+    "overview": {
+      "completedProblems": 0,
+      "attemptedProblems": 0,
+      "eligibleSubmissions": 0,
+      "successfulSubmissions": 0,
+      "unsuccessfulSubmissions": 0,
+      "practiceAccuracy": null,
+      "excludedInfrastructureSubmissions": 0
+    },
+    "readiness": { "score": null, "status": "insufficient-data" }
+  }
+}
+```
+
+The overview's `excludedInfrastructureSubmissions` counts genuine official `judge_error` and `quota_exceeded` outcomes outside the eligible total. The overview's `readiness.score` is the raw value used to assign `readiness.status`. The `readiness.displayScore` field is the one-decimal dashboard value and stays within the assigned band. Both fields are null when evidence is insufficient. The difficulty and topic reads return the corresponding breakdown from the overview. The recent-activity read returns the same safe summaries as the activity response, with an adjustable limit. The dashboard uses its two consolidated reads.
+
+Example `data` excerpts from the dedicated endpoints follow.
+
+**Difficulty**
+
+```json
+{
+  "difficulty": [
+    {
+      "difficulty": "easy",
+      "availableProblems": 4,
+      "attemptedProblems": 2,
+      "completedProblems": 1,
+      "remainingProblems": 3,
+      "eligibleSubmissions": 5,
+      "successfulSubmissions": 3,
+      "practiceAccuracy": 60,
+      "completionPercentage": 25
+    }
+  ],
+  "lifetimeCompletedByDifficulty": { "easy": 2, "medium": 0, "hard": 0 }
+}
+```
+
+The `difficulty` array always contains Easy, Medium, and Hard rows. Each row uses the current published Java catalog. Lifetime counts include archived problems and use the difficulty saved with the first eligible success. A missing historical difficulty contributes to the global lifetime total without a difficulty assignment.
+
+**Topics**
+
+```json
+{
+  "timezone": "Asia/Kolkata",
+  "recentDays": 30,
+  "topics": [
+    {
+      "topic": "arrays",
+      "label": "Arrays",
+      "availableProblems": 10,
+      "attemptedProblems": 5,
+      "completedProblems": 3,
+      "publishedCompletedProblems": 3,
+      "eligibleSubmissions": 10,
+      "successfulSubmissions": 4,
+      "unsuccessfulSubmissions": 6,
+      "accuracy": 40,
+      "coverage": 30,
+      "firstAttemptSuccessRate": 20,
+      "recentAccuracy": 50,
+      "recentAttempts": 4,
+      "averageAttemptsToFirstSuccess": 2,
+      "lastPracticedDate": "2026-12-17",
+      "score": 35,
+      "displayScore": 35,
+      "status": "weak",
+      "confidence": "moderate",
+      "components": { "accuracy": 40, "coverage": 30, "firstAttemptSuccessRate": 20, "recentAccuracy": 50 },
+      "effectiveWeights": { "accuracy": 0.4, "coverage": 0.25, "firstAttemptSuccessRate": 0.2, "recentAccuracy": 0.15 },
+      "evidenceRequirements": { "attemptedProblems": 3, "eligibleSubmissions": 5 },
+      "reasons": ["Fewer than 60% of eligible submissions succeeded."],
+      "improvementSuggestion": "Revisit the fundamentals and practice foundational problems in this topic.",
+      "methodologyVersion": "1"
+    }
+  ]
+}
+```
+
+Topics use the current catalog IDs. An attempt on a problem tagged Arrays and Hashing contributes to both topic rows, while it contributes once to the overview. `completedProblems` is lifetime topic progress, and `publishedCompletedProblems` supplies the coverage numerator.
+
+Both `/topics` and `/overview` return the same topic assessment rows and `topicAssessment` summary. The summary includes `strongest`, `lowestAssessed`, `assessedCount`, `unassessedCount`, and `groups` keyed by the six status identifiers. `weakest` is the existing alias of `lowestAssessed`. Use `groups.weak` and `groups["needs-improvement"]` for actual improvement categories. `components` reports the four observed inputs, and `effectiveWeights` reports the weights applied after omitted inputs are removed. A null assessment score has zero effective weights. `displayScore` keeps rounding within the band assigned from `score`. [Rules and six Postman scenarios](ANALYTICS_METHODOLOGY.md#verify-weakness-assessment-scenarios-in-postman)
+
+**Recent activity**
+
+```json
+{
+  "recentActivity": [
+    {
+      "submissionId": "6761379550941cfb1041147a",
+      "problemTitle": "Find the Maximum",
+      "problemSlug": "find-the-maximum",
+      "difficulty": "easy",
+      "createdAt": "2026-12-17T08:00:00.000Z",
+      "verdict": "accepted_output_based",
+      "status": "completed",
+      "gradingMethod": "output_based",
+      "eligibleForAnalytics": true,
+      "practiceCompleted": true,
+      "reportedMetrics": { "cpuTime": null, "memory": null }
+    }
+  ]
+}
+```
+
+`practiceCompleted` applies to the listed attempt. Genuine official failures and pending jobs can appear with `eligibleForAnalytics: false` and `practiceCompleted: false`. The order is newest submission first with descending ID as the tie-break. A student with no official history receives an empty array.
+
+The activity endpoint returns 365 dates in `heatmap` and exactly `period` dates in `trends`. A day may look like the following example.
+
+```json
+{
+  "date": "2026-12-16",
+  "attempts": 2,
+  "successes": 1,
+  "unsuccessful": 1,
+  "firstTimeCompletions": 1,
+  "cumulativeCompletions": 3,
+  "accuracy": 50
+}
+```
+
+Dates are local calendar keys in Asia/Kolkata. Recent `createdAt` values are UTC timestamps. `streaks` contains `currentStreak`, `longestStreak`, `activeDays`, and a nullable `lastActiveDate`. Verdict percentages use eligible lifetime attempts as the denominator. `verdicts.excluded` tracks infrastructure, queued, running, cancelled, and other genuine official jobs outside that denominator. Recent activity is limited to eight genuine official records and includes progress eligibility and safe numeric provider metrics. Links can use `submissionId` with the existing owner-only detail route. [Eligibility and field definitions](ANALYTICS_METHODOLOGY.md)
+
+Requests with unknown or repeated keys, student IDs, date overrides, timezone overrides, or out-of-range values receive `400`. Missing or invalid authentication returns `401`. Authenticated non-students receive `403`. Rate limiting returns `429`, connection unavailability returns `503`, and unexpected errors use the generic `500` envelope. No-data responses return `200` with zeros, nulls, and explicit assessment states.
+
+### Verify analytics in Postman
+
+1. Start Express and the frontend from the repository using the existing local settings. Check that `GET /api/v1/health/ready` returns `200` against a disposable MongoDB replica set. The analytics requests work with judging disabled.
+2. Import [CodeCampus.postman_collection.json](../postman/CodeCampus.postman_collection.json) and [CodeCampus.local.postman_environment.json](../postman/CodeCampus.local.postman_environment.json), then select the local environment. Set `baseUrl` and `frontendOrigin` to your running URLs. Use `studentEmail` and `studentPassword` for the main disposable student, `coordinatorEmail` and `coordinatorPassword` for a disposable coordinator, and `secondStudentEmail` and `secondStudentPassword` for a freshly registered student with no submissions.
+3. Send **Authentication → Login student**, **Authentication → Login coordinator**, and **Execution Authorization Tests → Sign in as a second student** individually. Each should return `200` and populate its environment access token. Use an existing coordinator in the disposable environment or provision one using the README instructions.
+4. Run the **Phase 5 • Student Analytics** folder. Expect `200` for authorized overview, difficulty, topics, recent activity, and activity reads. The **Recent activity** request limits the response to three items. The fresh account's overview has zero attempts and null accuracy, and its recent activity is empty. Invalid limits and a student ID override return `400`, anonymous requests return `401`, and the coordinator request returns `403`.
+5. Check that the runner reports 21 requests with passing assertions. To validate the export without a server, run `node scripts/validate-postman.mjs` from the repository root.
+
 ## Planned endpoints
 Names below establish feature groups, not working endpoints or frozen wire contracts. Validate detailed inputs, pagination, token transport, and role policy at each phase.
 
 | Phase | Proposed endpoints | Access boundary |
 | --- | --- | --- |
-| 5 | `GET /me/analytics`, `/me/weaknesses`, `/me/readiness` | Current student only; evidence-based derived outputs |
 | 6 | `GET /me/revisions`, `POST /me/revisions/:id/review`; `GET /tracks`, `/tracks/:id` | Own review state and authorized published tracks |
 | 6 | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
 | 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |

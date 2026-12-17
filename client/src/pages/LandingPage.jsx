@@ -26,7 +26,7 @@ export function LandingPage() {
             <Link className="button-primary" to="/roadmap">Explore the roadmap <ArrowRight size={17} aria-hidden="true" /></Link>
             <a className="button-text" href="#platform">Meet CodeCampus <ArrowDown size={16} aria-hidden="true" /></a>
           </div>
-          <p className="release-note"><span className="status-dot" aria-hidden="true" /> Sign in to explore the problem library and Java workspace.</p>
+          <p className="release-note"><span className="status-dot" aria-hidden="true" /> Sign in to practice Java and see your personal analytics.</p>
         </div>
         <div className="journey-card">
           <div className="journey-card-top"><span><Layers3 size={17} aria-hidden="true" /> THE BIG PICTURE</span><span className="outline-badge">Planned experience</span></div>
@@ -45,7 +45,7 @@ export function LandingPage() {
       </section>
 
       <section id="platform" className="platform-section" aria-labelledby="platform-title">
-        <div className="section-heading"><div><div className="eyebrow">ONE CAMPUS. EVERY POSSIBILITY.</div><h2 id="platform-title">More direction for every student.</h2></div><span className="section-note">Coming in future phases</span></div>
+        <div className="section-heading"><div><div className="eyebrow">ONE CAMPUS. EVERY POSSIBILITY.</div><h2 id="platform-title">More direction for every student.</h2></div><span className="section-note">Practice and analytics now available</span></div>
         <div className="pillar-grid">
           {pillars.map(({ icon: Icon, label, title, text }) => (
             <article className="pillar-card" key={label}>

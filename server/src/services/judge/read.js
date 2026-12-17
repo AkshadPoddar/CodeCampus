@@ -4,7 +4,7 @@ import { Execution, JudgeUsage } from '../../models/execution.model.js';
 import { Problem } from '../../models/problem.model.js';
 import { TestCase } from '../../models/testCase.model.js';
 import { budgetWindow, creditBalances, judgeError, providerCreditsRemaining, quotaMessages, remainingCredits } from './budget.js';
-import { verdictMessage, verifiedSubmissionVerdicts } from './verdicts.js';
+import { practiceCompletionMatch, verifiedProgressMatch, verdictMessage, verifiedSubmissionVerdicts } from './verdicts.js';
 
 const providerFailureMessages = {
   provider_timeout: 'The judge did not receive a response in time. Try again later.',
@@ -79,15 +79,7 @@ export async function submissionHistory(userId, { page, limit, slug, verdict, pr
 function progressPipeline(userId, problemIds) {
   const filter = {
     userId: new mongoose.Types.ObjectId(userId), type: 'submission', provider: 'jdoodle', status: 'completed',
-    $or: [
-      { countsForProgress: true, verdict: { $in: verifiedSubmissionVerdicts } },
-      {
-        verdict: 'accepted_output_based', gradingMethod: 'output_based', failureReason: null, totalCases: { $gt: 0 },
-        $expr: { $and: ['executedCases', 'comparedCases', 'matchedCases'].map((field) => ({
-          $eq: [`$${field}`, '$totalCases'],
-        })) },
-      },
-    ],
+    $or: [verifiedProgressMatch, practiceCompletionMatch],
   };
   if (problemIds) filter.problemId = { $in: problemIds };
   return [

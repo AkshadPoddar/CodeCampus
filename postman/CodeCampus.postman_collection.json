@@ -13,23 +13,31 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/v1/health",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "health"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health"
+          ]
         },
         "description": "Returns 200 whenever Express is serving requests, even without MongoDB."
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "pm.test('HTTP liveness returns 200', () => pm.response.to.have.status(200));",
-            "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
-            "pm.test('Exact health contract', () => pm.expect(pm.response.json()).to.deep.equal({ success: true, message: 'CodeCampus API is running' }));",
-            "pm.test('Health is not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
-          ]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP liveness returns 200', () => pm.response.to.have.status(200));",
+              "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "pm.test('Exact health contract', () => pm.expect(pm.response.json()).to.deep.equal({ success: true, message: 'CodeCampus API is running' }));",
+              "pm.test('Health is not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+            ]
+          }
         }
-      }],
+      ],
       "response": []
     },
     {
@@ -39,27 +47,36 @@
         "header": [],
         "url": {
           "raw": "{{baseUrl}}/api/v1/health/ready",
-          "host": ["{{baseUrl}}"],
-          "path": ["api", "v1", "health", "ready"]
+          "host": [
+            "{{baseUrl}}"
+          ],
+          "path": [
+            "api",
+            "v1",
+            "health",
+            "ready"
+          ]
         },
         "description": "200 means connected; 503 means unavailable. Both are valid contracts. A passing 503 contract test does NOT verify Atlas connectivity."
       },
-      "event": [{
-        "listen": "test",
-        "script": {
-          "type": "text/javascript",
-          "exec": [
-            "pm.test('Readiness returns a documented status', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));",
-            "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
-            "pm.test('Body matches actual readiness', () => {",
-            "  const ready = pm.response.code === 200;",
-            "  pm.expect(pm.response.json()).to.deep.equal({ success: ready, message: ready ? 'Database is ready' : 'Database is unavailable' });",
-            "});",
-            "pm.test('Readiness is not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
-            "console.info(pm.response.code === 200 ? 'MongoDB connection is ready.' : 'MongoDB is unavailable. Valid 503 response; Atlas connectivity is NOT verified.');"
-          ]
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('Readiness returns a documented status', () => pm.expect(pm.response.code).to.be.oneOf([200, 503]));",
+              "pm.test('Response is JSON', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('application/json'));",
+              "pm.test('Body matches actual readiness', () => {",
+              "  const ready = pm.response.code === 200;",
+              "  pm.expect(pm.response.json()).to.deep.equal({ success: ready, message: ready ? 'Database is ready' : 'Database is unavailable' });",
+              "});",
+              "pm.test('Readiness is not cached', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+              "console.info(pm.response.code === 200 ? 'MongoDB connection is ready.' : 'MongoDB is unavailable. Valid 503 response; Atlas connectivity is NOT verified.');"
+            ]
+          }
         }
-      }],
+      ],
       "response": []
     },
     {
@@ -4675,6 +4692,1005 @@
                   "pm.test('Returns HTTP 503', () => pm.response.to.have.status(503));",
                   "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
                   "pm.test('Error code is judge_disabled', () => pm.expect(pm.response.json().code).to.equal('judge_disabled'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "Phase 5 • Student Analytics",
+      "description": "Phase 5 release checks for overview, difficulty, topics, recent activity, and consolidated activity. Sign in as a student and coordinator, then sign in as a fresh second student for the empty-state checks. All requests are read-only and can run with the judge disabled; see the Phase 5 API specification for exact setup.",
+      "item": [
+        {
+          "name": "Student analytics overview",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Overview counts and accuracy are consistent', () => { const stats = phase5Data.overview; pm.expect(stats.completedProblems).to.be.a('number'); pm.expect(stats.completedProblems).to.be.at.most(stats.attemptedProblems); pm.expect(stats.successfulSubmissions + stats.unsuccessfulSubmissions).to.equal(stats.eligibleSubmissions); if (!stats.eligibleSubmissions) pm.expect(stats.practiceAccuracy).to.equal(null); });",
+                  "pm.test('Infrastructure exclusions have their own count', () => { pm.expect(phase5Data.overview.excludedInfrastructureSubmissions).to.be.a('number').and.at.least(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Difficulty analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/difficulty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "difficulty"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Difficulty breakdown contains three bounded catalog rows', () => { pm.expect(phase5Data.difficulty.map(row => row.difficulty)).to.eql(['easy', 'medium', 'hard']); phase5Data.difficulty.forEach(row => { pm.expect(row.completedProblems + row.remainingProblems).to.equal(row.availableProblems); if (!row.availableProblems) pm.expect(row.completionPercentage).to.equal(null); }); });",
+                  "pm.test('Lifetime counts are separate from current catalog progress', () => pm.expect(phase5Data.lifetimeCompletedByDifficulty).to.have.all.keys('easy', 'medium', 'hard'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Topic analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Topic evidence is bounded and sparse scores stay null', () => { pm.expect(phase5Data.topics).to.have.lengthOf(24); phase5Data.topics.filter(topic => ['not-started', 'insufficient-data'].includes(topic.status)).forEach(topic => pm.expect(topic.score).to.equal(null)); });",
+                  "pm.test('Topic dates use the documented timezone and window', () => { pm.expect(phase5Data.timezone).to.equal('Asia/Kolkata'); pm.expect(phase5Data.recentDays).to.equal(30); });",
+                  "pm.test('Weakness assessments expose evidence, reasons and effective weights', () => { for (const row of phase5Data.topics) { pm.expect(row).to.include.all.keys('score', 'displayScore', 'confidence', 'components', 'effectiveWeights', 'evidenceRequirements', 'reasons', 'improvementSuggestion', 'methodologyVersion'); const total = Object.values(row.effectiveWeights).reduce((sum, value) => sum + value, 0); pm.expect(total).to.be.closeTo(row.score === null ? 0 : 1, 0.000001); pm.expect(row.reasons).to.be.an('array').that.is.not.empty; } });",
+                  "pm.test('Rankings and actual Weak results are distinguishable', () => { const summary = phase5Data.topicAssessment; pm.expect(summary.assessedCount + summary.unassessedCount).to.equal(phase5Data.topics.length); pm.expect(summary.groups.weak).to.have.members(phase5Data.topics.filter(row => row.status === 'weak').map(row => row.topic)); if (!summary.assessedCount) pm.expect(summary.lowestAssessed).to.equal(null); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Activity heatmap",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "activity"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Heatmap contains 365 unique calendar days', () => { pm.expect(phase5Data.heatmap).to.have.lengthOf(365); pm.expect(new Set(phase5Data.heatmap.map(day => day.date)).size).to.equal(365); pm.expect(phase5Data.streaks.currentStreak).to.be.at.most(phase5Data.streaks.longestStreak); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Performance trends",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/activity?period=7",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "7"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Weekly buckets are bounded and inactive accuracy is null', () => { pm.expect(phase5Data.period).to.equal(7); pm.expect(phase5Data.trends).to.have.lengthOf(7); phase5Data.trends.filter(day => !day.attempts).forEach(day => pm.expect(day.accuracy).to.equal(null)); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verdict distribution",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/activity?period=30",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "30"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Verdict counts match the eligible denominator', () => { pm.expect(phase5Data.verdicts.distribution.reduce((sum, row) => sum + row.count, 0)).to.equal(phase5Data.verdicts.total); pm.expect(phase5Data.verdicts.excluded.infrastructure).to.be.a('number'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Practice readiness",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Readiness exposes components and versioned methodology', () => { pm.expect(phase5Data.readiness.methodologyVersion).to.be.a('string'); pm.expect(phase5Data.readiness.components).to.be.an('object'); pm.expect(phase5Data.readiness.weights).to.be.an('object'); if (phase5Data.readiness.score === null) pm.expect(phase5Data.readiness.status).to.equal('insufficient-data'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Personalized recommendations",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview?limit=5",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "5"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Recommendation limit and explanations', () => { pm.expect(phase5Data.recommendations.length).to.be.at.most(5); phase5Data.recommendations.forEach(item => { pm.expect(item.slug).to.be.a('string'); pm.expect(item.reason).to.be.a('string').and.not.empty; pm.expect(item.previouslyAttempted).to.be.a('boolean'); }); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Recent activity",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/recent-activity?limit=3",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "recent-activity"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "3"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Recent activity returns at most three safe summaries', () => { pm.expect(phase5Data.recentActivity.length).to.be.at.most(3); phase5Data.recentActivity.forEach(item => { pm.expect(item).to.include.all.keys('submissionId', 'problemTitle', 'difficulty', 'verdict', 'gradingMethod', 'createdAt', 'practiceCompleted'); pm.expect(item.submissionId).to.match(/^[a-f0-9]{24}$/); pm.expect(item.practiceCompleted).to.be.a('boolean'); }); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Empty overview for a new student",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Fresh accounts have null accuracy and readiness', () => { pm.expect(phase5Data.overview.eligibleSubmissions).to.equal(0); pm.expect(phase5Data.overview.practiceAccuracy).to.equal(null); pm.expect(phase5Data.readiness.score).to.equal(null); pm.expect(phase5Data.recommendations.every(item => item.difficulty === 'easy')).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject invalid analytics period",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/activity?period=91",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "91"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject excessive recommendation limit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview?limit=21",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "21"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject student ID override",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview?userId=000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "000000000000000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject anonymous analytics",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject coordinator analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "activity"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Empty recent activity for a new student",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/recent-activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "recent-activity"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('A fresh student has no recent submissions', () => pm.expect(phase5Data.recentActivity).to.eql([]));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject excessive recent activity limit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/recent-activity?limit=9",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "recent-activity"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "9"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject topic student ID override",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/topics?userId=000000000000000000000000",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "userId",
+                  "value": "000000000000000000000000"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject anonymous recent activity",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/recent-activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "recent-activity"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Topic assessments for a new student",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns an authenticated no-store response', () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const phase5Envelope = pm.response.json();",
+                  "pm.test('Uses the response envelope', () => { pm.expect(phase5Envelope.success).to.equal(true); pm.expect(phase5Envelope.message).to.be.a('string'); pm.expect(phase5Envelope.data).to.be.an('object'); });",
+                  "const phase5Data = phase5Envelope.data;",
+                  "pm.test('Response excludes sensitive fields', () => pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken)\"\\s*:/));",
+                  "pm.test('Topic evidence is bounded and sparse scores stay null', () => { pm.expect(phase5Data.topics).to.have.lengthOf(24); phase5Data.topics.filter(topic => ['not-started', 'insufficient-data'].includes(topic.status)).forEach(topic => pm.expect(topic.score).to.equal(null)); });",
+                  "pm.test('Topic dates use the documented timezone and window', () => { pm.expect(phase5Data.timezone).to.equal('Asia/Kolkata'); pm.expect(phase5Data.recentDays).to.equal(30); });",
+                  "pm.test('Weakness assessments expose evidence, reasons and effective weights', () => { for (const row of phase5Data.topics) { pm.expect(row).to.include.all.keys('score', 'displayScore', 'confidence', 'components', 'effectiveWeights', 'evidenceRequirements', 'reasons', 'improvementSuggestion', 'methodologyVersion'); const total = Object.values(row.effectiveWeights).reduce((sum, value) => sum + value, 0); pm.expect(total).to.be.closeTo(row.score === null ? 0 : 1, 0.000001); pm.expect(row.reasons).to.be.an('array').that.is.not.empty; } });",
+                  "pm.test('Rankings and actual Weak results are distinguishable', () => { const summary = phase5Data.topicAssessment; pm.expect(summary.assessedCount + summary.unassessedCount).to.equal(phase5Data.topics.length); pm.expect(summary.groups.weak).to.eql(phase5Data.topics.filter(row => row.status === 'weak').map(row => row.topic).sort((a, b) => summary.groups.weak.indexOf(a) - summary.groups.weak.indexOf(b))); if (!summary.assessedCount) pm.expect(summary.lowestAssessed).to.equal(null); });",
+                  "pm.test('A fresh student has 24 unassessed topics and null scores', () => { pm.expect(phase5Data.topicAssessment.assessedCount).to.equal(0); pm.expect(phase5Data.topics.every(row => row.status === 'not-started' && row.score === null)).to.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject anonymous topic assessment",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "analytics",
+                "topics"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Uses the JSON error envelope', () => pm.expect(pm.response.json().success).to.equal(false));"
                 ]
               }
             }

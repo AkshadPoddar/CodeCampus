@@ -5,10 +5,159 @@
 - [ ] Phase 2: Authentication and role-based authorization — implemented and verified against an isolated real MongoDB and Edge browser. Local Atlas and Postman Desktop sign-off is pending.
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
-- [ ] Phase 5: Practice analytics, DSA weakness analysis, and readiness evidence.
+- [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Branch is ready for pull-request review.
 - [ ] Phase 6: Smart revision, placement tracks, assessment simulation.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Phase 5 final audit — Milestone 5.8
+
+The student dashboard, difficulty progress, topic analytics, weakness analysis, recommendations, activity calendar, streaks, trends, verdicts, readiness, and recent submissions passed the final audit. Milestones 5.4–5.7 also had user-reported manual verification. The final pass evaluated the existing implementation on `feature/phase-5-student-analytics` before merge.
+
+### Findings fixed
+
+- A readiness score just below a band could round into the next band on screen. The overview card and the readiness detail now use the same band-safe display value. The raw weighted score still determines the band.
+- The Phase 4 rate-limit regression test depended on two requests landing in the same real minute. It now pins the application clock for that test and restores it without changing the judge or rate limiter. [Vitest system time API](https://vitest.dev/api/vi.html#vi-setsystemtime)
+
+### Automated verification
+
+| Command or check | Actual result |
+| --- | --- |
+| Baseline `npm.cmd --prefix server test` | 237 passed, 62 skipped, 0 failed |
+| Final server test without the integration port | 238 passed, 62 skipped, 0 failed |
+| Final server test with `CODECAMPUS_TEST_MONGO_PORT=27960` | 300 passed, 0 skipped, 0 failed on a disposable MongoDB 8.0 replica set |
+| `npm.cmd --prefix client test` | 58 passed, 0 skipped, 0 failed |
+| `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed. Vite retained the existing Monaco size warning. |
+| `node scripts/validate-postman.mjs` | 106 requests and scripts passed the export checks. |
+| `npm audit` on the server and client lockfiles | Zero known advisories reported in either tree at audit time. |
+
+The 62 default skips are 13 problem, 36 judge, and 13 analytics integration tests. The suite guards require a supplied loopback replica-set primary and create separate disposable databases. [Exact PowerShell steps](ANALYTICS_METHODOLOGY.md#run-the-isolated-mongodb-integration-suites)
+
+### Runtime and security verification
+
+- Express readiness returned HTTP 200 on the actual disposable replica set. Live HTTP checks exercised registration, login, refresh rotation, logout, and rejection of the revoked refresh cookie. The suites passed admin problem and test-case management, role changes, library and submission history, concurrent claims and reservations, duplicate requests, and credit accounting.
+- Production Edge checked 320–1440 px layouts, the activity calendar and keyboard controls, trend windows, topic feedback, recommendation and submission links, first-completion updates, and loading, empty and partial-failure states. It also passed a delayed response during sign-out and switching accounts, a coordinator route restriction, and session restoration after reload. Newman passed all 21 Phase 5 requests and 75 assertions.
+- A separate Edge run exercised Monaco, sample and custom runs, inferred diagnostics, seven-case output-based acceptance and mismatch, protected submission details, the library practice badge, and quota enforcement with an injected JDoodle transport. The dashboard kept practice completions and verified execution separate. Test traffic generated zero live JDoodle credits.
+- Analytics routes checked the JWT signature, issuer, audience, expiry, current role and account state before reading owner-filtered data. Strict query schemas and per-student rate limits bounded the reads. Projections and response allowlists excluded submitted source, hidden cases, provider credentials, and raw provider responses. Regression fixtures verified that infrastructure, mock, temporary, and incomplete executions did not affect the practice metrics. A local credential scan checked Git candidates and production assets in memory. Real environment files were excluded, and no configured credential match was found. [REST security checks](https://cheatsheetseries.owasp.org/cheatsheets/REST_Security_Cheat_Sheet.html)
+
+### Performance verification
+
+- The production dashboard made two analytics GETs on initial load. The trend controls and the observed idle window produced no further analytics requests. Refresh, route entry, and tab visibility are the explicit reload triggers. Each service uses a fixed number of owner-scoped or catalog operations, with a single indexed topic join instead of per-problem API calls. The dashboard has no analytics polling or persistent analytics cache.
+- MongoDB selected the owner/type/time/ID execution index and the published catalog index. On 1,200 owned records plus 1,500 other records, the grouped facts examined 1,200 documents. Dedicated recent activity examined eight for eight results. Six warmed request pairs measured 27–47 ms for overview and 22–46 ms for activity over local HTTP, including JSON parsing. These are local fixture timings.
+- Analytics introduce no provider calls, paid service, new database index, or required infrastructure. Activity responses have fixed bounds for heatmap days, trend windows, and recent activity. The problem history and published catalog still need in-memory aggregation work at query time. Measure again for substantially larger data or concurrency.
+
+### Remaining environment checks and limitations
+
+- Development Atlas, live JDoodle execution, and Postman Desktop were outside this audit. The user had previously manually verified Milestones 5.4–5.7. The final audit used real local MongoDB, Newman, and simulated judge responses. The existing `server/.env` and development Atlas data were left intact.
+- Historical topic evidence uses current problem tags. Output-based acceptance awards practice credit and keeps independent execution verification separate. Weakness and readiness are rule-based practice indicators. Logout revokes the refresh session and clears browser state, while the established stateless access JWT remains valid until its short expiry. [Session contract](API_SPEC.md#refresh-and-log-out)
+
+## Milestone 5.3 weakness analyzer verification — December 17, 2026
+
+Reused the existing topic facts, scoring weights, and dashboard. The topic endpoints now return component values, effective weights, evidence minimums, bounded reasons, suggestions, and assessment counts. The raw score sets the band. Display rounding stays within that band. High confidence uses the recorded distinct-problem and eligible-submission minimums, with current catalog limitations reported separately. An initial fixture run exposed floating-point drift for identical perfect inputs with a missing component. The corrected weighted calculation returns exactly 100 for that case. [Scoring and interpretation](ANALYTICS_METHODOLOGY.md#topic-evidence-and-weakness-analysis)
+
+### Automated checks
+
+| Check | Actual result |
+| --- | --- |
+| Baseline `npm.cmd --prefix server test` | 227 passed, 61 skipped, 0 failed |
+| Final backend with the integration port unset | 237 passed, 62 skipped, 0 failed |
+| Final backend with `CODECAMPUS_TEST_MONGO_PORT=27959` | 299 passed, 0 skipped or failed on a disposable MongoDB 8.0 replica set |
+| `npm.cmd --prefix client test` | 57 passed, 0 skipped or failed |
+| `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed. The existing Monaco chunk-size warning remains. |
+| `node scripts/validate-postman.mjs` | 106 requests and scripts passed export validation. |
+
+The default skips are 13 problem, 36 judge, and 13 analytics integration tests. The suites use the existing loopback-port and replica-set guards. [Exact skip conditions](ANALYTICS_METHODOLOGY.md#manual-verification)
+
+### Runtime checks
+
+- The production dashboard passed the Edge smoke flow against real local Express and MongoDB, including the topic's expanded confidence and improvement suggestion. The Phase 5 Newman folder passed all 21 requests and 75 assertions.
+- Newman ran the documented login and topic requests for five synthetic accounts on the dedicated fixture API. It confirmed Not Started, Insufficient Data, Weak with 0, Strong with 100, and Strong with 100 and no recent evidence. The anonymous request returned 401. Database integration also verified that adding provider failures, quota, mock, custom, and legacy records left the weak assessment unchanged.
+- The isolated environment made no judge requests and used zero JDoodle execution credits. [Repeatable Postman scenarios](ANALYTICS_METHODOLOGY.md#verify-weakness-assessment-scenarios-in-postman)
+
+### Credential-dependent checks
+
+- Manual Postman Desktop and development Atlas were outside this milestone's verification. The fixture API used a disposable loopback database and synthetic accounts.
+
+## Milestone 5.2 backend verification — December 17, 2026
+
+Reused the existing overview, lifetime progress, and catalog calculations. Added dedicated difficulty, topic, and recent-activity GETs with the existing student-only protections. The overview now reports `excludedInfrastructureSubmissions` independently of practice accuracy. No schema, index, or grading-policy change was needed. [API examples and Postman steps](API_SPEC.md#implemented-in-phase-5) · [Pipeline walkthrough](ANALYTICS_METHODOLOGY.md#mongodb-pipelines-step-by-step)
+
+### Automated checks
+
+| Check | Actual result |
+| --- | --- |
+| Baseline `npm.cmd --prefix server test` | 225 passed, 58 skipped, 0 failed |
+| Final backend with the integration port unset | 227 passed, 61 skipped, 0 failed |
+| Focused analytics unit and integration suites | 37 passed, 0 skipped or failed |
+| Final backend with `CODECAMPUS_TEST_MONGO_PORT=27958` | 288 passed, 0 skipped or failed on a disposable MongoDB 8.0 replica set |
+| `npm.cmd --prefix client test` | 56 passed, 0 skipped or failed at baseline and final verification |
+| `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed. The existing Monaco chunk-size warning remains. |
+| `node scripts/validate-postman.mjs` | 104 requests and scripts passed export validation. |
+
+The 61 default skips are 13 problem, 36 judge, and 12 analytics integration tests. The first implementation run caught an overview catalog handoff error. The corrected full run verified recommendations alongside the dedicated responses. [Exact skip conditions](ANALYTICS_METHODOLOGY.md#manual-verification)
+
+### Runtime checks
+
+- The production dashboard passed the existing Edge smoke flow against the isolated Express and MongoDB setup. Newman passed 19 Phase 5 requests and 63 assertions, including the dedicated endpoints, empty states, and invalid queries.
+- With 1,200 owned executions and 1,500 executions for a different owner, MongoDB `explain('executionStats')` confirmed that the recent-activity query used `userId_1_type_1_createdAt_-1__id_-1` and examined eight documents for eight results. The overview fact query used the same index and examined the 1,200 owned documents. The published catalog query used `status_1_problemNumber_1`.
+- The test environment generated no judge requests and consumed zero JDoodle credits.
+
+### Credential-dependent checks
+
+- Runtime verification used synthetic submissions on the local replica set. Development Atlas, live JDoodle, and Postman Desktop were outside this milestone's verification.
+
+## Milestone 5.1 audit — December 17, 2026
+
+Verified the existing execution model, progress calculations, eligibility rules, and metadata. Moved the official-submission filter, recommendation scoring and progression thresholds, and default trend period into the shared analytics policy. Added five unit tests for the query policy and a real-MongoDB regression test that compares the overview totals with the verdict distribution. Grading behavior and historical records were preserved. [Eligibility and repository findings](ANALYTICS_METHODOLOGY.md#eligibility-and-practice-accuracy)
+
+### Automated checks
+
+| Command | Actual result |
+| --- | --- |
+| Baseline `npm.cmd --prefix server test` | 220 passed, 57 skipped, 0 failed. The skips were 13 problem, 36 judge, and 8 analytics integration tests. |
+| `npm.cmd --prefix client test` | 56 passed, 0 failed or skipped. |
+| `npm.cmd --prefix client run build` | Passed with the existing lazy Monaco chunk-size warning. |
+| Final backend run with the integration port unset | 225 passed, 58 skipped, 0 failed. The extra skip is the new analytics integration case. |
+| Final backend run with `CODECAMPUS_TEST_MONGO_PORT=27957` | 283 passed, 0 failed or skipped on a disposable MongoDB 8.0 replica set. |
+| `npm.cmd --prefix client run lint` and `node scripts/validate-postman.mjs` | Passed. All 100 Postman requests and scripts validated. |
+
+The first isolated run returned 202 where one existing Phase 4 test expected 429. That run crossed a wall-clock minute boundary, consistent with the limiter opening a new minute bucket. Its full rerun away from rollover passed. The eligibility regression passed in both runs. [Exact skip conditions](ANALYTICS_METHODOLOGY.md#manual-verification)
+
+### Runtime checks
+
+- The production dashboard passed the existing Edge smoke flow against the isolated Express and MongoDB setup. Newman passed all 15 Phase 5 requests and 50 assertions. The test environment generated no judge requests and consumed zero JDoodle credits.
+
+### Credential-dependent checks
+
+- Development Atlas and live JDoodle credentials were outside the milestone verification. The isolated tests used synthetic submissions and local database records.
+
+## Phase 5 verification — December 16, 2026
+
+Implemented on `feature/phase-5-student-analytics`. The student dashboard reads two private analytics endpoints, derives evidence from existing official submissions, and displays the current Java catalog, topic and weakness analysis, recommendations, activity, trends, verdicts, and readiness. The implementation reuses existing indexes and does not require a migration. [Methodology, file map, and manual checks](ANALYTICS_METHODOLOGY.md)
+
+### Automated checks
+
+| Check | Actual result |
+| --- | --- |
+| Initial `npm.cmd --prefix server test` | 202 passed, 49 skipped, 0 failed |
+| Initial `npm.cmd --prefix client test` and `npm.cmd --prefix client run build` | 50 passed with 0 skips or failures. Build passed with the existing Monaco size warning. |
+| Final `npm.cmd --prefix server test` without the integration port | 220 passed, 57 skipped, 0 failed |
+| Final server test run with `CODECAMPUS_TEST_MONGO_PORT=27955` | 277 passed, 0 skipped, 0 failed. All eight Phase 5 integration tests passed alongside Phases 3 and 4. |
+| Final `npm.cmd --prefix client test` | 56 passed, 0 skipped, 0 failed. |
+| Final `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed. Recharts is lazy-loaded. Vite still reports the existing Monaco chunk size warning. |
+| `node scripts/validate-postman.mjs` | 100 requests and their scripts passed export validation. |
+
+The Phase 3, 4, and 5 integration suites skip if `CODECAMPUS_TEST_MONGO_PORT` is absent. When set, they require a valid numeric port for a writable MongoDB replica-set primary on loopback. Each suite generates its own disposable database and drops only that database.
+
+### Runtime checks
+
+- Headless Edge ran the production bundle against real Express HTTP endpoints and a disposable local MongoDB 8.0 replica set. Verified new- and returning-student data, responsive widths from 320 to 1440 px, keyboard navigation, 7/30/90-day controls, filtered library and workspace links, submission details, updates after an eligible terminal fixture, independent retry during a forced activity failure, a delayed response during sign-out and account switch, direct navigation, and coordinator access restrictions.
+- Newman passed 15 Phase 5 requests and 50 assertions using the same isolated HTTP app. The full collection export was validated separately. Opening and refreshing the dashboard and running the Phase 5 collection made zero execution requests and spent zero live JDoodle credits.
+- A local fixture with 1,200 eligible executions for one student and 1,500 executions for a different owner showed the overview's execution lookup using `userId_1_type_1_createdAt_-1__id_-1` and examining 1,200 documents. Six warmed concurrent overview/activity request pairs took 53–83 ms for the overview and 48–69 ms for activity, including local HTTP transfer and JSON parsing. This measures the isolated fixture, with no Atlas load-test result.
+
+### Local credential-dependent checks
+
+- The Phase 5 browser and API runs used synthetic accounts and persisted synthetic execution records. Development Atlas and Postman Desktop were outside this verification. Use the existing environment and published catalog for a local account check. Dashboard reads work with execution disabled.
 
 ## Phase 4 verification
 
