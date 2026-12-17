@@ -3,7 +3,7 @@
 ## Read first
 - Read `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/PROGRESS.md` before changing the project.
 - This is a college-focused MERN placement preparation platform. Use JavaScript and ES modules, not TypeScript.
-- Phase 4 coding workspace and judge integration are approved. Stop after Phase 4. Phase 5 and later phases require user approval.
+- Phase 5 student analytics and recommendations are implemented. The final audit is recorded in `docs/PROGRESS.md`. Stop at Phase 5. Phase 6 and later phases require user approval.
 - Preserve planned features in documentation without claiming they are implemented.
 
 ## Structure and conventions
@@ -19,7 +19,7 @@
 
 ## Security boundaries
 - Never commit secrets, real `.env` files, connection strings, tokens, or private keys. Keep example values blank or nonsensitive.
-- Never execute submitted programs on the Express server. Phase 4 uses an external JDoodle adapter for Java and a development-only mock. Award Accepted only when a trusted provider contract verifies successful execution.
+- Never execute submitted programs on the Express server. CodeCampus uses an external JDoodle adapter for Java and a development-only mock. A qualifying full output match may earn **Accepted (Output-based)** for practice. Verified **Accepted** requires an independently verified execution outcome.
 - Never expose hidden test inputs, expected answers, or judge diagnostics that reveal them to students.
 - Future protected APIs must enforce authentication, roles, resource ownership, and college scope on the server.
 - Never claim database connectivity from mocked tests. Only a successful real connection verifies it.

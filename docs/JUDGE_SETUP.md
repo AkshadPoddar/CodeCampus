@@ -177,7 +177,7 @@ flowchart LR
   N --> V[Case comparison and verdict]
 ```
 
-The queue serializes admission against the same Problem document that publication and edits mutate. A job therefore snapshots one published revision. Already accepted jobs can finish against that revision after the problem changes. Older accepted revisions, including archived problems, still count once per problem. Difficulty counts use the latest accepted revision. Attempted includes solved problems with qualifying submissions.
+The queue serializes admission against the same Problem document that publication and edits mutate. A job therefore snapshots one published revision. Already accepted jobs can finish against that revision after the problem changes. Older accepted revisions, including archived problems, still count once per problem. The Phase 4 verified difficulty totals use the latest accepted revision. The Phase 4 attempted-problem counter uses qualifying verified outcomes. The Phase 5 eligible-attempt counter also includes output-based practice attempts and assessable inferred failures. [Analytics eligibility](ANALYTICS_METHODOLOGY.md#eligibility-and-practice-accuracy)
 
 The worker publishes no hidden stdin, expected output, stdout, stderr, or diagnostics. JDoodle sees the submitted Java and case input along with the service credentials and language version. The server compares expected answers locally. Keep personal information and secrets out of code. Aggregate case counts and verdicts can reveal clues after repeated attempts. Per-user and global limits bound the number of attempts.
 

@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 16);
+assert.equal(collection.item.length, 17);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -119,5 +119,28 @@ for (const [index, [name, count]] of judgeFolders.entries()) {
   }
 }
 assert.equal(environment.values.find(({ key }) => key === 'judgeAllowMockWrites').value, 'false');
+const analytics = collection.item[16];
+assert.equal(analytics.name, 'Phase 5 • Student Analytics');
+assert.equal(analytics.item.length, 21);
+assert.equal(new Set(analytics.item.map(({ name }) => name)).size, analytics.item.length);
+for (const [name, route] of [
+  ['Student analytics overview', 'overview'],
+  ['Difficulty analytics', 'difficulty'],
+  ['Topic analytics', 'topics'],
+  ['Topic assessments for a new student', 'topics'],
+  ['Reject anonymous topic assessment', 'topics'],
+  ['Recent activity', 'recent-activity'],
+  ['Performance trends', 'activity'],
+]) {
+  assert.equal(analytics.item.find((item) => item.name === name)?.request.url.path.at(-1), route);
+}
+for (const item of analytics.item) {
+  const { url, auth } = item.request;
+  const path = url.path.slice(2).join('/');
+  assert.match(path, /^student\/analytics\/(overview|difficulty|topics|recent-activity|activity)$/);
+  validateRequest(item, 'GET', path);
+  if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator)AccessToken\}\}$/);
+  else assert.equal(auth.type, 'noauth');
+}
 const requestCount = collection.item.reduce((count, item) => count + (item.item?.length ?? 1), 0);
 console.info(`Postman export check passed for ${requestCount} requests and all pre-request and response scripts.`);

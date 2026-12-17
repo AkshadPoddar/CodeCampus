@@ -60,12 +60,21 @@ The execution collection covers both persistent submissions and temporary runs, 
 
 The execution record can store `comparedCases`, `matchedCases`, `verifiedCases`, and the maximum `reportedMetrics.cpuTime` and `reportedMetrics.memory` observed across returned cases. Only temporary sample and custom runs store a public per-case record. New practice verdicts `accepted_output_based` and `wrong_answer_output_based` record `gradingMethod: "output_based"`. Verified submission outcomes use `gradingMethod: "verified_execution"` and `countsForProgress`. Practice solves are derived from completed JDoodle submissions with `accepted_output_based` and full matching counts, grouped by owner and problem. Historical verdicts and missing grading fields are read as stored. There is no migration or backfill.
 
+## Implemented in Phase 5
+
+Analytics derive from `executions` and `problems`. Phase 5 adds no collection, index, migration, or persisted aggregate. The execution index `{ userId: 1, type: 1, createdAt: -1, _id: -1 }` supports the owner and type prefix, timestamp filtering, and recent submission sort. Problem lookups use the built-in `_id` index. The catalog read uses the existing `{ status: 1, problemNumber: 1 }` index to fetch published metadata in problem-number order and filters for Java.
+
+The dedicated recent-activity pipeline matches the owner and official job markers, sorts newest-first, and limits to at most eight rows before checking their scoring eligibility. The infrastructure count is scoped by the same owner and type fields. It shares the activity verdict summary's infrastructure and pending-job categories.
+
+Difficulty at first eligible completion comes from the submission snapshot. Progress against the current published catalog uses the current difficulty and lifecycle. Submissions carry a revision number and no topic snapshot, so topic attribution follows the current tags on the referenced problem. An execution with a missing problem still contributes to its owner's lifetime totals and dated activity. [Historical rules](ANALYTICS_METHODOLOGY.md)
+
+The final isolated explain run selected `userId_1_type_1_createdAt_-1__id_-1` for the per-problem analytics and dedicated recent reads and `status_1_problemNumber_1` for the published catalog. The per-problem read examined 1,200 owned documents in a collection with 1,500 additional unrelated executions. The recent read examined eight documents for eight results. These plans describe the local fixture. [Final performance verification](PROGRESS.md#phase-5-final-audit--milestone-58)
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
 | `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
-| `topicStats` | studentId, topicId, attempts, accepted attempts, evidence window, computedAt | Unique student/topic. Derived from submissions; recomputable, not the source of truth. |
 | `revisionItems` | studentId, problemId, dueAt, interval, lastReviewedAt, review outcome | Unique student/problem; index studentId/dueAt. Scheduling algorithm reviewed in Phase 6. |
 | `preparationTracks` | title, company-style label, description, ordered problem references, publication state | Track progress derived from student activity or explicit completion rules. No claim of company endorsement. |
 | `assessments` | ownerId, collegeId, title, versioned problem references, duration, availability window, access rules | College/owner references and visibility/time indexes. |
@@ -74,7 +83,7 @@ The execution record can store `comparedCases`, `matchedCases`, `verifiedCases`,
 | `contestParticipants` | contestId, studentId, joinedAt, derived score/penalty | Unique contest/student. Submission context links back to contest. |
 
 ## Key relationships
-A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Future colleges will have many students and coordinators. Later student data may include topic statistics, revision items, and assessment attempts.
+A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Future colleges will have many students and coordinators. Later student data may include revision items and assessment attempts.
 
 The Phase 2 `college` field is optional profile text. Future coordinator access requires verified membership records and college-scoped queries. Cross-college memberships need their own access policy. Administrators have a trusted platform-level role.
 
@@ -85,7 +94,7 @@ The Phase 2 `college` field is optional profile text. Future coordinator access 
 - Store only bounded public sample/custom diagnostics. Official submissions keep aggregate results.
 - Use server-defined projections/serializers. A Mongoose `select: false` field alone is not an authorization boundary.
 - JWTs must not contain passwords, test cases, or provider credentials.
-- Define analytics/readiness formulas, minimum evidence, and versioning during Phase 5. Never fill absent evidence with fake metrics.
+- Keep analytics formulas, minimum evidence, and versioning centralized. Use null for unavailable metrics.
 
 ## Phase 1 database verification
 Readiness observes Mongoose state. A simulated connected-state test verifies HTTP behavior only. A real Atlas connection and readiness 200 must be recorded separately in `PROGRESS.md`.

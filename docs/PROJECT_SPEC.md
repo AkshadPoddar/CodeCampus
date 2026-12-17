@@ -6,10 +6,10 @@ CodeCampus is a college-focused online coding judge and placement preparation pl
 The project is being built by a third-year AIML student learning full-stack development. Favor understandable modules, explicit data flow, and tested increments over clever abstractions. A production-oriented foundation is a design goal, not a claim that this foundation is production-ready.
 
 ## Authoritative technology choices
-- Client uses React, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React, and React Context.
+- Client uses React, Vite, JavaScript, Tailwind CSS, React Router, Axios, Lucide React, React Context, and Recharts.
 - Server uses Node.js, Express, JavaScript ES modules, MongoDB Atlas, Mongoose, dotenv, Helmet, CORS, Zod, bcrypt, jsonwebtoken, cookie-parser, and express-rate-limit.
 - Phase 2 enforces server-side authentication and roles. Resource ownership and verified college scope are required when those resources are introduced.
-- Phase 4 uses Monaco for Java editing and a provider-independent adapter with JDoodle REST and a development mock. Future charting may use Recharts.
+- Phase 4 uses Monaco for Java editing and a provider-independent adapter with JDoodle REST and a development mock.
 - Tests use Vitest, Supertest, and Node's test runner. Postman supports API exploration.
 - Java is the first supported judge language. Phase 3 provides read-only starters and standard input/output metadata. Execution begins in Phase 4.
 - Use free services where feasible. Do not subscribe, deploy, or enable paid execution automatically.
@@ -38,18 +38,21 @@ The MERN implementation replaces the earlier Next.js and PostgreSQL proposal. Pr
 - MongoDB queue, credit reservations, execution rate limits, leases, provider isolation, and an administrator usage view.
 - Per-student progress derived from qualifying submissions. A complete JDoodle output match earns one practice solve per problem. Verified progress requires a confirmed outcome. Submission history records the grading method, execution verification, and reported provider metrics. [Judge contract and setup](JUDGE_SETUP.md)
 
+## Phase 5 deliverables
+
+- Student-only dashboard with persisted practice totals, difficulty and topic progress, activity, streaks, verdict distributions, and recent submissions.
+- Deterministic evidence-based weakness assessment, rule-based Java problem recommendations, and a practice readiness indicator.
+- Accessible calendar heatmap, 7/30/90-day trends, and verdict charts with text summaries. The default calendar timezone is Asia/Kolkata.
+- Indexed reads from existing submissions and the published catalog. Analytics require zero execution credits and no paid service. [Methodology and verification](ANALYTICS_METHODOLOGY.md)
+- Phase 5 passed final automated, API, and browser verification with isolated MongoDB and simulated execution. Remaining environment-specific checks are listed in the release handoff. [Final audit](PROGRESS.md#phase-5-final-audit--milestone-58)
+
 ## Planned functional requirements
 
-8. Personalized DSA weakness analysis based on actual attempts and topic evidence.
 9. Smart revision using spaced repetition, recording due dates and review outcomes.
 10. Company-style preparation tracks; clearly describe them as practice, not company-endorsed assessments.
 11. Timed online assessment simulator with server-enforced timing and attempt state.
 12. Private college contests with college scope, eligibility, start/end times, and submission rules.
 13. Coordinator dashboard limited to authorized college students and assessments.
-14. Student progress analytics built from persisted activity, never fabricated statistics.
-15. Practice-based placement readiness indicator with explainable contributing evidence. It is a preparation aid, not a hiring prediction or guarantee.
-
-For analytics and readiness, define minimum evidence, sparse-data behavior, topic attribution, and scoring before Phase 5. Avoid misleading percentages for new students.
 
 ## Phase 1 deliverables
 - Requested `client/`, `server/`, `docs/`, and `postman/` structure.
@@ -61,7 +64,7 @@ For analytics and readiness, define minimum evidence, sparse-data behavior, topi
 
 ## Scope boundary
 
-The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions and keeps student progress private. Contests, analytics, verified college membership, and college-scoped assessment authoring belong to later phases.
+The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Contests, verified college membership, and college-scoped assessment authoring belong to later phases.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -75,4 +78,4 @@ The library and authoring tools cover global problems. Phase 4 judges against st
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 4 is approved. Phase 5 requires explicit approval. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 5 is approved. Phase 6 requires explicit approval. Keep project context and verification evidence in the repository.

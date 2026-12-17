@@ -5,7 +5,7 @@ export const studentVerdicts = [
 
 export const outputVerdicts = ['output_matched', 'output_differs', 'output_received_unverified', 'all_outputs_matched_unverified'];
 export const practiceVerdicts = ['accepted_output_based', 'wrong_answer_output_based'];
-const inferredVerdicts = ['inferred_compilation_error', 'inferred_runtime_error'];
+export const inferredVerdicts = ['inferred_compilation_error', 'inferred_runtime_error'];
 export const gradingMethods = ['output_based', 'verified_execution'];
 export const verdicts = [
   ...studentVerdicts, ...outputVerdicts, ...practiceVerdicts, ...inferredVerdicts,
@@ -18,6 +18,14 @@ export const verifiedOutcomes = [
 export const verifiedSubmissionVerdicts = verifiedOutcomes.filter((verdict) => verdict !== 'execution_completed');
 export const jobTypes = ['sample-run', 'custom-run', 'submission'];
 export const jobStatuses = ['queued', 'running', 'completed', 'failed', 'cancelled'];
+
+export const verifiedProgressMatch = { countsForProgress: true, verdict: { $in: verifiedSubmissionVerdicts } };
+export const practiceCompletionMatch = {
+  verdict: practiceVerdicts[0], gradingMethod: 'output_based', failureReason: null, totalCases: { $gt: 0 },
+  $expr: { $and: ['executedCases', 'comparedCases', 'matchedCases'].map((field) => ({
+    $eq: [`$${field}`, '$totalCases'],
+  })) },
+};
 
 const messages = {
   accepted: 'All required cases passed.',

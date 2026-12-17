@@ -8,6 +8,7 @@ import { createAuthRouter } from './routes/auth.routes.js';
 import { dashboardRouter } from './routes/dashboard.routes.js';
 import { adminProblemRouter, problemRouter } from './routes/problem.routes.js';
 import { judgeRouter } from './routes/judge.routes.js';
+import { createStudentAnalyticsRouter } from './routes/studentAnalytics.routes.js';
 import { errorHandler, notFound } from './middleware/errorHandler.js';
 import { createAuthService } from './services/auth.service.js';
 
@@ -28,6 +29,7 @@ export function createApp({ config = readConfig(), databaseReady = isDatabaseRea
   app.use(express.json({ limit: '100kb' }));
   app.use('/api/v1/health', healthRouter);
   app.use('/api/v1/auth', createAuthRouter(config.corsOrigin));
+  app.use('/api/v1/student/analytics', createStudentAnalyticsRouter());
   app.use('/api/v1', judgeRouter);
   app.use('/api/v1/problems', problemRouter);
   app.use('/api/v1/admin/problems', adminProblemRouter);

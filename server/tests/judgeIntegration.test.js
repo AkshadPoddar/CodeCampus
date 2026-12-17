@@ -434,7 +434,10 @@ describe.skipIf(!port)('Phase 4 with an isolated MongoDB replica set', () => {
     expect(await getUsage()).toMatchObject({ reserved: 10 });
   });
 
-  it('atomically enforces global budget, user budget, queue capacity, active jobs, and rate limits', async () => {
+  it('atomically enforces global budget, user budget, queue capacity, active jobs, and rate limits', async ({ onTestFinished }) => {
+    // Keep both requests in one minute and its TTL bucket ahead of the real database clock.
+    vi.setSystemTime(new Date(Date.now() + 60_000));
+    onTestFinished(() => { vi.useRealTimers(); });
     const capped = serverWith({ dailyCredits: 5 });
     const results = await Promise.all([submit('alice-budget', 'alice', capped), submit('bob-budget-test', 'bob', capped)]);
     expect(results.map(({ status }) => status).sort()).toEqual([202, 429]);
