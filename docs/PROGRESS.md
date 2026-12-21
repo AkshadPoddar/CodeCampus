@@ -5,10 +5,157 @@
 - [ ] Phase 2: Authentication and role-based authorization — implemented and verified against an isolated real MongoDB and Edge browser. Local Atlas and Postman Desktop sign-off is pending.
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
-- [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Branch is ready for pull-request review.
-- [ ] Phase 6: Smart revision, placement tracks, assessment simulation.
+- [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
+- [ ] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestone 6.1 planning and Milestones 6.2–6.3 revision engine, reviews and queue APIs completed and verified. Milestone 6.4 awaits approval. Timed assessment simulation remains on the future roadmap.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 6.3 — Revision reviews and smart queues
+
+Implemented on `feature/phase-6-smart-revision`, preserving the existing planning and Milestone 6.2 worktree changes. Added the immutable RevisionReview model, four approved indexes, explicit rating transition, snapshot/majority review transaction, owner-key fingerprint and replay, eligible official evidence checks, paginated schedule and history APIs, overview, and deterministic priority ranking using the approved Phase 5 topic assessment. The reconciliation route and worker initialization retain their established behavior. The review/list/overview/history screens remain future client work. [Implementation details, file map, API examples and testing](REVISION_REVIEWS.md)
+
+### Automated verification
+
+| Command | Actual result |
+| --- | --- |
+| `npm.cmd --prefix server test`, integration port unset | 336 passed, 100 skipped, zero failed. |
+| `npm.cmd --prefix server test -- tests/revisionReview.test.js tests/revisionReviewIntegration.test.js --disableConsoleIntercept` with disposable replica-set port 27964 | 69 passed, zero failed/skipped (46 new unit and 23 integration tests). |
+| `npm.cmd --prefix server test` with `CODECAMPUS_TEST_MONGO_PORT=27964` | 436 passed in 19 files, zero failed or skipped, including all 100 database checks. |
+| `npm.cmd --prefix client test` | 58 passed, zero failed or skipped. |
+| `npm.cmd --prefix client run lint` and `npm.cmd --prefix client run build` | Passed, with the existing Monaco chunk-size warning. |
+| `node scripts/validate-postman.mjs` | Validated all 106 existing requests and scripts. |
+
+The default skips are the prior 77 database checks and the 23 new review integration tests. The configured suites verified a new writable primary on a disposable loopback replica-set process, used isolated generated databases and cleaned them up. All prior Phase 1–5 and Milestone 6.2 regression checks passed. Frontend, dependency manifests/lockfiles, Postman exports and the judge worker were unchanged during this milestone.
+
+### Runtime, security and transaction evidence
+
+- A real Express listener returned readiness 200. Authenticated review returned 201 and the overview, list and history reads returned 200 with the judge disabled. The accepted submission initializer retained the reviewed schedule's updated state and produced no extra review. JudgeUsage remained empty.
+- The isolated transaction tests observed exactly one saved event and version increment for repeated keys, one winner for different keys sharing a version, and one winner for a reused key across schedules. They verified archive-safe idempotency replay, same-key payload conflicts, immutable model operations, and the actual three unique constraints.
+- Fault injection before and after the event insert and schedule update rolled back both writes. Injected commit failure left neither write. A simulated lost response after actual commit persisted both writes; the caller's retry returned 200 with the original event. A synthetic UnknownTransactionCommitResult label triggered driver commit retry and kept a single event and version advance.
+- Official-practice tests used eligible verified and output-based successes and qualifying unsuccessful evidence with Again. Foreign and mismatched submissions returned 404; temporary/custom, mock, incomplete, infrastructure, cancelled and quota failures returned 400. Old-cycle and old-problem-revision evidence returned 409. Reused evidence was rejected and the partial unique index prevented repeat funding.
+- Queue tests checked available/overdue/today/upcoming/unavailable classifications, due-now reviewability, stable ID ties, page boundaries, ten-item upcoming preview, distinct daily review counts with official precedence and Again overlap, archived history visibility and no sensitive fields. Recommendation tests used one Phase 5 assessment, fallback without fabricated weakness, and the remaining default three-review cap.
+- JWT student-role, active account, two-student isolation, strict query/params/body validation and key handling, private caching, sanitized failure logging, independent read/review/reconciliation limits, and private DTO fields passed. No provider requests or live JDoodle credits were used.
+
+### Performance evidence
+
+The disposable fixture contained 2,400 schedules and 2,400 reviews split equally among two students. The candidate query used the student/due/ID index and examined 224 keys/documents for the bounded candidate set (34 ms). The exact-count due list used that index and examined 1,200 keys/documents (381 ms). The actual exact-count history and problem-filtered history aggregations both used the student/review-time/ID index and examined 1,200 keys/documents (8 ms and 6 ms). The overview made nine database commands and completed in 420 ms. Five concurrent HTTP reviews across two schedules completed in 178 ms with two persisted events; the monitored commands included 36 finds, five insert attempts, two schedule updates, four commit commands and four abort commands. These are local fixture measurements, with exact counts requiring owner-scoped scans and catalog joins. The existing history index was adequate on this fixture; additional owner/problem/time indexing and larger-scale workload measurement remain reviewable when justified.
+
+### Acceptance checklist
+
+| Criterion | Status and evidence |
+| --- | --- |
+| RevisionReview model and required indexes | Passed — field validation and actual collection/index inspection. |
+| Immutable history | Passed — model update/delete guarded; no history edit/delete HTTP routes. |
+| Transactional schedule/history changes | Passed — failure injection at each write, commit failure and uncertain commit retry. |
+| No duplicate review events | Passed — owner/key, schedule/version and partial linked submission uniqueness and races. |
+| Again/Hard/Good/Easy, review and lapse counters | Passed — deterministic unit and isolated rating tests. |
+| Calendar-day due dates | Passed — Kolkata, month/year/leap and DST tests; actual review clock used. |
+| Future/unavailable review prevention | Passed — 409 and preserved state. |
+| Repeated Accepted stays insert-only | Passed — isolated review then initialization plus full Milestone 6.2 worker regression. |
+| Overview, list, history and review endpoints | Passed — isolated HTTP and live loopback listener. |
+| Reconciliation contract and approved response shapes | Passed — existing suite and explicit DTO/pagination/privacy tests. |
+| Authentication, student RBAC and ownership | Passed — anonymous, inactive and wrong roles rejected; foreign schedule, submission and history inaccessible. |
+| Strict Zod and rate limiting | Passed — invalid bodies/queries/IDs/duplicate scalar/header and independent per-student limiter checks. |
+| Idempotency and version conflicts | Passed — exact 200 replay, changed 409 request, parallel winner, stale version and committed lost response. |
+| Official linked evidence validated | Passed — success/failure distinction, eligibility, owner/problem/current revision/cycle and reuse tests. |
+| Sensitive data excluded | Passed — response allowlists and sanitized error checks. |
+| Unit, rollback, concurrency, idempotency, evidence, queue and history privacy tests | Passed — all 69 new checks. |
+| Existing Phase 1–5 and Milestone 6.2 regressions | Passed — 436 full backend passes. |
+| Frontend tests, lint, build and Postman validation | Passed — results above. |
+| Zero live JDoodle credits | Passed — provider disabled and synthetic official records in review tests. |
+| Milestone boundaries | Passed — no track/enrollment, daily plan/goal/preferences implementation, new client pages, or unrelated judge changes. |
+| Git safety | Passed — working branch preserved, no automatic commit or push. |
+
+### Remaining environment-specific checks
+
+Atlas and manual Postman Desktop checks remain separate from the isolated runtime evidence. The overview uses the default three-review recommendation cap and returns null reviewGoal until preferences exist. An unswept account's marker status is derived read-only from its eligible history. The available due-date query is bounded, while exact counts and filtered history may inspect more of the owner's records. Transaction retries use the driver's bounded commit-recovery behavior, so ambiguous responses can take longer than a normal review. Retry using the original key. No real user data, live judge calls or external services were used in the audit. Milestone 6.4 awaits approval for PlacementTrack and admin management. Enrollment/progress, goals/planner, frontend integration and the final audit remain later milestones.
+
+## Milestone 6.2 — Spaced repetition engine
+
+Implemented on `feature/phase-6-smart-revision` whose HEAD remains the local Phase 5 merge `1dae869`. Preserved the preceding planning documentation. The revision policy and calendar helper support the seven approved calendar-day intervals and future pure rating transitions. The schedule model has the two approved indexes and immutable origin fields. The initializer reads Phase 5 eligible official successes and selects the earliest terminal completion, after the worker has committed verdicts and credits. A unique owner/problem upsert initializes new schedules while preserving all preexisting fields. Historical recovery uses owner-scoped, 100-candidate pages, canonical first-success aggregation, batched catalog checks and a private versioned User checkpoint. The sole implemented Phase 6 route is `POST /api/v1/student/revisions/reconcile`. [Engine, file map, commands and manual instructions](REVISION_ENGINE.md)
+
+### Automated verification
+
+| Command | Actual result |
+| --- | --- |
+| `npm.cmd --prefix server test`, integration port unset | 290 passed, 77 skipped, 0 failed (52 new policy/schema/query tests). |
+| `npm.cmd --prefix server test -- tests/revisionPolicy.test.js tests/revisionIntegration.test.js --disableConsoleIntercept` with disposable replica-set port 27963 | 67 passed, 0 skipped or failed (52 unit and 15 integration tests). |
+| `npm.cmd --prefix server test` with `CODECAMPUS_TEST_MONGO_PORT=27963` | 367 passed across 17 files, 0 skipped or failed; all 77 integration checks exercised. |
+| `npm.cmd --prefix client test` | 58 passed, 0 skipped or failed. |
+| `npm.cmd --prefix client run lint` | Passed. |
+| `npm.cmd --prefix client run build` | Passed, existing Monaco chunk-size warning remains. |
+| `node scripts/validate-postman.mjs` | All 106 existing requests and scripts validated. |
+
+The 77 default skips are the prior 62 database checks and the 15 new tests in `revisionIntegration.test.js`. The focused and full suites used a disposable MongoDB Community 8.0.38 replica set bound to loopback, checked a real writable primary and created independent databases. The verification-owned process was stopped. Existing frontend and Postman export files remain unchanged.
+
+### Runtime, security and performance evidence
+
+- A real Express HTTP listener returned readiness 200 and a successful authenticated reconciliation response with the judge disabled. Execution count and judge usage records did not change during that HTTP verification. Supertest also rejected anonymous, disabled-account, coordinator and administrator access, unknown body/query fields and rate-limit overflow, and checked two students' ownership boundaries and private response/profile fields.
+- Isolated worker tests exercised post-commit revision initialization with simulated provider responses. An injected bulk-write failure observed the already completed output-based verdict and settled credit counters. The worker returned success, sanitized its warning, and reconciliation restored the missing schedule while preserving accounting. Repeat successful submissions preserved all schedule fields. Mock acceptance and a simulated unsuccessful JDoodle-profile submission did not create schedules.
+- Actual indexes enforced uniqueness and the model protected immutable origin fields. The 101-item history required a second call even with tied creation timestamps. Parallel calls converged without skipping, and a partially successful batch recovered by replaying its old cursor. Reconciliation retained already initialized schedules and recovered late and republished records on a later sweep. Unavailable, missing, and non-Java problem references did not create new schedules. A backdated completion logged only a schedule ID and preserved its origin.
+- Local measurement with 2,000 owned and 3,000 unrelated executions used `userId_1_type_1_createdAt_-1__id_-1` for the candidate query (100 keys, 100 documents, 62 ms), and `userId_1_countsForProgress_1_problemId_1` for canonical grouping (1,822 keys, 1,820 documents, 57 ms). A 100-candidate reconciliation batch made eight database commands and took 238 ms in the focused test with command monitoring. The canonical aggregation examines matching repeated completions, and sparse histories may require more index scanning. These are local fixture measurements. No new execution index or infrastructure dependency was introduced.
+
+### Acceptance checklist
+
+| Criterion | Status and evidence |
+| --- | --- |
+| Revision policy and calendar helpers | Passed. Interval, boundary, calendar, DST gap/fold and legacy Kolkata tests. |
+| RevisionSchedule model and required indexes | Passed. Schema validation, actual two indexes, unique constraint and immutable origin checked. |
+| Eligible first completion selection | Passed. Verified and output-based successes, excluded verdicts, timestamps and stable ties. |
+| First success initializes one schedule | Passed. Isolated schedule creation and real worker flow. |
+| Repeated success cannot reset/duplicate | Passed. Concurrent initialization, repeated worker success and preserved advanced state. |
+| Post-commit hook | Passed. Initialization observes terminal result and settled credits. |
+| Scheduling failure preserves verdict/credits | Passed. Failure injection and subsequent recovery. |
+| Historical reconciliation and batch cap | Passed. First completion backfill, bounded 101-candidate fixture, late-result and availability recovery. |
+| Interrupted reconciliation resumes | Passed. Partial batch write failure retained the checkpoint and retried remaining insert. |
+| Existing schedules preserved | Passed. Advanced state, archived problem, earlier historical completion and repeats. |
+| Authentication, role and ownership | Passed. JWT, active user, wrong roles, owner-scoped two-student data. |
+| Strict validation and rate limiting | Passed. Empty JSON/query contract and per-student 429 tests. |
+| Bounded database operations and concurrency | Passed. Bounded projections, deadline, unique constraint, parallel HTTP and measured queries. |
+| Sensitive data excluded | Passed. Response field allowlist, private marker, sanitized failure and discrepancy logs. |
+| Scheduling and eligibility unit tests | Passed. 52 new unit tests plus actual exclusion integration scenario. |
+| MongoDB, worker and reconciliation integration tests | Passed. All 77 database checks, including 15 new integration tests. |
+| Backend regression, frontend tests, lint, build, Postman validation | Passed. Counts and commands above. |
+| Zero live JDoodle credits | Passed. Isolated synthetic records, injected provider responses and disabled-provider live HTTP test. |
+| Progress, architecture, schema, API, tests and limitations documented | Passed. Documentation validation checked 29 Phase 6 links/anchors and new-file whitespace. [Implementation guide](REVISION_ENGINE.md) and linked specification updates. |
+| Milestone 6.3 untouched | Passed. Review history collection and review/list/overview routes remain future scope; no new frontend feature. |
+
+### Remaining environment-specific checks
+
+The development Atlas database, live JDoodle reliability, and Postman Desktop manual run remain separate from this isolated verification. The user controls any reconciliation invocation against their existing accounts. Initial scheduling uses the Kolkata default, and new sweeps are delayed five minutes after caught-up status. The model initializes its indexes before writes and availability is checked on initialization; Milestone 6.3 will recheck availability when reading due tasks and explicitly changing schedules. Current rating rules are pure calculations only. Milestone 6.3 requires approval to add review/history storage, due queue/ranking and the explicit review transaction and API. No commit or push was performed.
+
+## Milestone 6.1 — Phase 6 planning and baseline
+
+Verified that `feature/phase-6-smart-revision` started clean, matched local `main` at `1dae869`, and contained Phase 5 commit `6d68fd2`. Reviewed documentation, auth and role boundaries, problem and execution schemas, completion derivation, analytics and recommendations, dashboard routes, test fixtures, and Postman exports. No Phase 6 application code was present or added. [Proposal, milestones, and repeatable checks](PHASE_6_PLAN.md)
+
+### Automated checks
+
+| Command | Actual result |
+| --- | --- |
+| `npm.cmd --prefix server test`, integration port unset | 238 passed, 0 failed, 62 skipped. |
+| `npm.cmd --prefix server test` with `CODECAMPUS_TEST_MONGO_PORT=27961` | 300 passed, 0 failed, 0 skipped, including all 62 integration tests. |
+| `npm.cmd --prefix client test` | 58 passed, 0 failed, 0 skipped. |
+| `npm.cmd --prefix client run lint` | Passed. |
+| `npm.cmd --prefix client run build` | Passed. The existing Monaco chunk-size warning remains. |
+| `node scripts/validate-postman.mjs` | Validated 106 requests and all pre-request and response scripts. |
+
+### Runtime evidence
+
+The database run confirmed a writable MongoDB Community 8.0.38 replica-set primary on `127.0.0.1:27961` and exercised HTTP handlers through the existing isolated integration suites.
+
+A second disposable replica set on `127.0.0.1:27962` backed a real Express HTTP listener. Health and readiness both returned HTTP 200. The **Phase 5 • Student Analytics** Newman folder passed all 21 requests and 75 assertions using synthetic student and coordinator sign-ins. The cached Newman runner emitted a Node `DEP0176` warning. Judge usage and execution document counts stayed the same with the judge disabled. Both verification-owned MongoDB processes were stopped. The Phase 5 final audit below records the prior production browser evidence, which was not repeated for this documentation milestone.
+
+### Credential-dependent checks
+
+Development Atlas, live JDoodle, and Postman Desktop checks remain separate from this baseline. Review the scheduling, curriculum versioning, calendar window, and refresh choices in the proposal before approving Milestone 6.2.
+
+### Milestone 6.1 architecture detail follow-up — December 18, 2026
+
+Extended the design with typed fields, required/default values, indexes, lifecycle, ownership and retention for all five requested record types (including the daily goal embedded in the daily plan). Added proposed endpoint payloads, responses, validation, permissions and error examples, clarified successful/failed/skipped reviews, and documented deterministic plan selection and implementation prerequisites. [Architecture and acceptance checklist](PHASE_6_PLAN.md#milestone-61-acceptance) · [Detailed contracts](PHASE_6_CONTRACTS.md)
+
+**Automated rechecks** from the existing branch with the isolated port unset produced 238 backend passes, 62 skips and zero failures, plus 58 frontend passes and zero failures. Client lint and production build passed (existing Monaco chunk-size warning). The Postman validator passed all 106 requests and scripts. Documentation checks passed for 16 Phase 6 links/anchors, four JSON example payloads, the Kolkata scheduling example, and whitespace. The preceding isolated baseline retains its independently recorded 300 passing tests, 21 Newman requests and 75 assertions.
+
+**Scope and runtime checks** — only documentation is changed relative to the Phase 5 merge. Application sources, tests, package manifests/lockfiles, and Postman export files match HEAD. No database connection, migration, seed, provider execution, or credential-dependent check was performed during this follow-up. No new dependency, commit or push. Milestone 6.2 remains pending approval.
 
 ## Phase 5 final audit — Milestone 5.8
 

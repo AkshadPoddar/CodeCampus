@@ -237,3 +237,11 @@ The student dashboard uses two independently retryable GETs. The overview return
 The page has no analytics cache. Navigation back to the dashboard or returning to a visible dashboard tab reads current committed facts, and manual refresh retries both reads. The protected outlet remounts on account changes and aborts in-flight requests. Existing execution indexes support the owner query, while bounded projections and aggregate groups keep raw submission history out of Node.js. [Methodology and performance trade-offs](ANALYTICS_METHODOLOGY.md)
 
 The initial dashboard load uses two analytics GETs. Selecting a trend window or metric uses data already in the browser. Each consolidated read makes three analytics database operations in parallel after its own authentication lookup. The overview fetches compact problem facts and the published catalog, and counts excluded infrastructure results. Activity aggregates dated attempts, first completions, and verdicts with recent data. The overview's infrastructure summary and the activity's verdict summary remain independently available when the other request fails. [Final measured checks](PROGRESS.md#phase-5-final-audit--milestone-58)
+
+## Phase 6 architecture
+
+Milestone 6.2 implements a recoverable revision initializer after the judge's existing verdict/credit transaction. Owner-scoped queries reuse Phase 5 eligibility and the existing execution indexes. The student's reconciliation POST batches historical successes, inserts missing schedules atomically by owner and problem, and conditionally advances the private User cursor after successful writes. [Implemented engine and verification](REVISION_ENGINE.md)
+
+Milestone 6.3 adds append-only reviews in a transaction with the owned versioned schedule update. The student read APIs use indexed date windows, projected catalog availability joins, bounded candidates and a single optional Phase 5 topic breakdown. [Review architecture and verification](REVISION_REVIEWS.md)
+
+The remaining Phase 6 proposal includes placement curricula and enrolled snapshots, on-demand study plans and frontend integration using the existing Express and React structure. Milestone 6.4 awaits approval. [Design and verification gates](PHASE_6_PLAN.md) · [Schema and API contracts](PHASE_6_CONTRACTS.md)

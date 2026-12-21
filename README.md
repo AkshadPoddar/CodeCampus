@@ -14,7 +14,7 @@ The Phase 1 foundation includes the responsive landing page and roadmap, live AP
 
 Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Phase 3 adds the published problem library, Java starters and sample cases, and administrator authoring. Phase 4 adds Java execution and private submission history. JDoodle can earn **Accepted (Output-based)** and one practice completion when every required output matches. Verified execution is tracked separately. [Judge setup](docs/JUDGE_SETUP.md)
 
-Spaced revision, preparation tracks, assessments, and contests are planned for later phases. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md)
+Phase 6 Milestone 6.2 implements the backend spaced repetition engine and historical reconciliation API. Milestone 6.3 adds secured explicit reviews, revision lists, overview and history. Revision screens, placement tracks, daily practice goals, and the study planner follow subsequent approved milestones. Timed assessments and college contests remain future roadmap work. [Revision reviews and testing](docs/REVISION_REVIEWS.md) · [Phase 6 proposal](docs/PHASE_6_PLAN.md) · [Project requirements](docs/PROJECT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [MongoDB schema](docs/DATABASE_SCHEMA.md) · [API contracts](docs/API_SPEC.md)
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.

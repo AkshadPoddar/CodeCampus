@@ -70,13 +70,36 @@ Difficulty at first eligible completion comes from the submission snapshot. Prog
 
 The final isolated explain run selected `userId_1_type_1_createdAt_-1__id_-1` for the per-problem analytics and dedicated recent reads and `status_1_problemNumber_1` for the published catalog. The per-problem read examined 1,200 owned documents in a collection with 1,500 additional unrelated executions. The recent read examined eight documents for eight results. These plans describe the local fixture. [Final performance verification](PROGRESS.md#phase-5-final-audit--milestone-58)
 
+## Implemented in Milestone 6.2
+
+| Collection or record | Fields | Indexes and constraints |
+| --- | --- | --- |
+| `revisionSchedules` | Student/problem/originating execution ObjectIds, first completion, stage and interval, next review timestamp and timezone, last review and outcome, review/lapse counters, schedule and methodology versions, timestamps | Unique `{ studentId: 1, problemId: 1 }`; `{ studentId: 1, nextReviewAt: 1, _id: 1 }` supports future due queries. Origin fields are immutable. Writes initialize missing records only. |
+| `users.revisionReconciliation` | Optional private embedded state, sweep start and upper key, cursor key, version, next sweep time | Existing user ID lookup; compare-and-set marker after successful batch insertion. Excluded from public user serialization. |
+
+The revision engine reuses existing execution and problem indexes. The active student's historical success records drive first completion by terminal date and ID. Collection initialization uses explicit lazy index creation before inserting schedules. Existing unavailable schedules are preserved; missing schedules for unavailable problems are eligible for recovery upon republication. [Field definitions](PHASE_6_CONTRACTS.md#revisionschedule) · [Engine methodology](REVISION_ENGINE.md)
+
+## Implemented in Milestone 6.3
+
+The `revisionReviews` collection stores append-only review events with student, problem and schedule references, evidence type and optional submission, derived submission-success flag, outcome, previous/resulting stages and due times, actual review time, zone, notes, previous and methodology versions, private request key and fingerprint, and UTC timestamps.
+
+The exact indexes are:
+
+| Index | Constraint |
+| --- | --- |
+| `{ studentId: 1, idempotencyKey: 1 }` | Unique per owner request |
+| `{ revisionScheduleId: 1, previousVersion: 1 }` | Unique consumed cycle |
+| `{ submissionId: 1 }` | Unique partial filter `{ submissionId: { $type: 'objectId' } }` |
+| `{ studentId: 1, reviewedAt: -1, _id: -1 }` | Owner history and day ranges |
+
+The existing schedule model supplies the due index and compare-and-set version. Review insertion and schedule update commit in a majority-write transaction with snapshot reads. The model guards edits/deletions, and the API has no history mutation operations. Existing schedule collection fields and reconciliation markers retain their earlier structure. [Typed fields](PHASE_6_CONTRACTS.md#revisionhistory-revisionreview) · [Review flow and measured query plans](REVISION_REVIEWS.md)
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
 | `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
-| `revisionItems` | studentId, problemId, dueAt, interval, lastReviewedAt, review outcome | Unique student/problem; index studentId/dueAt. Scheduling algorithm reviewed in Phase 6. |
-| `preparationTracks` | title, company-style label, description, ordered problem references, publication state | Track progress derived from student activity or explicit completion rules. No claim of company endorsement. |
+| Later Phase 6 records | Placement tracks and enrollment snapshots, daily study plans with embedded daily goal targets; bounded preferences on users | [Proposed fields, types, defaults, indexes, and lifecycle](PHASE_6_CONTRACTS.md#proposed-mongodb-field-definitions) |
 | `assessments` | ownerId, collegeId, title, versioned problem references, duration, availability window, access rules | College/owner references and visibility/time indexes. |
 | `assessmentAttempts` | assessmentId, studentId, startedAt, deadlineAt, completedAt, status, submission references | Index assessment/student. Server enforces deadlines; attempt limits defined before implementation. |
 | `contests` | collegeId, coordinatorId, title, startsAt, endsAt, problem references, scoring/eligibility rules | Index college/start time. Private college access and timing enforced by API. |

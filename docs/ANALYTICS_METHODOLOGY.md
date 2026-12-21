@@ -4,6 +4,8 @@ Phase 5 derives each student's dashboard from persisted official executions and 
 
 ## Eligibility and practice accuracy
 
+Milestone 6.2 reuses the eligibility predicate for initial revision scheduling and historical reconciliation. It uses terminal completion time for the originating solve. Milestone 6.3 uses the same eligibility predicate for explicit official review evidence and the assessed topic scores for smart revision ranking. Track progress and daily goals remain planned consumers. Phase 5 activity continues to use submission creation time in Asia/Kolkata. [Revision implementation](REVISION_ENGINE.md) · [Review and ranking methodology](REVISION_REVIEWS.md)
+
 The [User model](../server/src/models/user.model.js) supplies the student's identity. A single [Execution model](../server/src/models/execution.model.js) stores both official submissions and temporary jobs. **Submit Code** writes `type: submission` and `operation: submission`. **Run Code** writes `type: sample-run` or `type: custom-run` and `operation: run`. The job's `provider` identifies JDoodle or the development mock. [Queue admission](../server/src/services/judge/queue.js)
 
 An eligible execution belongs to the caller and has `type: submission`, `operation: submission`, `provider: jdoodle`, a stored submission timestamp, a completed status, a terminal timestamp, and an assessable result. Failure and quota markers exclude a record from scoring. The official submission filter and verdict allowlist live in [analyticsPolicy.js](../server/src/constants/analyticsPolicy.js), alongside scoring weights, evidence thresholds, and analytics defaults. The policy shares the existing practice and verified completion rules from [verdicts.js](../server/src/services/judge/verdicts.js).
