@@ -32,7 +32,7 @@ export function eligibleCompletionMatch(studentId, now) {
 
 export function firstCompletionPipeline(studentId, problemIds, now) {
   return [
-    { $match: { ...eligibleCompletionMatch(studentId, now), problemId: { $in: problemIds } } },
+    { $match: { ...eligibleCompletionMatch(studentId, now), ...(problemIds && { problemId: { $in: problemIds } }) } },
     { $project: { problemId: 1, completedAt: 1 } },
     { $group: {
       _id: '$problemId',

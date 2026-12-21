@@ -7,12 +7,12 @@ const bounded = (value) => Math.max(0, Math.min(1, value));
 const dayDifference = (later, earlier) => (Date.parse(`${later}T00:00:00Z`) - Date.parse(`${earlier}T00:00:00Z`)) / calendarDayMs;
 const byDue = (a, b) => a.nextReviewAt - b.nextReviewAt || String(a._id ?? a.id).localeCompare(String(b._id ?? b.id));
 
-export function rankRevisionCandidates(candidates, topics, now, limit) {
-  const today = practiceDay(now, policy.timezone);
+export function rankRevisionCandidates(candidates, topics, now, limit, timezone = policy.timezone, localDate = practiceDay(now, timezone), windowEnd = null) {
+  const today = localDate;
   const assessed = new Map(topics.filter(({ score }) => Number.isFinite(score)).map((topic) => [topic.topic, topic]));
-  const ranked = candidates.filter(({ problem, nextReviewAt }) => problem && practiceDay(nextReviewAt, policy.timezone) <= today)
+  const ranked = candidates.filter(({ problem, nextReviewAt }) => problem && (windowEnd ? nextReviewAt < windowEnd : practiceDay(nextReviewAt, timezone) <= today))
     .sort(byDue).slice(0, policy.rankingCandidateLimit).map((schedule) => {
-    const dueDay = practiceDay(schedule.nextReviewAt, policy.timezone);
+    const dueDay = practiceDay(schedule.nextReviewAt, timezone);
     const overdueDays = Math.max(0, dayDifference(today, dueDay));
     const reasons = [overdueDays ? `Overdue by ${overdueDays} calendar day(s).` : 'Due today.'];
     let weight = weights.urgency + weights.lapses;
@@ -27,7 +27,7 @@ export function rankRevisionCandidates(candidates, topics, now, limit) {
     }
     if (schedule.lapseCount) reasons.push(`Recorded ${schedule.lapseCount} previous lapse(s).`);
     if (schedule.lastReviewedAt) {
-      const age = Math.max(0, dayDifference(today, practiceDay(schedule.lastReviewedAt, policy.timezone)));
+      const age = Math.max(0, dayDifference(today, practiceDay(schedule.lastReviewedAt, timezone)));
       weight += weights.age;
       points += weights.age * bounded(age / caps.ageDays);
       reasons.push(`Last reviewed ${age} calendar day(s) ago.`);

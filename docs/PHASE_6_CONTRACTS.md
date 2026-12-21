@@ -1,6 +1,6 @@
 # Phase 6 proposed schema and API contracts
 
-Milestone 6.1 design supplement to the [architecture proposal](PHASE_6_PLAN.md). Milestone 6.2 implements RevisionSchedule, the private User reconciliation marker, the initial scheduling policy and the reconciliation POST. Milestone 6.3 implements RevisionReview, explicit transactional reviews, and the revision list, overview and history endpoints. Remaining collections, fields, routes and client screens stay proposed for their respective milestones. [Implemented engine](REVISION_ENGINE.md) · [Review and queue implementation](REVISION_REVIEWS.md)
+Milestone 6.1 design supplement to the [architecture proposal](PHASE_6_PLAN.md). Milestone 6.2 implements RevisionSchedule, the private User reconciliation marker, the initial scheduling policy and the reconciliation POST. Milestone 6.3 implements RevisionReview, explicit transactional reviews, and the revision list, overview and history endpoints. Milestones 6.4–6.6 implement the placement tracks, enrollment, preferences and daily planner backend described in these approved contracts. Client screens and the Phase 6 final browser/Postman audit remain proposed for their respective milestones. [Implemented engine](REVISION_ENGINE.md) · [Review and queue implementation](REVISION_REVIEWS.md) · [Tracks and enrollments](PLACEMENT_TRACKS.md) · [Daily planner](STUDY_PLANNER.md)
 
 ## Proposed MongoDB field definitions
 

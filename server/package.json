@@ -11,6 +11,7 @@
     "start": "node src/index.js",
     "provision-user": "node scripts/provision-user.js",
     "seed:problems": "node scripts/seed-problems.js",
+    "seed:placement-tracks": "node scripts/seed-placement-tracks.js",
     "validate:problems": "node scripts/validate-problems.js",
     "smoke:judge": "node scripts/smoke-judge.js",
     "test": "vitest run",

@@ -410,3 +410,26 @@ The endpoints below are proposals. Validate detailed inputs, pagination, token t
 | 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
 
 Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.
+# Milestone 6.4 placement track APIs
+
+The seven active-administrator routes under `/api/v1/admin/placement-tracks` implement GET list, POST create (201), GET `/:trackId`, PATCH `/:trackId`, and POST `/:trackId/publish`, `/:trackId/revise`, `/:trackId/archive` (200). Mutations require the approved authoring fields or expected edit version as applicable. Invalid curriculum returns 400 with field issues, absent IDs return 404 and conflicts return 409. Responses use the current API envelope and safe public problem metadata. [Request and response definitions](PHASE_6_CONTRACTS.md#administrator-placement-track-management)
+
+## Milestone 6.5 student track APIs
+
+Active students use GET `/placement-tracks`, GET `/placement-tracks/:slug`, GET `/student/placement-tracks`, POST `/student/placement-tracks/:trackId/enroll` (201 initially, 200 on replay), PATCH `/student/placement-tracks/:trackId` and GET `/student/placement-tracks/:trackId/progress` (200), under `/api/v1`. These routes use owner-scoped enrollment queries, strict filters and expected enrollment versions, with private responses. Publication visibility and availability are checked separately from earned progress. [Request and response definitions](PHASE_6_CONTRACTS.md#placement-track-catalog-and-enrollment)
+
+## Milestone 6.6 student practice preferences and study plan APIs
+
+Active student routes under `/api/v1/student` use the approved envelopes and the saved daily window.
+
+| Method and relative path | Successful result |
+| --- | --- |
+| GET `/practice-preferences` | 200 effective preferences, preference version, primary pointer, pending timezone and effective instant |
+| PATCH `/practice-preferences` | 200 same shape, after validated expected version and supplied changes |
+| GET `/study-plan/today` | 200 `{ plan, goals, suggestion }`, with nullable plan and suggestion |
+| POST `/study-plan/today/generate` | 201 first issue or 200 repeat, same today shape |
+| POST `/study-plan/today/refresh` | 200 same today shape after expected plan version, persisted cooldown and cap checks |
+| GET `/study-plan/history` | 200 paginated plan and goal views ordered by descending local date |
+| GET `/daily-goals` | 200 `{ goals, dueRevisionCount, primaryTrackProgress }` |
+
+GET routes are read-only. Strict validators reject unknown fields, invalid dates/timezones, repeated scalar filters and foreign ownership inputs. A stale preference/plan version or absent refresh plan is a 409. The refresh cooldown/cap produces 429 with retry metadata. Each response carries `Cache-Control: no-store`. [Full contracts](PHASE_6_CONTRACTS.md#daily-goals-preferences-and-study-plan) · [Planner methodology](STUDY_PLANNER.md)

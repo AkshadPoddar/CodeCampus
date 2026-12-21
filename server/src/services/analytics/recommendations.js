@@ -2,7 +2,7 @@ import { analyticsPolicy as policy } from '../../constants/analyticsPolicy.js';
 
 const { topicPriority, suitability, attemptedBonus, breadthBonus, progression } = policy.recommendationScoring;
 
-function difficultyFit(difficulty, topic, easyAvailable, coldStart) {
+export function difficultyFit(difficulty, topic, easyAvailable, coldStart) {
   if (difficulty === 'easy') return { points: suitability.preferred, progression: false };
   if (coldStart) return null;
   const assessedReady = ['strong', 'proficient'].includes(topic.status);

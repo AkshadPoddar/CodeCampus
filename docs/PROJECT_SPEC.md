@@ -54,7 +54,7 @@ The MERN implementation replaces the earlier Next.js and PostgreSQL proposal. Pr
 12. Private college contests with college scope, eligibility, start/end times, and submission rules.
 13. Coordinator dashboard limited to authorized college students and assessments.
 
-Phase 6 covers requirements 9 and 10, private enrollment progress, configurable daily goals, and a unified study plan. Milestone 6.2 implements revision initialization and bounded historical reconciliation; Milestone 6.3 implements explicit review transactions, history, ranked revision overview and schedule lists. Client integration and planner functionality remain proposed. Timed assessments remain on the later roadmap. [Phase 6 proposal](PHASE_6_PLAN.md) · [Implemented reviews](REVISION_REVIEWS.md)
+Phase 6 covers requirements 9 and 10, private enrollment progress, configurable daily goals, and a unified study plan. Milestone 6.2 implements revision initialization and bounded historical reconciliation, Milestone 6.3 implements explicit review transactions, history, ranked revision overview and schedule lists, and Milestones 6.4–6.6 implement track management, student enrollment/progress, preferences and on-demand planner APIs. Client integration remains proposed. Timed assessments remain on the later roadmap. [Phase 6 proposal](PHASE_6_PLAN.md) · [Implemented reviews](REVISION_REVIEWS.md) · [Track and enrollment implementation](PLACEMENT_TRACKS.md) · [Planner](STUDY_PLANNER.md)
 
 ## Phase 1 deliverables
 - Requested `client/`, `server/`, `docs/`, and `postman/` structure.
@@ -80,4 +80,4 @@ The library and authoring tools cover global problems. Phase 4 judges against st
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 5 is implemented, Milestone 6.1 planning is complete, and Milestones 6.2–6.3 are implemented. Obtain approval before starting Milestone 6.4 and each subsequent milestone. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 5 is implemented, Milestone 6.1 planning is complete, and Milestones 6.2–6.6 are implemented. Obtain approval before starting Milestone 6.7 and each subsequent milestone. Keep project context and verification evidence in the repository.

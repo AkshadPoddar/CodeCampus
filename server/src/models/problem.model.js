@@ -44,6 +44,7 @@ const problemSchema = new mongoose.Schema({
   publishedAt: { type: Date, default: null },
   revision: { type: Number, default: 0, select: false },
   judgeAdmissions: { type: Number, select: false },
+  trackCoordination: { type: Number, select: false },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
 
 problemSchema.index({ status: 1, problemNumber: 1 });

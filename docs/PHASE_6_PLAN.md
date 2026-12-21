@@ -1,6 +1,6 @@
 # Phase 6 architecture proposal
 
-Milestone 6.1 covers repository inspection, baseline verification, and design. Milestone 6.2 implements and verifies the spaced repetition engine and historical reconciliation. Milestone 6.3 implements and verifies explicit transactional reviews, the ranked revision overview, schedule lists and history. Subsequent implementation requires approval one milestone at a time. [Implemented engine](REVISION_ENGINE.md) · [Implemented reviews and queues](REVISION_REVIEWS.md) · [Typed schemas and detailed API contracts](PHASE_6_CONTRACTS.md) · [Baseline results](PROGRESS.md#milestone-61--phase-6-planning-and-baseline)
+Milestone 6.1 covers repository inspection, baseline verification, and design. Milestone 6.2 implements and verifies the spaced repetition engine and historical reconciliation. Milestone 6.3 implements and verifies explicit transactional reviews, the ranked revision overview, schedule lists and history. Approved Milestones 6.4–6.6 implement the administrator tracks, student enrollment and daily planner backend in sequential verified checkpoints. Milestone 6.7 and later require approval. The remaining sections preserve the approved architecture and milestone gates. [Implemented engine](REVISION_ENGINE.md) · [Implemented reviews and queues](REVISION_REVIEWS.md) · [Placement tracks](PLACEMENT_TRACKS.md) · [Study planner](STUDY_PLANNER.md) · [Typed schemas and detailed API contracts](PHASE_6_CONTRACTS.md) · [Verification evidence](PROGRESS.md)
 
 ## Repository findings
 

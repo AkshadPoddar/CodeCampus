@@ -12,6 +12,7 @@ import { eligiblePracticeMatch, revisionDatabaseOptions, revisionReadOptions } f
 import { availableProblemMatch, publicProblemProjection, reviewDto, reviewProjection, scheduleDto } from './dto.js';
 import { ensureRevisionIndexes } from './schedules.js';
 import { reviewTransition } from './scheduling.js';
+import { resolveCalendar } from '../planning/calendar.js';
 
 let reviewIndexes;
 export function ensureReviewIndexes() {
@@ -40,9 +41,11 @@ function readOptions(session) {
 }
 
 async function requireActiveStudent(studentId, session) {
-  if (!await User.collection.findOne({ _id: studentId, role: 'student', isActive: true }, {
-    ...readOptions(session), projection: { _id: 1 },
-  })) throw new ApiError(403, 'Active student account required');
+  const student = await User.collection.findOne({ _id: studentId, role: 'student', isActive: true }, {
+    ...readOptions(session), projection: { practicePreferences: 1, planningCalendar: 1 },
+  });
+  if (!student) throw new ApiError(403, 'Active student account required');
+  return student;
 }
 
 async function readOwnSchedule(studentId, revisionId, session) {
@@ -108,7 +111,7 @@ export async function recordRevisionReview(userId, revisionId, key, body, { cloc
     return await RevisionSchedule.db.transaction(async (session) => {
       if (performance.now() > deadline) throw new ApiError(503, 'Database is unavailable');
       const now = clock();
-      await requireActiveStudent(studentId, session);
+      const student = await requireActiveStudent(studentId, session);
       const existing = await readReviewByKey(studentId, key, session);
       if (existing) return replayReview(existing, fingerprint, studentId, scheduleId, now, session);
       const schedule = await readOwnSchedule(studentId, scheduleId, session);
@@ -119,7 +122,8 @@ export async function recordRevisionReview(userId, revisionId, key, body, { cloc
       const problem = await readProblem(schedule.problemId, session);
       if (!problem) throw conflict('revision_problem_unavailable', 'Revision problem is unavailable');
       const evidence = await officialEvidence(studentId, schedule, problem, body, now, session);
-      const transition = reviewTransition(schedule, body.outcome, now);
+      const timezone = resolveCalendar(student, now).timezone;
+      const transition = { ...reviewTransition(schedule, body.outcome, now, timezone), scheduleTimezone: timezone };
       const updated = RevisionSchedule.hydrate(schedule);
       updated.set(transition);
       await updated.validate();
@@ -127,7 +131,7 @@ export async function recordRevisionReview(userId, revisionId, key, body, { cloc
         studentId, problemId: schedule.problemId, revisionScheduleId: scheduleId, ...evidence,
         reviewType: body.reviewType, outcome: body.outcome, previousStage: schedule.stage,
         resultingStage: transition.stage, previousDueAt: schedule.nextReviewAt, nextReviewAt: transition.nextReviewAt,
-        reviewedAt: now, scheduleTimezone: schedule.scheduleTimezone, notes: body.notes,
+        reviewedAt: now, scheduleTimezone: timezone, notes: body.notes,
         previousVersion: schedule.version, methodologyVersion: schedule.methodologyVersion,
         idempotencyKey: key, fingerprint, createdAt: now, updatedAt: now,
       });

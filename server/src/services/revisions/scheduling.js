@@ -11,12 +11,12 @@ export function revisionDueAt(completedAt, stage = revisionPolicy.initialStage, 
   return startOfCalendarDay(dueDay, timezone, completedAt);
 }
 
-export function reviewTransition(schedule, outcome, reviewedAt) {
+export function reviewTransition(schedule, outcome, reviewedAt, timezone = schedule.scheduleTimezone) {
   const stage = stageAfterRating(schedule.stage, outcome);
   if (outcome === 'skipped') return null;
   return {
     stage, intervalDays: intervalForStage(stage),
-    nextReviewAt: revisionDueAt(reviewedAt, stage, schedule.scheduleTimezone),
+    nextReviewAt: revisionDueAt(reviewedAt, stage, timezone),
     lastReviewedAt: reviewedAt, lastOutcome: outcome,
     reviewCount: schedule.reviewCount + 1,
     lapseCount: schedule.lapseCount + Number(outcome === 'again'),

@@ -6,9 +6,88 @@
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
-- [ ] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestone 6.1 planning and Milestones 6.2–6.3 revision engine, reviews and queue APIs completed and verified. Milestone 6.4 awaits approval. Timed assessment simulation remains on the future roadmap.
+- [ ] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestone 6.1 planning and Milestones 6.2–6.6 backend implementation completed and verified. Milestone 6.7 React integration and Milestone 6.8 full Phase 6 client/Postman audit await separate approval. Timed assessment simulation remains on the future roadmap.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 6.6 — Personalized daily study planner
+
+Implemented optional private User practice preferences and calendar state, the DailyStudyPlan model, seven student preference/planner/goal routes, deterministic bounded allocation, explicit refresh and advisory adaptation. Current and historical goal calculations use canonical first-success terminal timestamps and explicit review events in saved UTC windows. Timezone updates preserve the current window and use a bridge for a repeated/backward date. Subsequent review ratings use the effective zone. [Implementation, methodology, setup and testing](STUDY_PLANNER.md)
+
+### Sequential checkpoints and combined acceptance
+
+| Checkpoint | Initial independently verified result | Final milestone tests (unit / integration) | Status |
+| --- | --- | --- | --- |
+| A (6.4) administrator tracks | 25 passed, full configured regression 461 passed | 26 (18 / 8) | Passed |
+| B (6.5) enrollment/progress | 13 passed, full configured regression 474 passed | 14 (4 / 10) | Passed |
+| C (6.6) planner | 22 initially passed; combined focused regression expanded to 64 passes | 24 (14 / 10) | Passed |
+
+Final configured suite on disposable MongoDB Community 8.0.38 at loopback port 27965: 500 tests in 25 files, zero failed/skipped, including all 128 database integration checks. The 28 new integration tests passed together after the final audit additions. The 64 combined milestone tests include model bounds, exact route behavior, privacy, lifecycle/version conflicts, seed from the actual starter catalog, immutable snapshot protection, required/optional completion, missing references, recommendation bounds, timezone cutovers, daily evidence, refresh/displacement and advisory adaptation. All A and B tests passed again with the C regression. The frontend remains at its existing Phase 5 implementation.
+
+| Command | Actual result |
+| --- | --- |
+| Baseline backend, port unset | 336 passed, 100 skipped, zero failed |
+| Baseline backend, configured loopback | 436 passed, zero skipped/failed |
+| `npm.cmd --prefix server test`, port unset | 372 passed, 128 skipped, zero failed |
+| `npm.cmd --prefix server test`, configured loopback | 500 passed, zero skipped/failed |
+| `npm.cmd --prefix client test` | 58 passed, zero skipped/failed |
+| `npm.cmd --prefix client run lint` | Passed |
+| `npm.cmd --prefix client run build` | Passed with existing Monaco large-chunk warning |
+| `node scripts/validate-postman.mjs` | 106 existing requests and all scripts validated |
+| `npm.cmd --prefix server run validate:problems` | 30 problems, 60 samples, 150 hidden outputs and 1,000 randomized reference comparisons verified |
+
+### Runtime and security evidence
+
+- A real loopback Express listener returned readiness HTTP 200, published track detail 200, enrollment 201, preferences 200, generation 201, goals 200 and history 200. The isolated judge usage collection stayed empty. Authentication reloads active accounts, strict student/admin role boundaries reject wrong roles, enrollment and plan reads use the authenticated owner's ID, and private responses carry no-store. Tests excluded hidden cases, solution/source material, coordination fields and private profile settings.
+- Concurrent publication had one successful publication per version. An archive winning before the ordered problem lock produced two transaction abort commands (a write-conflict retry followed by publication validation rejection). The lifecycle transaction rolled back the track version/state. Duplicate enrollment converged with 201/200, one abort and two commit commands across 23 monitored commands. Concurrent primary selection retained one active pointer. Concurrent refresh had one successful compare-and-set and one stale 409, with three abort commands and one commit among 40 commands. These observed counts describe one run; retry counts may vary with interleaving.
+- Preference changes use their own version and leave issued windows and refresh counters intact. Generation converged on one owner/local-date record. Verified pending replacement/cancellation, Kolkata midnight, leap/month/year boundaries, DST short/long days, large offset bridge and nonoverlapping windows. A solve at the bridge boundary appears once in history. Refresh preserved completed items, carried displaced evidence committed during refresh, kept the captured primary ID and enforced cooldown/cap. Paused primary selection and unpublished problem availability were checked again before selecting. No paid AI, additional dependencies or infrastructure, provider execution, or live Atlas write was involved.
+
+### Performance evidence
+
+The final focused integration run used representative synthetic local fixtures: 300 tracks and an 80-problem publication, 401 enrollments across two owners and 1,204 executions for track progress, 252 catalog problems, 244 revision schedules, 1,844 executions and 60 prior plans across two owners for planner checks. Timings are single local measurements, including network round trips over loopback.
+
+| Operation | Observed index / keys / documents | Time or monitored commands |
+| --- | --- | --- |
+| Published/status-filtered list 20 | `status_1_title_1__id_1` / 20 / 20 | 0 ms query |
+| Unfiltered admin list 20 | Collection scan + sort / 0 / 300 | 0 ms query |
+| Publication references (80) | Existing problem ID lookup / 80 / 80 | 0 ms query; 37.15 ms HTTP, 6 commands including one ordered update batch and commit |
+| New enrollment | Owner/track and catalog ID lookups | 28.46 ms HTTP, 11 commands including commit and progress read |
+| Active enrollment list 20 | `studentId_1_status_1_enrolledAt_-1__id_-1` / 20 / 20 | 0 ms query |
+| Canonical first-success for enrollment fixture | `userId_1_type_1_createdAt_-1__id_-1` / 604 / 604 | 13 ms query; 28.06 ms batched list/progress HTTP, 6 commands |
+| Planner daily window resolution | In-process IANA calendar arithmetic | 0.65 ms, 0 database commands |
+| Planner due candidate query | `studentId_1_nextReviewAt_1__id_1` / 124 / 124 | 20 ms; candidate output capped at 100 |
+| Planner first-completion aggregation | `userId_1_type_1_createdAt_-1__id_-1` / 964 / 964 | 17 ms |
+| Phase 5 assessment and candidate ranking | Existing analytics queries | 43.30 ms, 4 assessment commands; 0.52 ms ranking, 0 extra commands |
+| Primary curriculum lookup | Enrollment ID and owner | 2.10 ms, 1 command |
+| Plan history 20 | `studentId_1_localDate_1` / 20 / 20 | 0 ms query |
+| Daily plan generation | Combined queries and transaction | 189.78 ms, 26 commands including cursor getMore and commit |
+| Daily plan and goal progress | Batched events and bounded references | 41.81 ms, 9 commands including getMore |
+| Daily plan refresh | Combined queries and transaction | 174.59 ms, 26 commands including cursor getMore and commit |
+
+The unfiltered admin sort and owner lifetime completion aggregations scan matching records; exact due counts may inspect more schedules than the ranked candidate cap. No extra browse or execution indexes were added without evidence. Local query timings do not establish Atlas Free throughput or large-scale capacity. The deployed environment still needs its own load measurement and manual verification. The approved placement seed remains an explicit user-run command against the intended development database. Existing Postman exports were validated; the new Phase 6 Postman folder and React pages belong to 6.7–6.8. The disposable server reported only `admin`, `config`, and `local` databases after the suite cleanup, then shut down and its verification-owned data directory was removed. The branch stayed `feature/phase-6-smart-revision` at `9b412ba`, with worktree changes uncommitted and no tracked frontend changes, new commits, push, merge or pull request.
+
+### Acceptance status
+
+| Scope | Status |
+| --- | --- |
+| Track schema/indexes, admin lifecycle, transactional publication, seed dry-run/idempotency, RBAC | Passed |
+| Enrollment schema/indexes, discovery, immutable snapshot, primary pointer, pause/resume/leave, analytics, recommendations | Passed |
+| Preferences/versions, timezone transition, daily plan/embedded targets, idempotent generation, bounded refresh/displaced evidence, adaptive suggestions | Passed |
+| Regression, isolated database, frontend tests, lint, build, Postman validation and starter reference checks | Passed |
+| Atlas-specific load, live Atlas seeding, manual Postman Desktop | Not verified; environment-specific |
+| Milestone 6.7 frontend screens and Milestone 6.8 final Phase 6 audit | Pending approval |
+
+## Milestone 6.5 — Student placement enrollment and progress
+
+Implemented discovery, immutable curriculum snapshots, idempotent enrollment, pause/resume/leave and private primary selection. Progress uses the Milestone 6.2 first-success aggregation and preserves archived credit, with required and optional counts computed separately. Ranking uses one Phase 5 assessment, available unfinished curriculum problems, explicit interests, time and primary workload. [Implementation details](PLACEMENT_TRACKS.md)
+
+Focused run: 13 passed (4 recommendation tests and 9 isolated enrollment integration tests), zero failed/skipped. The initial immutability check found Mongoose allowed a nested dot-path update despite the immutable parent. Added a model guard and verified the update is rejected. Full configured regression: 474 passed in 23 files, zero failed or skipped, including all 6.4 tests and Phase 5 analytics tests. Concurrent enrollments converged on one snapshot; an injected archive winning before the track lock prevented enrollment. Parallel primary selections left one pointer, and pause/leave cleared it. The active enrollment query used `studentId_1_status_1_enrolledAt_-1__id_-1` (1 key/document, 0 ms); enrollment HTTP took 19.84 ms with 11 monitored MongoDB commands including authentication, commit and progress reads. This is a small local fixture. Atlas-specific measurements remain pending. Checkpoint B passed.
+
+## Milestone 6.4 — Administrator placement tracks
+
+Implemented the bounded PlacementTrack model, draft editing, publish/revise/archive transitions, admin list/preview, and explicit DSA Foundations seed. Publication uses a snapshot/majority transaction and conditional problem writes in deterministic ID order. The internal coordination counter does not change the judge revision. The track has unique slug and status/title/ID indexes. See [implementation and setup](PLACEMENT_TRACKS.md).
+
+Baseline on the expected feature branch (HEAD `9b412ba`): 336 backend tests passed and 100 skipped without an integration port; all 436 passed with disposable loopback primary port 27965. Checkpoint A focused run: 25 passed (18 schema/validation and 7 isolated integration), zero failed or skipped. Full configured backend regression: 461 passed in 21 files, zero failed or skipped. The first focused run exposed the expected 10-mutation limiter in a lifecycle test; the corrected test explicitly checks 429 and exercises the remaining transition with an independent app instance. The isolated 300-track fixture used `status_1_title_1__id_1` for a 20-row published query (20 keys and documents examined, 0 ms reported). This is a local measurement. Concurrent publication and injected archival-before-lock tests passed. Dry-run preserved both track and problem records, repeated seeding preserved admin edits, and response checks excluded private problem data. No Atlas or provider calls were made. Checkpoint A passed.
 
 ## Milestone 6.3 — Revision reviews and smart queues
 
