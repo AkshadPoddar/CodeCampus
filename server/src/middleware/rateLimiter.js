@@ -10,3 +10,16 @@ export function authRateLimit(limit) {
     handler: (request, response, next) => next(new ApiError(429, 'Too many requests. Try again later.')),
   });
 }
+
+export function accountRateLimit(limit) {
+  return rateLimit({
+    windowMs: 60_000, limit, keyGenerator: (request) => request.user.id,
+    standardHeaders: 'draft-8', legacyHeaders: false,
+    handler: (request, response, next) => next(new ApiError(429, 'Too many requests. Try again later.')),
+  });
+}
+
+export function noStore(request, response, next) {
+  response.set('Cache-Control', 'no-store');
+  next();
+}

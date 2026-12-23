@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 17);
+assert.equal(collection.item.length, 18);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -142,5 +142,39 @@ for (const item of analytics.item) {
   if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator)AccessToken\}\}$/);
   else assert.equal(auth.type, 'noauth');
 }
+const phase6 = collection.item[17];
+assert.equal(phase6.name, 'Phase 6');
+assert.equal(new Set(phase6.item.map(({ name }) => name)).size, phase6.item.length);
+const phase6Guard = phase6.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+new vm.Script(phase6Guard);
+assert.match(phase6Guard, /phase6FixtureMode.*pm\.execution\.skipRequest/);
+const phase6Routes = new Set([
+  'GET student/revisions/overview', 'GET student/revisions', 'GET student/revisions/history',
+  'POST student/revisions/reconcile', 'POST student/revisions/:id/review',
+  'GET admin/placement-tracks', 'POST admin/placement-tracks', 'GET admin/placement-tracks/:id',
+  'PATCH admin/placement-tracks/:id', 'POST admin/placement-tracks/:id/publish',
+  'POST admin/placement-tracks/:id/revise', 'POST admin/placement-tracks/:id/archive',
+  'GET placement-tracks', 'GET placement-tracks/:slug', 'GET student/placement-tracks',
+  'GET student/placement-tracks/:id/progress', 'POST student/placement-tracks/:id/enroll', 'PATCH student/placement-tracks/:id',
+  'GET student/practice-preferences', 'PATCH student/practice-preferences', 'GET student/study-plan/today',
+  'POST student/study-plan/today/generate', 'POST student/study-plan/today/refresh',
+  'GET student/study-plan/history', 'GET student/daily-goals',
+]);
+const successfulRoutes = new Set();
+for (const item of phase6.item) {
+  const { method, url, auth, header, body } = item.request;
+  const path = url.path.slice(2).join('/');
+  validateRequest(item, method, path);
+  if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator|admin)AccessToken\}\}$/);
+  else assert.equal(auth.type, 'noauth');
+  if (body) JSON.parse(body.raw);
+  if (path.endsWith('/review')) assert.ok(header.some(({ key }) => key === 'Idempotency-Key'));
+  if (item.event.find(({ listen }) => listen === 'test').script.exec.some((line) => /have\.status\(20[01]\)/.test(line))) {
+    const normalized = path.replace(/\{\{phase6\w+Id\}\}/g, ':id').replace(/placement-tracks\/phase6-synthetic-preparation$/, 'placement-tracks/:slug');
+    successfulRoutes.add(`${method} ${normalized}`);
+  }
+}
+assert.deepEqual(successfulRoutes, phase6Routes);
+for (const variable of environment.values.filter(({ key }) => key.startsWith('phase6'))) assert.equal(variable.value, '');
 const requestCount = collection.item.reduce((count, item) => count + (item.item?.length ?? 1), 0);
-console.info(`Postman export check passed for ${requestCount} requests and all pre-request and response scripts.`);
+console.info(`Postman export check passed for ${requestCount} requests, all pre-request and response scripts, and all ${phase6Routes.size} Phase 6 routes.`);

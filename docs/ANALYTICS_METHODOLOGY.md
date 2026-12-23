@@ -4,6 +4,8 @@ Phase 5 derives each student's dashboard from persisted official executions and 
 
 ## Eligibility and practice accuracy
 
+Milestone 6.2 reuses the eligibility predicate for initial revision scheduling and historical reconciliation. It uses terminal completion time for the originating solve. Milestone 6.3 uses the same eligibility predicate for explicit official review evidence and the assessed topic scores for smart revision ranking. Track progress and daily goals remain planned consumers. Phase 5 activity continues to use submission creation time in Asia/Kolkata. [Revision implementation](REVISION_ENGINE.md) · [Review and ranking methodology](REVISION_REVIEWS.md)
+
 The [User model](../server/src/models/user.model.js) supplies the student's identity. A single [Execution model](../server/src/models/execution.model.js) stores both official submissions and temporary jobs. **Submit Code** writes `type: submission` and `operation: submission`. **Run Code** writes `type: sample-run` or `type: custom-run` and `operation: run`. The job's `provider` identifies JDoodle or the development mock. [Queue admission](../server/src/services/judge/queue.js)
 
 An eligible execution belongs to the caller and has `type: submission`, `operation: submission`, `provider: jdoodle`, a stored submission timestamp, a completed status, a terminal timestamp, and an assessable result. Failure and quota markers exclude a record from scoring. The official submission filter and verdict allowlist live in [analyticsPolicy.js](../server/src/constants/analyticsPolicy.js), alongside scoring weights, evidence thresholds, and analytics defaults. The policy shares the existing practice and verified completion rules from [verdicts.js](../server/src/services/judge/verdicts.js).
@@ -205,6 +207,8 @@ For exported API examples and checks, import the Postman collection and local en
 4. Press Enter or Ctrl+C in the fixture terminal to close the API and drop its generated database. These accounts and submission histories exist only in that disposable database.
 
 ### Run the isolated MongoDB integration suites
+
+Phase 6 uses this same disposable replica-set workflow. Its final audit includes an explicit check that a conceptual revision changes daily review activity without changing official practice or verified completion counts, curriculum progress or persisted executions. For the current regression counts, Newman and browser runners, consult the [Phase 6 final audit](PHASE_6_AUDIT.md).
 
 Use MongoDB Community 8.0 on your computer and install the repository's backend test dependencies. The commands below create a new data directory under the ignored `.cache` directory. In a PowerShell terminal at the repository root, run the test server on an unused loopback port. If `mongod` is outside PATH, invoke the absolute path to your installed binary.
 

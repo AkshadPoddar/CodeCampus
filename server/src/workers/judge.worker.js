@@ -2,6 +2,8 @@ import { createJudgeProvider, executionResult } from '../services/judge/provider
 import { budgetWindow } from '../services/judge/budget.js';
 import { beginCase, claimExecution, observeProviderUsage, recordCase, stopExecution } from '../services/judge/queue.js';
 import { caseVerdict, practiceVerdicts, verifiedOutcomes, verifiedSubmissionVerdicts } from '../services/judge/verdicts.js';
+import { successfulVerdicts } from '../constants/analyticsPolicy.js';
+import { initializeRevisionSchedule } from '../services/revisions/schedules.js';
 
 const infrastructureVerdicts = ['judge_error', 'quota_exceeded', 'cancelled'];
 const maxMetric = (previous, next) => Number.isFinite(next) && next >= 0 ? Math.max(previous ?? 0, next) : previous;
@@ -109,6 +111,14 @@ export async function judgeExecution(job, config, provider, signal, logger = con
     if (!await recordCase(job, result, values, final)) return false;
     if (final) {
       logger.info('[judge] Execution finished.', { id: String(job._id), provider: job.provider, verdict: values.verdict });
+      if (officialLive && successfulVerdicts.includes(values.verdict)) {
+        // recordCase has already committed the terminal result and credit ledger.
+        try {
+          await initializeRevisionSchedule(job._id, { logger });
+        } catch {
+          logger.warn('[revision] Schedule initialization failed; reconciliation can recover it.', { id: String(job._id) });
+        }
+      }
       return true;
     }
   }

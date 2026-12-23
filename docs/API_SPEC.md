@@ -348,14 +348,95 @@ Requests with unknown or repeated keys, student IDs, date overrides, timezone ov
 4. Run the **Phase 5 • Student Analytics** folder. Expect `200` for authorized overview, difficulty, topics, recent activity, and activity reads. The **Recent activity** request limits the response to three items. The fresh account's overview has zero attempts and null accuracy, and its recent activity is empty. Invalid limits and a student ID override return `400`, anonymous requests return `401`, and the coordinator request returns `403`.
 5. Check that the runner reports 21 requests with passing assertions. To validate the export without a server, run `node scripts/validate-postman.mjs` from the repository root.
 
+## Implemented in Milestone 6.2
+
+### POST `/student/revisions/reconcile`
+
+Requires an active student Bearer token. Send JSON `{}` with no query parameters. Strict validation rejects caller-supplied ownership, cursor, batch size, or other fields. The route uses private no-store responses, current-role authentication, and a six-requests-per-minute per-student limiter.
+
+Illustrative HTTP 200 result for a partially processed historical sweep.
+
+```json
+{
+  "success": true,
+  "message": "Revision reconciliation processed",
+  "data": {
+    "scanned": 100,
+    "created": 12,
+    "state": "in-progress",
+    "nextSweepAt": null
+  }
+}
+```
+
+`scanned` is 0–100 eligible execution candidates inspected by this call. `created` counts actual newly inserted schedules, at most the number scanned. A `caught-up` result includes the UTC `nextSweepAt` for a new sweep; until that time, successful retries report zero work. Repeating the action is safe because the unique student/problem index and insert-only writes prevent resets. Standard 400 validation, 401 authentication, 403 role, 429 throttling, and sanitized 500/503 error handling applies. [Manual request and isolated tests](REVISION_ENGINE.md#verification-and-manual-use)
+
+## Implemented in Milestone 6.3
+
+All student revision operations require the current active student Bearer token and return private no-store JSON. The existing reconciliation POST retains its contract and independent six/minute limit. Read endpoints share 30/minute; reviews have 10/minute per student.
+
+| Method and path | Validated input | Result |
+| --- | --- | --- |
+| GET `/student/revisions/overview` | Empty query | 200, category counts, `reviewGoal` null, distinct daily reviewed counts, ranked recommendations, up to ten upcoming items, private-safe reconciliation state |
+| GET `/student/revisions` | category (overdue/today/upcoming/unavailable), page, limit | 200, schedule DTO items and pagination |
+| GET `/student/revisions/history` | page, limit, optional problemId | 200, immutable review DTO items and pagination |
+| POST `/student/revisions/:revisionId/review` | Valid ObjectId, empty query, ASCII Idempotency-Key, strict JSON body | 201 first review or 200 exact replay with `{ schedule, review }` |
+
+Lists default to page 1 and limit 20, with maximum page 1000 and limit 25. Schedule lists default to today and sort by due instant then ID. History sorts by review time then ID descending. The overview returns at most the remaining default three-review allowance while preferences await implementation; an unavailable problem has a null public summary. For absent reconciliation markers, the read reports in-progress if eligible historical evidence exists and caught-up for an empty eligible history, without writing.
+
+For a due owned schedule, send the actual expected version and supported rating with `Idempotency-Key: manual-review-001`.
+
+```json
+{
+  "expectedVersion": 0,
+  "reviewType": "self-reported",
+  "outcome": "good",
+  "notes": "Recalled the approach."
+}
+```
+
+For official practice, use `reviewType: "official-practice"` and supply the linked submission ObjectId. Qualifying unsuccessful official evidence requires Again. The transaction records the event and advances the schedule atomically. Repeat the exact normalized request with its original key for 200 and the recorded review plus current schedule. Invalid input/evidence returns 400, unauthenticated/role access returns 401/403, missing or foreign references return 404, and unavailable/future schedules, stale versions, obsolete or reused submissions and changed key payloads return 409. Existing oversized-body, encoding, rate-limit and sanitized failure handling applies.
+
+[Exact response fields, schema and error examples](PHASE_6_CONTRACTS.md#revision-schedules-completion-history-and-planner) · [Implementation and manual test sequence](REVISION_REVIEWS.md)
+
 ## Planned endpoints
-Names below establish feature groups, not working endpoints or frozen wire contracts. Validate detailed inputs, pagination, token transport, and role policy at each phase.
+The endpoints below are proposals. Validate detailed inputs, pagination, token transport, and role policy at each milestone.
 
 | Phase | Proposed endpoints | Access boundary |
 | --- | --- | --- |
-| 6 | `GET /me/revisions`, `POST /me/revisions/:id/review`; `GET /tracks`, `/tracks/:id` | Own review state and authorized published tracks |
-| 6 | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
+| Later | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
 | 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |
 | 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
 
 Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.
+## Milestone 6.4 placement track APIs
+
+The seven active-administrator routes under `/api/v1/admin/placement-tracks` implement GET list, POST create (201), GET `/:trackId`, PATCH `/:trackId`, and POST `/:trackId/publish`, `/:trackId/revise`, `/:trackId/archive` (200). Mutations require the approved authoring fields or expected edit version as applicable. Invalid curriculum returns 400 with field issues, absent IDs return 404 and conflicts return 409. Responses use the current API envelope and safe public problem metadata. [Request and response definitions](PHASE_6_CONTRACTS.md#administrator-placement-track-management)
+
+## Milestone 6.5 student track APIs
+
+Active students use GET `/placement-tracks`, GET `/placement-tracks/:slug`, GET `/student/placement-tracks`, POST `/student/placement-tracks/:trackId/enroll` (201 initially, 200 on replay), PATCH `/student/placement-tracks/:trackId` and GET `/student/placement-tracks/:trackId/progress` (200), under `/api/v1`. These routes use owner-scoped enrollment queries, strict filters and expected enrollment versions, with private responses. Publication visibility and availability are checked separately from earned progress. [Request and response definitions](PHASE_6_CONTRACTS.md#placement-track-catalog-and-enrollment)
+
+## Milestone 6.6 student practice preferences and study plan APIs
+
+Active student routes under `/api/v1/student` use the approved envelopes and the saved daily window.
+
+| Method and relative path | Successful result |
+| --- | --- |
+| GET `/practice-preferences` | 200 effective preferences, preference version, primary pointer, pending timezone and effective instant |
+| PATCH `/practice-preferences` | 200 same shape, after validated expected version and supplied changes |
+| GET `/study-plan/today` | 200 `{ plan, goals, suggestion }`, with nullable plan and suggestion |
+| POST `/study-plan/today/generate` | 201 first issue or 200 repeat, same today shape |
+| POST `/study-plan/today/refresh` | 200 same today shape after expected plan version, persisted cooldown and cap checks |
+| GET `/study-plan/history` | 200 paginated plan and goal views ordered by descending local date |
+| GET `/daily-goals` | 200 `{ goals, dueRevisionCount, primaryTrackProgress }` |
+
+GET routes are read-only. Strict validators reject unknown fields, invalid dates/timezones, repeated scalar filters and foreign ownership inputs. A stale preference/plan version or absent refresh plan is a 409. The refresh cooldown/cap produces 429 with retry metadata. Each response carries `Cache-Control: no-store`. [Full contracts](PHASE_6_CONTRACTS.md#daily-goals-preferences-and-study-plan) · [Planner methodology](STUDY_PLANNER.md)
+
+## Milestone 6.7 frontend integration
+
+React uses these existing contracts through the protected Axios client. The student revision dialog reads owner-scoped submission history filtered by `problemId` and the published problem's current revision before passing a selected submission ID to the review API. The planner generates only after its read returns a null plan, while dashboard summaries exclusively use GET endpoints. The admin curriculum editor uses the existing paginated admin problem library. Existing envelopes, role checks, eligibility and mutation versions are authoritative. [Page features and endpoint inventory](PHASE_6_FRONTEND.md#pages-and-api-integration)
+
+## Milestone 6.8 API acceptance
+
+The Postman collection's `Phase 6` folder exercises all 25 implemented routes with 73 fixture requests. Run the export validator and `node server/tests/manual/phase6Postman.js` with the isolated replica-set port configured. This runner supplies ephemeral tokens and resource IDs, exercises success contracts and failure responses, waits for the persisted planner cooldown, and checks that no execution or judge usage is created. [Complete verification and reproduction commands](PHASE_6_AUDIT.md).

@@ -1,6 +1,18 @@
 import mongoose from 'mongoose';
+import { planningCalendarSchema, positiveTargets, practicePreferencesSchema } from './planningSchemas.js';
 
 export const roles = ['student', 'coordinator', 'admin'];
+
+const revisionReconciliationSchema = new mongoose.Schema({
+  state: { type: String, enum: ['in-progress', 'caught-up'], required: true },
+  cursorCreatedAt: Date,
+  cursorId: mongoose.Schema.Types.ObjectId,
+  sweepStartedAt: { type: Date, required: true },
+  upperCreatedAt: { type: Date, required: true },
+  upperId: mongoose.Schema.Types.ObjectId,
+  version: { type: Number, required: true, default: 0, min: 0, validate: Number.isSafeInteger },
+  nextSweepAt: { type: Date, default: null },
+}, { _id: false });
 
 const userSchema = new mongoose.Schema({
   fullName: { type: String, required: true, trim: true, minlength: 2, maxlength: 100 },
@@ -12,6 +24,20 @@ const userSchema = new mongoose.Schema({
   graduationYear: { type: Number, min: 1900, max: 2100, validate: Number.isInteger },
   isActive: { type: Boolean, default: true, required: true },
   lastLoginAt: { type: Date, default: null },
+  primaryEnrollmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentTrackEnrollment', default: null, select: false },
+  practicePreferences: { type: practicePreferencesSchema, default: undefined, select: false, validate: positiveTargets },
+  planningCalendar: { type: planningCalendarSchema, default: undefined, select: false },
+  revisionReconciliation: {
+    type: revisionReconciliationSchema, default: undefined, select: false,
+    validate: {
+      validator(marker) {
+        return marker != null && Boolean(marker.cursorCreatedAt) === Boolean(marker.cursorId)
+          && (!marker.cursorId || Boolean(marker.upperId))
+          && (marker.state === 'in-progress' ? Boolean(marker.upperId) && marker.nextSweepAt === null : Boolean(marker.nextSweepAt));
+      },
+      message: 'Invalid revision reconciliation checkpoint',
+    },
+  },
 }, { timestamps: true, autoCreate: false, autoIndex: false });
 
 export const User = mongoose.model('User', userSchema);

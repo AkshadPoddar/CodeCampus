@@ -5698,6 +5698,4050 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Phase 6",
+      "description": "Run using the isolated synthetic fixture runner in server/tests/manual/phase6Postman.js. Refresh waits for the real server cooldown. No judge request is made.",
+      "item": [
+        {
+          "name": "Anonymous revision overview",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator cannot read revisions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revision overview",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.overdueCount).to.be.at.least(2); pm.expect(d.recommendedQueue).to.be.an('array'); pm.expect(d.upcomingPreview).to.be.an('array'); pm.expect(d.reviewedToday.total).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revision category overdue",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?category=overdue&page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "overdue"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revision category today",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?category=today&page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "today"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revision category upcoming",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?category=upcoming&page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "upcoming"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revision category unavailable",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?category=unavailable&page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "category",
+                  "value": "unavailable"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject oversized revision page",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?limit=26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "26"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject student override query",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions?studentId={{phase6OtherStudentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions"
+              ],
+              "query": [
+                {
+                  "key": "studentId",
+                  "value": "{{phase6OtherStudentId}}"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Empty revision history",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Initialize historical schedules",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "reconcile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.created).to.deep.equal(1); pm.expect(d.state).to.deep.equal(\"caught-up\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Replay historical reconciliation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/reconcile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "reconcile"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.created).to.deep.equal(0); pm.expect(d.scanned).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Other student cannot review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-cross-review"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid revision identifier",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-invalid-review"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/invalid/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "invalid",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid evidence body",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-invalid-evidence"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\",\n  \"submissionId\": \"{{phase6OfficialSubmissionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin cannot review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-admin-review"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Record conceptual review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-conceptual"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.schedule.version).to.deep.equal(1); pm.expect(d.schedule.stage).to.deep.equal(1); pm.expect(d.review.reviewType).to.deep.equal(\"self-reported\"); pm.expect(d.review.submissionId).to.deep.equal(null); });",
+                  "pm.environment.set('phase6ReviewId', d.review.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Replay conceptual review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-conceptual"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.review.id).to.equal(pm.environment.get('phase6ReviewId')); pm.expect(d.schedule.version).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject changed review payload",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-conceptual"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6RevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6RevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"easy\",\n  \"reviewType\": \"self-reported\",\n  \"notes\": \"Synthetic recall\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Record official practice review",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Idempotency-Key",
+                "value": "phase6-official"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/{{phase6OfficialRevisionId}}/review",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "{{phase6OfficialRevisionId}}",
+                "review"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"outcome\": \"good\",\n  \"reviewType\": \"official-practice\",\n  \"submissionId\": \"{{phase6OfficialSubmissionId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.review.reviewType).to.deep.equal(\"official-practice\"); pm.expect(d.review.submissionSuccessful).to.deep.equal(true); pm.expect(d.schedule.version).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Review history has both evidence types",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/history?page=1&limit=25",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "25"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(2); pm.expect(d.items.map(x => x.reviewType)).to.have.members(['self-reported','official-practice']); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Other student history stays empty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/revisions/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "revisions",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Student cannot list admin tracks",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin lists tracks",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks?status=draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create track draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic preparation\",\n  \"slug\": \"phase6-synthetic-preparation\",\n  \"description\": \"Independent synthetic practice\",\n  \"category\": \"company-style\",\n  \"companyLabel\": \"Example practice\",\n  \"objectives\": [\n    \"Practice arrays\"\n  ],\n  \"modules\": [\n    {\n      \"title\": \"Required\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6ProblemId}}\",\n          \"required\": true\n        }\n      ]\n    },\n    {\n      \"title\": \"Optional\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6OptionalProblemId}}\",\n          \"required\": false\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"draft\"); pm.expect(d.editVersion).to.deep.equal(0); pm.expect(d.requiredProblemCount).to.deep.equal(1); pm.expect(d.optionalProblemCount).to.deep.equal(1); });",
+                  "pm.environment.set('phase6TrackId', d.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Duplicate track slug",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic preparation\",\n  \"slug\": \"phase6-synthetic-preparation\",\n  \"description\": \"Independent synthetic practice\",\n  \"category\": \"company-style\",\n  \"companyLabel\": \"Example practice\",\n  \"objectives\": [\n    \"Practice arrays\"\n  ],\n  \"modules\": [\n    {\n      \"title\": \"Required\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6ProblemId}}\",\n          \"required\": true\n        }\n      ]\n    },\n    {\n      \"title\": \"Optional\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6OptionalProblemId}}\",\n          \"required\": false\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid duplicate curriculum",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic preparation\",\n  \"slug\": \"invalid-synthetic\",\n  \"description\": \"Independent synthetic practice\",\n  \"category\": \"company-style\",\n  \"companyLabel\": \"Example practice\",\n  \"objectives\": [\n    \"Practice arrays\"\n  ],\n  \"modules\": [\n    {\n      \"title\": \"Required\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6ProblemId}}\",\n          \"required\": true\n        }\n      ]\n    },\n    {\n      \"title\": \"Required\",\n      \"problems\": [\n        {\n          \"problemId\": \"{{phase6ProblemId}}\",\n          \"required\": true\n        }\n      ]\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin draft detail",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"draft\"); pm.expect(d.modules.length).to.deep.equal(2); pm.expect(d.modules[1].problems[0].required).to.deep.equal(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Draft hidden from student",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/placement-tracks/phase6-synthetic-preparation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "placement-tracks",
+                "phase6-synthetic-preparation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Edit track draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"description\": \"Updated independent practice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.editVersion).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject stale track edit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"description\": \"Stale edit\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Publish track",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"published\"); pm.expect(d.version).to.deep.equal(1); pm.expect(d.editVersion).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Anonymous catalog access",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "placement-tracks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Published catalog and recommendations",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/placement-tracks?recommendations=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "placement-tracks"
+              ],
+              "query": [
+                {
+                  "key": "recommendations",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(1); pm.expect(d.recommended).to.be.an('array'); pm.expect(d.items[0].independentPracticeNotice).to.include('Independent CodeCampus'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Published detail",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/placement-tracks/phase6-synthetic-preparation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "placement-tracks",
+                "phase6-synthetic-preparation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.version).to.deep.equal(1); pm.expect(d).not.to.have.property('editVersion'); pm.expect(d.modules[0].problems[0].availability).to.equal('available'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Enroll in track",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "enroll"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.enrolledTrackVersion).to.deep.equal(1); pm.expect(d.progress.requiredCompleted).to.deep.equal(1); pm.expect(d.progress.optionalCompleted).to.deep.equal(0); pm.expect(d.version).to.deep.equal(0); });",
+                  "pm.environment.set('phase6EnrollmentId', d.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Duplicate enrollment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/enroll",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "enroll"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.id).to.equal(pm.environment.get('phase6EnrollmentId')); pm.expect(d.version).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign enrollment progress denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "progress"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign enrollment edit denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"primary\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List own enrollments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks?status=active",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "active"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(1); pm.expect(d.items[0].progress.requiredPercentage).to.deep.equal(100); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Other student enrollment list empty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Track progress",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "progress"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.progress.requiredTotal).to.deep.equal(1); pm.expect(d.progress.requiredCompleted).to.deep.equal(1); pm.expect(d.progress.optionalTotal).to.deep.equal(1); pm.expect(d.progress.optionalCompleted).to.deep.equal(0); pm.expect(d.progress.modules.length).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Primary active track",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"primary\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.isPrimary).to.deep.equal(true); pm.expect(d.version).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject stale enrollment edit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"status\": \"paused\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Pause enrollment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 1,\n  \"status\": \"paused\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"paused\"); pm.expect(d.isPrimary).to.deep.equal(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Resume and select primary",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 2,\n  \"status\": \"active\",\n  \"primary\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"active\"); pm.expect(d.isPrimary).to.deep.equal(true); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Return published track to draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}/revise",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "revise"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"draft\"); pm.expect(d.version).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Republish curriculum",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "publish"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.version).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Enrollment preserves original curriculum version",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "progress"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.enrolledTrackVersion).to.deep.equal(1); pm.expect(d.progress.requiredCompleted).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Default practice preferences",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.availableMinutes).to.deep.equal(60); pm.expect(d.version).to.deep.equal(0); pm.expect(d.timezone).to.deep.equal(\"Asia/Kolkata\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Update practice preferences",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"availableMinutes\": 75,\n  \"revisions\": 4,\n  \"newProblems\": 2,\n  \"placementInterests\": [\n    \"phase6-synthetic-preparation\"\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.availableMinutes).to.deep.equal(75); pm.expect(d.version).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject stale preference update",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0,\n  \"availableMinutes\": 30\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject NoSQL operator",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 1,\n  \"availableMinutes\": {\n    \"$gt\": 0\n  }\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Second student preferences remain default",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.availableMinutes).to.deep.equal(60); pm.expect(d.version).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator cannot read preferences",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/practice-preferences",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "practice-preferences"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(403); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read unissued plan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan).to.deep.equal(null); pm.expect(d.goals.revisionsCompleted).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Today goals distinguish evidence",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/daily-goals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "daily-goals"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.goals.newProblemsCompleted).to.deep.equal(0); pm.expect(d.goals.revisionsCompleted).to.deep.equal(2); pm.expect(d.goals.selfReportedReviewed).to.deep.equal(1); pm.expect(d.goals.officialPracticeReviewed).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Anonymous plan generation denied",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(401); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Cross student plan override denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"studentId\": \"{{phase6OtherStudentId}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(400); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Generate daily plan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(201); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan.items).to.be.an('array'); pm.expect(new Set(d.plan.items.map(x => x.problemId)).size).to.equal(d.plan.items.length); pm.expect(d.plan.progress.estimatedMinutes).to.be.at.most(75); pm.expect(d.plan.planVersion).to.deep.equal(0); });",
+                  "pm.environment.set('phase6PlanId', d.plan.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Repeat plan generation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/generate",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "generate"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan.id).to.equal(pm.environment.get('phase6PlanId')); pm.expect(d.plan.planVersion).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read issued plan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan.id).to.equal(pm.environment.get('phase6PlanId')); pm.expect(d.goals.selfReportedReviewed).to.deep.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Refresh cooldown enforced",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(429); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(Date.parse(envelope.retryAt)).to.be.greaterThan(Date.now()); pm.expect(Number(pm.response.headers.get('Retry-After'))).to.be.at.least(1); });",
+                  "pm.environment.set('phase6RetryAt', envelope.retryAt);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Refresh after real cooldown",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const delay = Math.max(0, Date.parse(pm.environment.get('phase6RetryAt')) - Date.now() + 500);",
+                  "setTimeout(() => {}, delay);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan.id).to.equal(pm.environment.get('phase6PlanId')); pm.expect(d.plan.planVersion).to.deep.equal(1); pm.expect(d.plan.refreshCount).to.deep.equal(1); pm.expect(d.goals.revisionsCompleted).to.deep.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Stale refresh rejected",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today",
+                "refresh"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 0\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(409); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Study plan history",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/history?page=1&limit=10",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "history"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(1); pm.expect(d.items[0].plan.id).to.equal(pm.environment.get('phase6PlanId')); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Second student has no plan",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/today",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "today"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.plan).to.deep.equal(null); pm.expect(d.goals.revisionsCompleted).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Second student history empty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/study-plan/history",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "study-plan",
+                "history"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.items).to.be.an('array'); pm.expect(d.pagination.limit).to.be.at.most(25); pm.expect(d.items.length).to.be.at.most(d.pagination.limit); pm.expect(d.pagination.totalItems).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Second student goals empty",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/daily-goals",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "daily-goals"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.goals.newProblemsCompleted).to.deep.equal(0); pm.expect(d.goals.revisionsCompleted).to.deep.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Leave enrollment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 3,\n  \"status\": \"left\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"left\"); pm.expect(d.isPrimary).to.deep.equal(false); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archive track",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/placement-tracks/{{phase6TrackId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "archive"
+              ]
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"expectedVersion\": 4\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.status).to.deep.equal(\"archived\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archived track hidden",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/placement-tracks/phase6-synthetic-preparation",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "placement-tracks",
+                "phase6-synthetic-preparation"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(404); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(false); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope).not.to.have.property('data'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archived track progress retained",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/placement-tracks/{{phase6TrackId}}/progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "placement-tracks",
+                "{{phase6TrackId}}",
+                "progress"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP status and no-store\", () => { pm.response.to.have.status(200); pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'); });",
+                  "const envelope = pm.response.json();",
+                  "pm.test(\"Response envelope\", () => { pm.expect(envelope.success).to.deep.equal(true); pm.expect(envelope.message).to.be.a('string'); pm.expect(envelope.data).to.be.an('object'); });",
+                  "pm.test(\"Private data excluded\", () => { pm.expect(pm.response.text()).not.to.match(/\"(sourceCode|snapshot|publicCases|expectedOutput|input|output|rawResponse|passwordHash|refreshToken|clientSecret|clientId|leaseToken|accessToken|studentId|fingerprint|idempotencyKey|originatingSubmissionId|coordination|displacedItems|planningCalendar)\"\\s*:/); });",
+                  "const d = envelope.data;",
+                  "pm.test(\"Contract and fixture invariants\", () => { pm.expect(d.enrolledTrackVersion).to.deep.equal(1); pm.expect(d.progress.requiredCompleted).to.deep.equal(1); pm.expect(d.status).to.deep.equal(\"left\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase6FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

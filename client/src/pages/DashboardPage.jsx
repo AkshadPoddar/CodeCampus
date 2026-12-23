@@ -63,6 +63,7 @@ function AccountDashboard({ role }) {
           {role === 'admin' ? <>
             <Link className="button-primary" to="/admin/problems">Manage problems</Link>
             <Link className="problem-button" to="/admin/problems/new">Create problem</Link>
+            <Link className="problem-button" to="/admin/placement-tracks">Manage placement tracks</Link>
           </> : <Link className="button-primary" to="/problems">Browse problems</Link>}
         </div>}
       </section>

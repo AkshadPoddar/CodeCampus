@@ -14,7 +14,7 @@ The Phase 1 foundation includes the responsive landing page and roadmap, live AP
 
 Phase 2 supplies registration, sign-in, role-specific dashboards, and an optional college directory picker. Phase 3 adds the published problem library, Java starters and sample cases, and administrator authoring. Phase 4 adds Java execution and private submission history. JDoodle can earn **Accepted (Output-based)** and one practice completion when every required output matches. Verified execution is tracked separately. [Judge setup](docs/JUDGE_SETUP.md)
 
-Spaced revision, preparation tracks, assessments, and contests are planned for later phases. [Project requirements](docs/PROJECT_SPEC.md), [architecture](docs/ARCHITECTURE.md), [MongoDB schema](docs/DATABASE_SCHEMA.md), [API contracts](docs/API_SPEC.md)
+Phase 6 implements spaced repetition and historical reconciliation, explicit revision reviews and history, administrator placement tracks, student enrollments and progress, private practice preferences, daily goals and on-demand study planning. Students have Revisions, Placement Tracks and Study Planner pages, and administrators have Placement Tracks management. Milestone 6.8 records the isolated final acceptance audit, including all 25 Phase 6 API routes in Newman, browser verification and query execution plans. Timed assessments and college contests remain future roadmap work. [Final audit and reproduction commands](docs/PHASE_6_AUDIT.md) · [Revision reviews](docs/REVISION_REVIEWS.md) · [Placement tracks and seed](docs/PLACEMENT_TRACKS.md) · [Daily planner](docs/STUDY_PLANNER.md) · [Frontend workflows](docs/PHASE_6_FRONTEND.md) · [Phase 6 architecture](docs/PHASE_6_PLAN.md) · [Project requirements](docs/PROJECT_SPEC.md) · [Architecture](docs/ARCHITECTURE.md) · [MongoDB schema](docs/DATABASE_SCHEMA.md) · [API contracts](docs/API_SPEC.md)
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.
@@ -271,7 +271,7 @@ npm.cmd --prefix server run validate:problems
 node scripts/validate-postman.mjs
 ```
 
-Backend tests cover validation, auth, case serialization, fixtures, and the analytics policy. The Phase 3 problem, Phase 4 judge, and Phase 5 analytics integration suites skip when `CODECAMPUS_TEST_MONGO_PORT` is unset or empty. Start a disposable local MongoDB replica set and use its primary's port to include them. Each suite creates and removes its own test database. [Exact integration test conditions](docs/ANALYTICS_METHODOLOGY.md#manual-verification)
+Backend tests cover validation, auth, case serialization, fixtures, analytics, revision, placement tracks and planning. MongoDB integration suites skip when `CODECAMPUS_TEST_MONGO_PORT` is unset or empty. Start a disposable local MongoDB replica set and use its primary's port to include them. Each suite creates and removes its own test database. [Exact integration test conditions](docs/ANALYTICS_METHODOLOGY.md#run-the-isolated-mongodb-integration-suites) · [Placement API tests](docs/PLACEMENT_TRACKS.md#testing) · [Planner tests](docs/STUDY_PLANNER.md#api-inventory-and-verification)
 
 ```powershell
 $env:CODECAMPUS_TEST_MONGO_PORT = '27183'
