@@ -6,9 +6,40 @@
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
-- [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Ready for pull-request review. Timed assessments remain on the future roadmap.
-- [ ] Phase 7: Private college contests and coordinator dashboard.
+- [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
+- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestone 7.1 planning and baseline verification complete, pending user approval; production implementation has not started.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 7.1 — Phase 7 planning and baseline
+
+December 23, 2026. Inspected the actual repository on `feature/phase-7-contests-and-coordinator` at starting HEAD `5eff71f` (clean worktree, Phase 6 merge). Reviewed existing architecture, schemas, API specs, roadmap, college directory and registration, current role checks, judge adapter/queue/ledger, practice analytics, Phase 6 evidence consumers and Windows-compatible tests and manual runners. The registration college field is a self-reported string and coordinator access is currently global-role dashboard access only. JDoodle ordinary execution supplies mixed output with unavailable success verification. The existing configured 20 shared and 10 per-student credit defaults are local bounds; actual provider entitlement and capacity require confirmation before any live pilot.
+
+Created [PHASE_7_PLAN.md](PHASE_7_PLAN.md) and [PHASE_7_CONTRACTS.md](PHASE_7_CONTRACTS.md). They propose verified institutional relationships, scoped batches and a shared assessment domain, frozen eligibility and immutable problem revision snapshots, atomic attempt/deadline/submission rules, shared credit reservations and fail-closed execution mode gating, independent grading evidence, full-problem scoring/shared ranks, result release, coordinator analytics and protected UI routes. They include proposed field definitions, indexes, exact API routes/DTOs, permission matrix, transaction ordering, threat analysis and acceptance gates for 7.2–7.8. Approval decisions are listed in the plan. No Phase 7 production models, routes, pages, Postman requests or package changes were made.
+
+### Fresh automated verification
+
+Node 24.14.0, npm 11.9.0 and cached MongoDB Community 8.0.38. Built a disposable single-node writable replica set on loopback port 27971 (phase71qa). The suites used synthetic local databases and injected/mock/disabled provider responses. No test referenced development Atlas or actual provider credentials.
+
+| Command | Passed | Failed | Skipped / cancelled | Outcome |
+| --- | ---: | ---: | ---: | --- |
+| `npm.cmd --prefix server test` with isolated port, first run | 495 | 7 | 0 | Six default 5-second test timeouts and one case-count assertion failure following a timeout; six files failed, 19 passed |
+| `npm.cmd --prefix server test -- --maxWorkers=1` with fresh isolated port | 502 | 0 | 0 | All 25 files passed, including all 130 database integration tests, with unchanged assertions/timeouts |
+| `npm.cmd --prefix client test` | 101 | 0 | 0 | All client tests passed |
+| `npm.cmd --prefix client run lint` | 1 command | 0 | 0 | Passed |
+| `npm.cmd --prefix client run build` | 1 command | 0 | 0 | Passed, existing Monaco 2,733.11 kB minified chunk warning |
+| `node scripts/validate-postman.mjs` | 179 requests | 0 | 0 | Existing export, event scripts and all 25 Phase 6 routes validated |
+
+The initial backend run exercised full parallel suites while other baseline commands were running. Reduced Vitest worker count on the fresh replica set resolved the observed failures without changing application/test code, test timeouts or assertions. All 502 tests executed in the passing run (100.64 seconds). The first run's seven failures remain recorded above.
+
+Planning document checks passed for 14 local links/anchors, two JSON examples, 28 Markdown tables and whitespace. The final Git status contains exactly the two new planning documents and this progress update.
+
+### Fresh isolated runtime verification
+
+Ran `node server/tests/manual/phase6Postman.js` with a new disposable writable primary on port 27971. The real Express listener returned readiness HTTP 200. Phase 6 Newman finished 73 requests, 267 assertions, 73 response scripts and 74 pre-request scripts, all with zero failed or pending. The runner confirmed four revision schedules, two immutable review events, one enrollment, one plan, unchanged execution history and zero JudgeUsage records. The existing Newman DEP0176 file-system deprecation warning reappeared. Each verification-owned database process was stopped and its generated data directory removed after checking that only admin, config and local databases remained.
+
+Phase 6 production browser and simulated-judge browser evidence from December 22 remains documented in [PHASE_6_AUDIT.md](PHASE_6_AUDIT.md); these browser scenarios were not rerun for the documentation-only planning milestone. Reproduce the isolated setup, Newman and browser runners using its instructions, substituting a free local port. The starter dataset was unchanged. No live JDoodle credits consumed, development Atlas mutations, deployments or Git commit/push/merge. Existing credential-dependent/manual checks remain tracked below.
+
+**Milestone 7.1 status:** baseline and planning acceptance gates satisfied with fresh regression and isolated runtime evidence. Phase 7.2 requires explicit user approval of the proposed architecture and contracts. Phase 7 targets a small, bounded demonstration using the existing mock adapter. Independently verified college-scale live competition remains unsupported. Live output-based pilot activation must be separately approved and meet the proposed capacity policy.
 
 ## Milestone 6.8 — Final Phase 6 acceptance
 
