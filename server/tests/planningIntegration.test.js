@@ -94,6 +94,33 @@ describe.skipIf(!port)('Milestone 6.6 isolated study planner', () => {
     if (disposable && mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  it('requires authentication and the correct role on all 25 Phase 6 endpoints', async () => {
+    const id = String(oid());
+    const revision = `${base}/revisions`;
+    const enrollment = `${base}/placement-tracks`;
+    const administration = '/api/v1/admin/placement-tracks';
+    const studentRoutes = [
+      ['get', `${revision}/overview`], ['get', revision], ['get', `${revision}/history`],
+      ['post', `${revision}/reconcile`], ['post', `${revision}/${id}/review`],
+      ['get', '/api/v1/placement-tracks'], ['get', '/api/v1/placement-tracks/fixture'],
+      ['get', enrollment], ['get', `${enrollment}/${id}/progress`], ['post', `${enrollment}/${id}/enroll`], ['patch', `${enrollment}/${id}`],
+      ['get', prefs], ['patch', prefs], ['get', plan], ['post', `${plan}/generate`],
+      ['post', `${plan}/refresh`], ['get', `${base}/study-plan/history`], ['get', `${base}/daily-goals`],
+    ];
+    const adminRoutes = [
+      ['get', administration], ['post', administration], ['get', `${administration}/${id}`], ['patch', `${administration}/${id}`],
+      ...['publish', 'revise', 'archive'].map((action) => ['post', `${administration}/${id}/${action}`]),
+    ];
+    for (const [routes, wrongRole] of [[studentRoutes, 'admin'], [adminRoutes, 'alice']]) {
+      for (const [method, path] of routes) {
+        for (const [actor, code] of [[null, 401], [wrongRole, 403], ['coordinator', 403]]) {
+          await call(method, path, actor).expect(code);
+        }
+      }
+    }
+    expect(await Promise.all([RevisionSchedule.countDocuments(), RevisionReview.countDocuments(), PlacementTrack.countDocuments(),
+      StudentTrackEnrollment.countDocuments(), DailyStudyPlan.countDocuments(), JudgeUsage.countDocuments()])).toEqual([0, 0, 0, 0, 0, 0]);
+  });
   it('returns lazy defaults and read-only null plan and protects roles and private DTOs', async () => {
     for (const [actor, status] of [[null, 401], ['admin', 403], ['coordinator', 403]]) {
       await call('get', plan, actor).expect(status);
@@ -167,6 +194,28 @@ describe.skipIf(!port)('Milestone 6.6 isolated study planner', () => {
     expect(view.goals).toMatchObject({ newProblemsCompleted: 2, revisionsCompleted: 2, officialPracticeReviewed: 1, selfReportedReviewed: 1, newProblemsPercentage: 100 });
     expect(view.plan.progress.completedCount).toBe(3);
     expect(view.plan.items.find(({ problemId }) => problemId === newItem.problemId).status).toBe('completed');
+  });
+  it('records conceptual revision credit without changing official analytics, track progress or execution history', async () => {
+    const now = new Date();
+    const due = await schedule(catalog[0], now);
+    const track = await makeTrack('audit-track', catalog.slice(0, 2));
+    await enrollStudent(actors.alice.id, track.id, { targetCompletionDate: null });
+    const progressPath = `${base}/placement-tracks/${track.id}/progress`;
+    const beforeProgress = (await call('get', progressPath).expect(200)).body.data.progress;
+    const beforeAnalytics = (await call('get', `${base}/analytics/overview`).expect(200)).body.data.overview;
+    const beforeExecutions = await Execution.collection.find({}).toArray();
+    const reviewed = await call('post', `${base}/revisions/${due.id}/review`).set('Idempotency-Key', 'conceptual-audit')
+      .send({ expectedVersion: 0, reviewType: 'self-reported', outcome: 'good' }).expect(201);
+    expect(reviewed.body.data.review).toMatchObject({ reviewType: 'self-reported', submissionId: null, submissionSuccessful: null });
+    expect(beforeAnalytics).toMatchObject({ completedProblems: 1, verifiedCompletedProblems: 0, outputBasedCompletedProblems: 1 });
+    expect(beforeProgress).toMatchObject({ requiredCompleted: 1, requiredTotal: 2, requiredPercentage: 50 });
+    expect((await call('get', `${base}/analytics/overview`).expect(200)).body.data.overview).toEqual(beforeAnalytics);
+    expect((await call('get', progressPath).expect(200)).body.data.progress).toEqual(beforeProgress);
+    expect((await call('get', `${base}/daily-goals`).expect(200)).body.data.goals).toMatchObject({
+      newProblemsCompleted: 0, revisionsCompleted: 1, selfReportedReviewed: 1, officialPracticeReviewed: 0,
+    });
+    expect(await Execution.collection.find({}).toArray()).toEqual(beforeExecutions);
+    expect(await JudgeUsage.countDocuments()).toBe(0);
   });
   it('retains current window, primary and completed items through refresh, cooldown and cap', async () => {
     const a = await makeTrack('alpha', catalog.slice(0, 3));

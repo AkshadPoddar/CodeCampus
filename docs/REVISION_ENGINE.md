@@ -109,3 +109,5 @@ The measured candidate query used the existing owner/type/time index, the canoni
 No application data migration or automatic global backfill is required. New schedules are lazy and the student initiates recovery. Worker initialization and reconciliation do not require a separate queue, a background scheduler, or live provider calls. Existing live Atlas and provider sign-off remains separate from the disposable test evidence.
 
 Milestone 6.3 builds on these schedules, eligibility predicates and calendar rules with the immutable review model, history and due-list APIs, priority ranking, and transactional explicit review updates. [Review implementation and checks](REVISION_REVIEWS.md)
+
+The final acceptance run reverified concurrent initialization, historical reconciliation and the post-verdict failure boundary with the complete real replica-set suite. It also confirmed unchanged execution history during the full Phase 6 Newman workflow and zero judge usage for revision/planner traffic. [Milestone 6.8 measurements](PHASE_6_AUDIT.md).

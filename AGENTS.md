@@ -3,7 +3,7 @@
 ## Read first
 - Read `docs/PROJECT_SPEC.md`, `docs/ARCHITECTURE.md`, and `docs/PROGRESS.md` before changing the project.
 - This is a college-focused MERN placement preparation platform. Use JavaScript and ES modules, not TypeScript.
-- Phase 5 student analytics and recommendations are implemented. The final audit is recorded in `docs/PROGRESS.md`. Stop at Phase 5. Phase 6 and later phases require user approval.
+- Phase 6 spaced revision, placement tracks, enrollment, and daily planning are implemented. The final audit is recorded in `docs/PROGRESS.md` and `docs/PHASE_6_AUDIT.md`. Stop at Phase 6. Phase 7 and later phases require user approval.
 - Preserve planned features in documentation without claiming they are implemented.
 
 ## Structure and conventions

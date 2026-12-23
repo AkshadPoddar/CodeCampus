@@ -94,11 +94,10 @@ The exact indexes are:
 
 The existing schedule model supplies the due index and compare-and-set version. Review insertion and schedule update commit in a majority-write transaction with snapshot reads. The model guards edits/deletions, and the API has no history mutation operations. Existing schedule collection fields and reconciliation markers retain their earlier structure. [Typed fields](PHASE_6_CONTRACTS.md#revisionhistory-revisionreview) · [Review flow and measured query plans](REVISION_REVIEWS.md)
 
-## Planned collections
+## Implemented in Milestones 6.4–6.6
 
-| Collection | Proposed fields | Relationships and indexes |
+| Collection or private field | Implemented fields | Relationships and indexes |
 | --- | --- | --- |
-| `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
 | `placementTracks` | Implemented ordered bounded curricula, immutable slug, status, publication and edit versions, author IDs and timestamps | Unique slug and status/title/ID indexes; [field definitions](PHASE_6_CONTRACTS.md#placementtrack) |
 | `studentTrackEnrollments` | Implemented immutable bounded curriculum snapshot, student/track ownership, version, status and target date | Unique owner/track; owner/status/enrolledAt/ID. [Field definitions](PHASE_6_CONTRACTS.md#trackenrollment-studenttrackenrollment) |
 | `users.primaryEnrollmentId` | Private pointer to own active enrollment, transactionally maintained | Existing user ID index |
@@ -106,13 +105,21 @@ The existing schedule model supplies the due index and compare-and-set version. 
 | `users.practicePreferences`, `users.planningCalendar` | Optional private versioned preferences and server-managed effective/pending calendar state with lazy defaults | Existing user ID index; [field definitions](PHASE_6_CONTRACTS.md#added-optional-fields-on-user) |
 
 The `problems.trackCoordination` and `placementTracks.coordination` fields are private monotonic reference-lock counters. Track publication performs ordered conditional writes to the referenced published Java problem documents, and enrollment conditionally writes its published track. They share the documents used by lifecycle transitions without incrementing the problem judge revision or track authoring version. Embedding targets avoids a separate DailyGoal collection. History derives progress and preserves original date windows without stored completion counters.
+
+Revision history grows by one immutable event per committed review. Daily plans have one owner/date document for each issued day, at most 25 selected items, 75 displaced items and three refreshes. A curriculum and its enrollment snapshot contain at most 80 problems. These records currently have no automatic expiry. The final audit reports owner-scoped query costs and growth considerations. [Measured capacity and retention limitations](PHASE_6_AUDIT.md#database-performance-and-storage)
+
+## Planned collections
+
+| Collection | Proposed fields | Relationships and indexes |
+| --- | --- | --- |
+| `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
 | `assessments` | ownerId, collegeId, title, versioned problem references, duration, availability window, access rules | College/owner references and visibility/time indexes. |
 | `assessmentAttempts` | assessmentId, studentId, startedAt, deadlineAt, completedAt, status, submission references | Index assessment/student. Server enforces deadlines; attempt limits defined before implementation. |
 | `contests` | collegeId, coordinatorId, title, startsAt, endsAt, problem references, scoring/eligibility rules | Index college/start time. Private college access and timing enforced by API. |
 | `contestParticipants` | contestId, studentId, joinedAt, derived score/penalty | Unique contest/student. Submission context links back to contest. |
 
 ## Key relationships
-A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Future colleges will have many students and coordinators. Later student data may include revision items and assessment attempts.
+A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Students own revision schedules, review events, enrollments and daily plans. Future colleges will have many students and coordinators, and future assessment attempts will have their own access policy.
 
 The Phase 2 `college` field is optional profile text. Future coordinator access requires verified membership records and college-scoped queries. Cross-college memberships need their own access policy. Administrators have a trusted platform-level role.
 

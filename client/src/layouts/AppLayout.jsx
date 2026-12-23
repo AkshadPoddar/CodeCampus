@@ -19,7 +19,7 @@ export function AppLayout() {
     <div className="app-shell">
       <a href="#main-content" className="skip-link">Skip to content</a>
       <header className="site-header">
-        <div className="header-inner">
+        <div className={`header-inner${['student', 'admin'].includes(user?.role) ? ' phase6-navigation' : ''}`}>
           <Link to="/" className="brand" aria-label="CodeCampus home" onClick={closeMenu}>
             <span className="brand-icon"><Code2 size={23} strokeWidth={2.3} aria-hidden="true" /></span>
             <span>Code<span className="brand-light">Campus</span></span>
@@ -32,8 +32,12 @@ export function AppLayout() {
             <NavLink to="/" end onClick={closeMenu}>Overview</NavLink>
             {user && <NavLink to="/problems" onClick={closeMenu}>Problems</NavLink>}
             {user?.role === 'student' && <NavLink to="/submissions" onClick={closeMenu}>Submissions</NavLink>}
+            {user?.role === 'student' && <><NavLink to="/student/revisions" onClick={closeMenu}>Revisions</NavLink>
+              <NavLink to="/student/placement-tracks" onClick={closeMenu}>Placement Tracks</NavLink>
+              <NavLink to="/student/study-plan" onClick={closeMenu}>Study Planner</NavLink></>}
             {user?.role === 'admin' && <NavLink to="/admin/problems" onClick={closeMenu}>Manage problems</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin/judge/usage" onClick={closeMenu}>Judge Usage</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin/placement-tracks" onClick={closeMenu}>Placement Tracks</NavLink>}
             <NavLink to="/roadmap" onClick={closeMenu}>Roadmap <ArrowUpRight size={14} aria-hidden="true" /></NavLink>
             {!isInitializing && !isSigningOut && <div className="account-nav">
               {user ? <>

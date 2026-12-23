@@ -6,9 +6,78 @@
 - [ ] Phase 3: Problem library and test-case management. Implementation and isolated verification complete. Development Atlas seeding and Postman Desktop sign-off are pending.
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
-- [ ] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestone 6.1 planning and Milestones 6.2–6.6 backend implementation completed and verified. Milestone 6.7 React integration and Milestone 6.8 full Phase 6 client/Postman audit await separate approval. Timed assessment simulation remains on the future roadmap.
+- [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Ready for pull-request review. Timed assessments remain on the future roadmap.
 - [ ] Phase 7: Private college contests and coordinator dashboard.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 6.8 — Final Phase 6 acceptance
+
+Audited the approved contracts and each milestone on `feature/phase-6-smart-revision` at starting HEAD `eb70d89`, preserving the Milestone 6.7 working tree. The final acceptance gates passed. The roadmap now lists Focused preparation as available, and the Phase 6 collection covers all 25 routes with synthetic fixtures. Added backend cross-feature evidence and route authorization tests, a roadmap regression test, and reproducible Newman and simulated judge browser runners. No changes to production backend algorithms, schemas, indexes or dependencies were needed. [Complete audit, exact commands, feature acceptance, security, query measurements and capacity considerations](PHASE_6_AUDIT.md)
+
+| Check | Passed | Failed | Skipped |
+| --- | ---: | ---: | ---: |
+| Default backend test run | 372 | 0 | 130 |
+| Isolated backend test run | 502 | 0 | 0 |
+| Database integration tests included in isolated run | 130 | 0 | 0 |
+| Client tests | 101 | 0 | 0 |
+| Postman validation (all requests) | 179 | 0 | 0 |
+| Phase 6 Newman requests | 73 | 0 | 0 |
+| Phase 6 Newman assertions | 267 | 0 | 0 |
+| Production Phase 6 browser groups | 18 | 0 | 0 |
+
+Client lint and production build passed. The Monaco warning remains at 2,733.11 kB minified. The starter validator passed 30 problems, 210 sample/hidden outputs and 1,000 randomized comparisons. Both npm dependency advisory audits completed with zero vulnerabilities. The Newman fixture enforced the actual persisted 60-second cooldown and retained four schedules, two reviews, one enrollment and one plan with unchanged execution history and zero judge usage. Browser verification covered five viewport widths (320–1440 px), seven surfaces, zero browser exceptions, plus a separate simulated judge and Monaco regression. The focused integration performance run passed 66 tests and printed real query plans, with two additional audit integration tests covered by the final full run.
+
+The disposable MongoDB Community 8.0.38 replica set used loopback port 27968. All fixture databases were dropped, the server retained only its three internal databases, and the audit-owned process and data directory were removed. All execution responses were synthetic or the judge was disabled. Live JDoodle credits consumed were zero. Development Atlas, live provider reliability and Postman Desktop import remain separate environment-dependent checks. No commit or push was made. Phase 7 and later require approval.
+
+## Milestone 6.7 — React frontend integration
+
+Implemented the four protected lazy student/admin routes, the shared Phase 6 components and authenticated API adapters, and the student dashboard/navigation additions using the established CodeCampus theme. No backend source, schemas, authentication behavior, grading/analytics algorithms or Postman exports changed. Work began on the clean `feature/phase-6-smart-revision` branch at `eb70d89`. [Frontend workflows, exact endpoint inventory, file map and testing](PHASE_6_FRONTEND.md)
+
+### Sequential checkpoints
+
+| Checkpoint | Implementation | Focused tests passed | Cumulative frontend passes | Status |
+| --- | --- | ---: | ---: | --- |
+| A | Shared adapters, protected routing, UI controls, cancellation and error normalization | 6 | 64 | Passed |
+| B | Revision overview, queues, review dialog, history and reconciliation | 8 | 72 | Passed |
+| C | Discovery, recommendations, enrollment actions and snapshot progress | 7 | 79 | Passed |
+| D | Planner, preferences, timezone notices, refresh, suggestions and saved history | 8 | 87 | Passed |
+| E | Admin track management, draft editor, problem picker, lifecycle preview and version conflicts | 9 | 96 | Passed |
+| F | Dashboard summaries, localized retries and role-specific responsive navigation | 4 | 100 | Passed |
+| G | Full automated regression, production Edge/Playwright real-API and responsive/accessibility audit | 42 new focused tests re-exercised | 100 | Passed |
+
+All checkpoints report zero final failed or skipped frontend tests. Checkpoint B's initial lint run found a ref-parameter mutation naming issue and an impure render-time clock. The ref was named explicitly and deadline handling moved to a timer-backed hook; focused tests, lint and regression then passed. An initial Fast Refresh lint warning in Checkpoint E was eliminated by moving the unsaved-warning hook into its own file. The final frontend lint is clean.
+
+### Automated regression
+
+| Command | Verified current baseline | Final result |
+| --- | --- | --- |
+| `npm.cmd --prefix client test` | 58 passed | 100 passed, 0 failed/skipped |
+| `npm.cmd --prefix client run lint` | Passed | Passed, no warnings |
+| `npm.cmd --prefix client run build` | Passed | Passed, existing Monaco chunk-size warning |
+| `npm.cmd --prefix server test`, integration port unset | 372 passed, 128 skipped | 372 passed, 128 skipped, 0 failed |
+| `npm.cmd --prefix server test`, configured replica set | 500 passed, 0 skipped/failed | 500 passed in 25 files, 0 skipped/failed (128 database integration tests) |
+| `node scripts/validate-postman.mjs` | 106 requests validated | 106 requests and scripts validated |
+
+The isolated MongoDB Community 8.0.38 process bound to loopback port 27967 verified a writable primary. Every backend integration suite and the real-API production browser runner used their own disposable database. After cleanup the replica set contained only `admin`, `config`, `local`. The verification-owned process shut down normally and its disposable data directory was removed.
+
+### Production browser and accessibility evidence
+
+The tracked manual runner `client/tests/manual/phase6Browser.js` used the existing Playwright installation and headless Microsoft Edge against a production Vite preview, real Express app and the disposable primary, with disabled judge execution. The final expanded run passed all 18 reported groups with zero browser page exceptions or judge usage records. It exercised:
+
+- Student login, the read-only dashboard with no planner generation, a conceptual review with duplicate-click suppression and an intentionally lost response followed by same-key successful replay, a real eligible official-practice review from synthetic recorded evidence, queue/history and manual reconciliation.
+- Published discovery, enrollment/repeated enrollment, selecting and changing primary track, pause/resume/leave, target date changes, progress and archived curriculum retention.
+- One plan issuance under the React application, explicit suggestion consent, a real stale-preference conflict, pending timezone change, an authoritative synthetic first completion, refresh after the persisted cooldown retaining that completion, saved-plan primary snapshot retention and history/goal rendering.
+- Admin create, existing problem search/reference selection and duplicate prevention, stale-edit conflict preserving unsaved inputs, saved preview, publish, student discovery, revise/republish/archive and terminal lifecycle, with real authenticated HTTP.
+- An injected daily-goal 503 left the existing Phase 5 analytics and other summaries usable, and localized retry recovered. Direct student navigation to the admin page was rejected. A held previous-account response was cancelled during logout and account switch; the fresh student showed no previous history/enrollment. Browser storage and page markup contained no token or private execution fixture strings.
+- No horizontal page overflow at 320, 375, 768, 1024 and 1440 pixels on revisions, student tracks, study planner, admin track list, student dashboard, revision dialog and admin editor (35 surface/width checks). The dialogs fit the viewport, maintain keyboard focus and have visible focus outlines; Escape restored focus to the triggering control. Keyboard operation of the mobile navigation and labelled progress elements passed. Desktop/mobile screenshots are in the ignored `.cache/phase67-browser-evidence` directory. Existing reduced-motion styling remains in use. No axe-core installation was available, so the browser/manual semantic and keyboard checks provide the accessibility evidence.
+
+### Performance, scope and remaining checks
+
+The production build emitted separate JS bundles for revisions (12.85 kB), student tracks (7.06 kB), study plan (15.71 kB) and admin tracks (18.98 kB), plus shared Phase 6 assets. The existing Monaco warning (2,733.11 kB) remains. No package dependencies were added and no new planner requests run on unrelated pages. Requests are bounded and use existing resource cancellation; actual browser review and generation duplicate handling passed.
+
+The review DTO has a problem ID but no title, so historical entries use known public queue labels where available and the identifier otherwise. The bounded primary overview lists the primary enrollment when it is present in the returned active page and links to enrollment management otherwise. The admin editor uses modal close/cancel confirmation and native before-unload warnings following existing conventions; SPA browser-history traversal still follows the existing router behavior. These are documented in the [frontend guide](PHASE_6_FRONTEND.md). Local browser checks cover representative workflows and viewport sizes. Atlas and manual Postman Desktop checks remain environment-specific. At the 6.7 checkpoint, approval for the final audit was still pending. The subsequent Milestone 6.8 results are recorded above.
+
+The expected branch remained at `eb70d89`; all changes are available in the working tree without automatic commits, pushes, merges or pull requests. No production database changes or live JDoodle credits were consumed.
 
 ## Milestone 6.6 — Personalized daily study planner
 

@@ -6,6 +6,8 @@ import { DashboardProfile } from '../components/DashboardProfile.jsx';
 import { PerformanceTrends, RecentActivity, VerdictDistribution } from '../components/analytics/ActivityPanels.jsx';
 import { DifficultyProgress, ReadinessIndicator, Recommendations, TopicAnalysis } from '../components/analytics/PracticeSummary.jsx';
 import { ProblemError } from '../components/problems/ProblemUi.jsx';
+import { DashboardPhase6 } from '../components/phase6/DashboardPhase6.jsx';
+import { phase6Urls } from '../services/phase6Service.js';
 import { useProblemResource } from '../hooks/useProblemRequest.js';
 import { percent, scoreLabel, titleCase } from '../utils/analytics.js';
 import './studentDashboard.css';
@@ -31,7 +33,7 @@ function AnalyticsPlaceholder({ resource, label }) {
   </div>;
 }
 
-export function StudentDashboardContent({ user, overview, activity, refresh }) {
+export function StudentDashboardContent({ user, overview, activity, refresh, study }) {
   const summary = overview.data;
   const history = activity.data;
   const stats = summary?.overview;
@@ -66,6 +68,7 @@ export function StudentDashboardContent({ user, overview, activity, refresh }) {
         detail={summary ? titleCase(summary.readiness.status) : 'Unavailable'} />}
     </dl>
     {stats && <p className="analytics-grading">{stats.eligibleSubmissions} eligible submissions · {stats.outputBasedCompletedProblems} output-based completions · {stats.verifiedCompletedProblems} verified completions</p>}
+    {study && <DashboardPhase6 {...study} />}
     {history ? <ActivityHeatmap days={history.heatmap} streaks={streaks} thresholds={history.heatmapThresholds} timezone={history.timezone} />
       : <AnalyticsPlaceholder resource={activity} label="coding activity and trends" />}
     {!summary && <AnalyticsPlaceholder resource={overview} label="practice analytics and recommendations" />}
@@ -94,8 +97,14 @@ export function StudentDashboardContent({ user, overview, activity, refresh }) {
 export function StudentDashboardPage({ user }) {
   const overview = useProblemResource(analyticsOverviewUrl);
   const activity = useProblemResource(analyticsActivityUrl);
+  const revisions = useProblemResource(phase6Urls.revisionOverview);
+  const goals = useProblemResource(phase6Urls.goals);
+  const enrollments = useProblemResource(phase6Urls.enrollments({ status: 'active', limit: 25 }));
   const { retry: retryOverview } = overview;
   const { retry: retryActivity } = activity;
+  const { retry: retryRevisions } = revisions;
+  const { retry: retryGoals } = goals;
+  const { retry: retryEnrollments } = enrollments;
 
   useEffect(() => {
     // Returning from the workspace remounts the route. Returning to an already-open tab also refreshes it.
@@ -103,11 +112,13 @@ export function StudentDashboardPage({ user }) {
       if (document.visibilityState === 'visible') {
         retryOverview();
         retryActivity();
+        retryRevisions(); retryGoals(); retryEnrollments();
       }
     }
     document.addEventListener('visibilitychange', refreshVisibleDashboard);
     return () => document.removeEventListener('visibilitychange', refreshVisibleDashboard);
-  }, [retryOverview, retryActivity]);
+  }, [retryOverview, retryActivity, retryRevisions, retryGoals, retryEnrollments]);
 
-  return <StudentDashboardContent user={user} overview={overview} activity={activity} refresh={() => { retryOverview(); retryActivity(); }} />;
+  return <StudentDashboardContent user={user} overview={overview} activity={activity} study={{ revisions, goals, enrollments }}
+    refresh={() => { retryOverview(); retryActivity(); retryRevisions(); retryGoals(); retryEnrollments(); }} />;
 }

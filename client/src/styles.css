@@ -102,6 +102,12 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
 
 .account-nav { display: flex; align-items: center; gap: 16px; }
+@media (min-width: 971px) {
+  .header-inner.phase6-navigation { flex-wrap: wrap; gap: 6px 24px; padding-top: 14px; padding-bottom: 10px; }
+  .phase6-navigation .header-status { margin-left: auto; }
+  .phase6-navigation .navigation { flex: 1 1 100%; order: 3; flex-wrap: wrap; gap: 8px clamp(12px, 1.7vw, 24px); }
+  .phase6-navigation .account-nav { margin-left: auto; gap: 13px; }
+}
 .account-name { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d9e5db; }
 .account-link { border: 0; padding: 10px 0; background: transparent; color: inherit; white-space: nowrap; }
 .account-link:hover { color: #b5e5bb; }

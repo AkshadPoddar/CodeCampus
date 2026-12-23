@@ -404,13 +404,12 @@ The endpoints below are proposals. Validate detailed inputs, pagination, token t
 
 | Phase | Proposed endpoints | Access boundary |
 | --- | --- | --- |
-| 6 | Placement track and enrollment, preference, daily goal and planner routes | Owner-scoped student reads and writes, published catalog reads, administrator track management. [Proposed requests, responses, validation, and authorization](PHASE_6_CONTRACTS.md#rest-api-proposal) |
 | Later | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
 | 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |
 | 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
 
 Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.
-# Milestone 6.4 placement track APIs
+## Milestone 6.4 placement track APIs
 
 The seven active-administrator routes under `/api/v1/admin/placement-tracks` implement GET list, POST create (201), GET `/:trackId`, PATCH `/:trackId`, and POST `/:trackId/publish`, `/:trackId/revise`, `/:trackId/archive` (200). Mutations require the approved authoring fields or expected edit version as applicable. Invalid curriculum returns 400 with field issues, absent IDs return 404 and conflicts return 409. Responses use the current API envelope and safe public problem metadata. [Request and response definitions](PHASE_6_CONTRACTS.md#administrator-placement-track-management)
 
@@ -433,3 +432,11 @@ Active student routes under `/api/v1/student` use the approved envelopes and the
 | GET `/daily-goals` | 200 `{ goals, dueRevisionCount, primaryTrackProgress }` |
 
 GET routes are read-only. Strict validators reject unknown fields, invalid dates/timezones, repeated scalar filters and foreign ownership inputs. A stale preference/plan version or absent refresh plan is a 409. The refresh cooldown/cap produces 429 with retry metadata. Each response carries `Cache-Control: no-store`. [Full contracts](PHASE_6_CONTRACTS.md#daily-goals-preferences-and-study-plan) · [Planner methodology](STUDY_PLANNER.md)
+
+## Milestone 6.7 frontend integration
+
+React uses these existing contracts through the protected Axios client. The student revision dialog reads owner-scoped submission history filtered by `problemId` and the published problem's current revision before passing a selected submission ID to the review API. The planner generates only after its read returns a null plan, while dashboard summaries exclusively use GET endpoints. The admin curriculum editor uses the existing paginated admin problem library. Existing envelopes, role checks, eligibility and mutation versions are authoritative. [Page features and endpoint inventory](PHASE_6_FRONTEND.md#pages-and-api-integration)
+
+## Milestone 6.8 API acceptance
+
+The Postman collection's `Phase 6` folder exercises all 25 implemented routes with 73 fixture requests. Run the export validator and `node server/tests/manual/phase6Postman.js` with the isolated replica-set port configured. This runner supplies ephemeral tokens and resource IDs, exercises success contracts and failure responses, waits for the persisted planner cooldown, and checks that no execution or judge usage is created. [Complete verification and reproduction commands](PHASE_6_AUDIT.md).

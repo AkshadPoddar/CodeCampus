@@ -13,7 +13,7 @@ The `revisionReviews` collection contains an immutable event per recorded review
 
 Index creation is explicit and lazy before the review mutation. Reads have no creation side effects.
 
-The existing revision policy defines intervals of 1, 3, 7, 14, 30, 60 and 90 local calendar days. Again resets stage to 0 and increments lapses. Hard decrements by one, Good increments by one, and Easy increments by two. Clamp to stages 0–6. Every recorded review increments the review count and schedule version exactly once. The pure transition uses actual server review time and the schedule's timezone to calculate the following due date. For example, a stage-0 due review rated Good on December 20 in Kolkata advances to stage 1 and is due December 23 locally, storing December 22 at 18:30 UTC. A skipped review leaves the schedule untouched and is rejected as an API rating.
+The existing revision policy defines intervals of 1, 3, 7, 14, 30, 60 and 90 local calendar days. Again resets stage to 0 and increments lapses. Hard decrements by one, Good increments by one, and Easy increments by two. Clamp to stages 0–6. Every recorded review increments the review count and schedule version exactly once. The transition uses actual server review time and the student's effective planning timezone to calculate the following due date, recording the zone used. For example, a stage-0 due review rated Good on December 20 in Kolkata advances to stage 1 and is due December 23 locally, storing December 22 at 18:30 UTC. A skipped review leaves the schedule untouched and is rejected as an API rating. Changing preferences never rewrites a stored due instant.
 
 ### Transaction and replay flow
 

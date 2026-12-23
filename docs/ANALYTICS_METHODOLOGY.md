@@ -208,6 +208,8 @@ For exported API examples and checks, import the Postman collection and local en
 
 ### Run the isolated MongoDB integration suites
 
+Phase 6 uses this same disposable replica-set workflow. Its final audit includes an explicit check that a conceptual revision changes daily review activity without changing official practice or verified completion counts, curriculum progress or persisted executions. For the current regression counts, Newman and browser runners, consult the [Phase 6 final audit](PHASE_6_AUDIT.md).
+
 Use MongoDB Community 8.0 on your computer and install the repository's backend test dependencies. The commands below create a new data directory under the ignored `.cache` directory. In a PowerShell terminal at the repository root, run the test server on an unused loopback port. If `mongod` is outside PATH, invoke the absolute path to your installed binary.
 
 ```powershell

@@ -34,3 +34,5 @@ Active students can browse published tracks, request up to five recommendations,
 The progress query batches eligible first completions and availability across the page. Required problems define required progress, optional work has separate counts, and unavailable requirements retain their place. The completion time is the later of enrollment and the latest required first completion. The recommendation candidate set is bounded to 100 published tracks with at most five returned, using a single analytics breakdown and batched completion/catalog reads.
 
 Test using `npm.cmd --prefix server test -- tests/enrollmentIntegration.test.js tests/trackRecommendations.test.js --disableConsoleIntercept` with the disposable port. [Checkpoint B evidence](PROGRESS.md#milestone-65--student-placement-enrollment-and-progress)
+
+The final audit verified the complete lifecycle and immutable version snapshots through the production browser and Newman, along with batched progress, concurrent primary selection and the separation of official completion and conceptual-review activity. [Milestone 6.8 results and query costs](PHASE_6_AUDIT.md).

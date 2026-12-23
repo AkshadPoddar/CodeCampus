@@ -1,6 +1,6 @@
-# Phase 6 architecture proposal
+# Phase 6 architecture and approved delivery plan
 
-Milestone 6.1 covers repository inspection, baseline verification, and design. Milestone 6.2 implements and verifies the spaced repetition engine and historical reconciliation. Milestone 6.3 implements and verifies explicit transactional reviews, the ranked revision overview, schedule lists and history. Approved Milestones 6.4–6.6 implement the administrator tracks, student enrollment and daily planner backend in sequential verified checkpoints. Milestone 6.7 and later require approval. The remaining sections preserve the approved architecture and milestone gates. [Implemented engine](REVISION_ENGINE.md) · [Implemented reviews and queues](REVISION_REVIEWS.md) · [Placement tracks](PLACEMENT_TRACKS.md) · [Study planner](STUDY_PLANNER.md) · [Typed schemas and detailed API contracts](PHASE_6_CONTRACTS.md) · [Verification evidence](PROGRESS.md)
+Milestone 6.1 covers repository inspection, baseline verification, and design. Milestone 6.2 implements and verifies the spaced repetition engine and historical reconciliation. Milestone 6.3 implements and verifies explicit transactional reviews, the ranked revision overview, schedule lists and history. Approved Milestones 6.4–6.6 implement the administrator tracks, student enrollment and daily planner backend in sequential verified checkpoints. Approved Milestone 6.7 integrates the protected React pages and student dashboard/navigation with real-API browser verification. Milestone 6.8 completes the isolated final audit. The following sections retain the approved design decisions and delivery gates. Phase 7 and later require approval. [Implemented engine](REVISION_ENGINE.md) · [Implemented reviews and queues](REVISION_REVIEWS.md) · [Placement tracks](PLACEMENT_TRACKS.md) · [Study planner](STUDY_PLANNER.md) · [React integration](PHASE_6_FRONTEND.md) · [Typed schemas and detailed API contracts](PHASE_6_CONTRACTS.md) · [Final audit](PHASE_6_AUDIT.md)
 
 ## Repository findings
 
@@ -29,7 +29,7 @@ flowchart TD
   S --> M[(MongoDB revisions, tracks, enrollments, daily plans)]
 ```
 
-The proposed React destinations are `/student/revisions`, `/student/placement-tracks`, `/student/study-plan`, and `/admin/placement-tracks`. Each will use the existing protected route and layout.
+The implemented React destinations are `/student/revisions`, `/student/placement-tracks`, `/student/study-plan`, and `/admin/placement-tracks`. Each uses the existing protected route and layout.
 
 ## Proposed data model
 
@@ -44,11 +44,11 @@ Use UTC for timestamps, bounded arrays for curricula and plans, strict validatio
 | Practice preferences on `User` | Defaults of 60 minutes, two new problems, three reviews, `Asia/Kolkata`; configurable 15–240 minutes, 0–10 new, 0–15 reviews, at least one nonzero target. Optional difficulty, bounded preferred topic and explicit track-interest lists, and timezone transition state. An internal reconciliation marker records the cursor and sweep status separately from preferences. | Use the existing user ID lookup. Store only changed preferences and serialize an explicit allowlist separately from the auth profile. |
 | `DailyStudyPlan` including DailyGoal | Owner, local date key, immutable calendar window and timezone, embedded goal targets/time budget and preference snapshot, primary track snapshot reference, methodology and plan versions, generation/refresh times, bounded items and replaced item references. Items store stable problem ID, source, activity type, reasons, estimate, and applicable schedule/enrollment refs. | Unique owner/local date; use the same index in reverse for history. Compare-and-set the version for refresh. Keep at most 25 current items and allow at most three refreshes per window, bounding replaced entries at 75. |
 
-The [typed schema definitions](PHASE_6_CONTRACTS.md#proposed-mongodb-field-definitions) specify every proposed record's fields, types, defaults, reference checks and retention. Embedding DailyGoal targets in DailyStudyPlan avoids two independent records for one student's day.
+The [typed schema definitions](PHASE_6_CONTRACTS.md#implemented-mongodb-field-definitions) specify the implemented records' fields, types, defaults, reference checks and retention. Embedding DailyGoal targets in DailyStudyPlan avoids two independent records for one student's day.
 
 Reuse the execution owner/type/time index for chronological reconciliation and the built-in problem ID index for catalog joins. Batch completion, availability, and progress reads. Measure the first-completion query using the existing index set before considering a new execution index. Use query deadlines and bounded projections. Counts may require scanning an owner's matching rows in MongoDB while response rows remain bounded. [MongoDB transactions](https://www.mongodb.com/docs/manual/core/transactions/) · [MongoDB partial indexes](https://www.mongodb.com/docs/manual/core/index-partial/)
 
-## Revision methodology proposed for version 1
+## Revision methodology for version 1
 
 Eligible first completion is the earliest successful official `Execution` for the student and problem by `completedAt`, breaking ties with `_id` among committed records visible at initialization. Freeze the originating reference; two eligible submissions with exactly the same terminal timestamp are equivalent first-completion evidence. Reuse the Phase 5 predicate with its official-scope check and success filter, requiring valid creation and terminal timestamps no later than the service's clock. Full output match may earn **Accepted (Output-based)**. Only independent execution evidence supports verified **Accepted**. Runs, custom input, mocks, partial or legacy ineligible results, pending/cancelled submissions, and infrastructure errors earn no completion. Student ratings affect the revision schedule and review stats only.
 
@@ -137,11 +137,11 @@ For a student with 60 minutes, two new-problem and three-revision targets, three
 
 Concurrent generation converges on the unique daily record. GET returns that plan with progress derived from authoritative events. Refresh uses the current capacity and practice preferences, the captured primary track, availability, the plan version, a persistent 60-second cooldown, and the daily refresh cap. A primary track change applies to the next issued window; pause/leave suppresses new selection from the captured track immediately. Carry completed items forward and replace only unfinished items. Retain the bounded displaced item IDs and metadata so a completion racing with refresh can still appear as a completed plan activity when the committed evidence is read. Defer unfinished items if newly observed completions or smaller targets consume the remaining capacity. If prior completed work already exceeds a lowered target, display earned progress and add no work to that category. Read history using each plan's saved window, target parameters, and track snapshot. No background regeneration is required.
 
-## Proposed API under `/api/v1`
+## Implemented API under `/api/v1`
 
 Use the existing `{ success, message, data }` and error envelopes. Student and admin routers require Bearer authentication and the current role. Private reads use `Cache-Control: no-store`. List routes accept validated pagination and return `items` and `pagination`; the dashboard summary uses bounded fields and one read request. A missing or foreign owned ID returns 404. Invalid parameters, unknown fields, unsupported outcomes or filters return 400; invalid/missing authentication returns 401; the wrong role returns 403; version, lifecycle and idempotency conflicts return 409; throttling returns 429. Resource creation returns 201 and replay/read/update returns 200.
 
-See [complete request and response shapes, validation and examples](PHASE_6_CONTRACTS.md#rest-api-proposal).
+See [complete request and response shapes, validation and examples](PHASE_6_CONTRACTS.md#implemented-rest-api-contracts).
 
 | Method and path | Main input or result |
 | --- | --- |
@@ -197,7 +197,7 @@ Require setup to report a writable primary and the configured run to report zero
 
 For the Phase 5 HTTP baseline, use an isolated fixture app and confirm `GET /api/v1/health` and `GET /api/v1/health/ready` both return 200. Sign in a student with synthetic execution history, a fresh student, and a coordinator. Run **Phase 5 • Student Analytics** with those session tokens kept in the local runner environment. Expect 21 requests and 75 assertions with no failures. [Authentication and collection sequence](API_SPEC.md#verify-analytics-in-postman)
 
-For Phase 6 final verification, run `newman.cmd run postman/CodeCampus.postman_collection.json -e postman/CodeCampus.local.postman_environment.json --folder "Phase 6"` with local runner overrides for the isolated API URL, origin, and synthetic account inputs. Use an isolated fixture API with provider execution disabled or simulated. Validate signed-out, wrong-role, and second-student requests and compare judge credit counters before and after planner-only traffic. Inspect due and completion query plans with representative owner histories using `explain("executionStats")`. Development Atlas and live provider checks require their own explicit verification.
+For Phase 6 final verification, use `node server/tests/manual/phase6Postman.js` with the isolated MongoDB port set. The runner invokes Newman on the "Phase 6" folder, provides ephemeral fixture IDs and tokens, waits for the real refresh cooldown, and checks unchanged execution history and zero judge usage before dropping its fixture database. The focused integration suites log representative `explain("executionStats")` query results. [Exact commands, measured results and limitations](PHASE_6_AUDIT.md). Development Atlas and live provider checks require their own explicit verification.
 
 For the first scheduling milestone, use the disposable fixtures to persist one eligible success and confirm a single stage-0 schedule due on the next local date. Replay a success, simulate an initializer failure, and use reconciliation to restore the missing schedule without altering the verdict. Add a historical eligible completion and run reconciliation twice, then verify its original completion timestamp, one schedule, and no invented reviews. Run a failed or custom job as a negative case and check that it produces no schedule.
 
@@ -219,7 +219,7 @@ The scheduling milestone is implemented and verified. Its dependencies are the e
 
 Milestone 6.2 introduced the revision policy, timezone/date helper, first-completion query, RevisionSchedule model and index setup, narrow post-commit worker integration, bounded reconciliation, and its student-only endpoint. The scheduler uses Kolkata by default. The tests verified that worker verdict and credit accounting survive initialization failure. Milestone 6.3 implements the review completion and history routes, queue and overview. Track, preference, and daily plan functionality follow their own gates.
 
-The implemented revision rules include the 1/3/7/14/30/60/90-day intervals, 100-candidate reconciliation and ranking bounds, explicit Again for eligible unsuccessful review evidence, and leaving skipped problems due. The later proposed track policy uses administrator-only global authoring and immutable curriculum snapshots, while daily plans freeze their window and primary enrollment. Continue measuring query costs, DST boundaries and concurrency behavior during the respective milestones. Operational rate limits, index refinements and track seed content may be tuned using isolated results. [Milestone 6.2 measurements](REVISION_ENGINE.md#capacity-and-remaining-work) · [Milestone 6.3 measurements](REVISION_REVIEWS.md#measured-performance-and-limitations)
+The implemented revision rules include the 1/3/7/14/30/60/90-day intervals, 100-candidate reconciliation and ranking bounds, explicit Again for eligible unsuccessful review evidence, and leaving skipped problems due. The implemented track policy uses administrator-only global authoring and immutable curriculum snapshots, while daily plans freeze their window and primary enrollment. Query costs, DST boundaries and concurrency behavior were measured and retested during their milestones and the final audit. [Milestone 6.2 measurements](REVISION_ENGINE.md#capacity-and-remaining-work) · [Milestone 6.3 measurements](REVISION_REVIEWS.md#measured-performance-and-limitations) · [Milestone 6.8 final audit](PHASE_6_AUDIT.md)
 
 ## Milestone 6.1 acceptance
 
@@ -232,4 +232,4 @@ The implemented revision rules include the 1/3/7/14/30/60/90-day intervals, 100-
 - [x] Verify the changed tracked and new files are documentation only. No dependencies, application logic, API contracts, database migrations, or live JDoodle use changed during planning.
 - [x] Record regression results and distinguish the previous isolated database/HTTP evidence from documentation-only rechecks.
 
-Timed assessments, contests, and coordinator analytics remain roadmap items outside this Phase 6 proposal. Each implementation milestone requires approval before work starts.
+Timed assessments, contests, and coordinator analytics remain future roadmap items. Each subsequent implementation milestone requires approval before work starts.

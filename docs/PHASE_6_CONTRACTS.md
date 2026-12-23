@@ -1,8 +1,10 @@
-# Phase 6 proposed schema and API contracts
+# Phase 6 approved schema and API contracts
 
-Milestone 6.1 design supplement to the [architecture proposal](PHASE_6_PLAN.md). Milestone 6.2 implements RevisionSchedule, the private User reconciliation marker, the initial scheduling policy and the reconciliation POST. Milestone 6.3 implements RevisionReview, explicit transactional reviews, and the revision list, overview and history endpoints. Milestones 6.4–6.6 implement the placement tracks, enrollment, preferences and daily planner backend described in these approved contracts. Client screens and the Phase 6 final browser/Postman audit remain proposed for their respective milestones. [Implemented engine](REVISION_ENGINE.md) · [Review and queue implementation](REVISION_REVIEWS.md) · [Tracks and enrollments](PLACEMENT_TRACKS.md) · [Daily planner](STUDY_PLANNER.md)
+Milestone 6.1 defined these contracts as the supplement to the [approved architecture](PHASE_6_PLAN.md). Milestones 6.2–6.6 implement them, Milestone 6.7 adds the protected React integration, and Milestone 6.8 exercises all 25 routes with the isolated Phase 6 Newman folder and final regression suites. Section anchors from the original design are preserved for documentation links. [Implemented engine](REVISION_ENGINE.md) · [Review and queue implementation](REVISION_REVIEWS.md) · [Tracks and enrollments](PLACEMENT_TRACKS.md) · [Daily planner](STUDY_PLANNER.md) · [Frontend](PHASE_6_FRONTEND.md) · [Final audit](PHASE_6_AUDIT.md)
 
-## Proposed MongoDB field definitions
+<a id="proposed-mongodb-field-definitions"></a>
+
+## Implemented MongoDB field definitions
 
 Use JavaScript Mongoose schemas with the existing explicit collection/index initialization pattern. Every new top-level document has an automatically generated ObjectId `_id` and UTC Date `createdAt` and `updatedAt` timestamps. History rows are immutable after insertion. Required fields marked with a default receive that default on new records. Optional fields are absent or explicitly nullable as specified. A reference names the Mongoose model it points to; the service must validate existence, eligibility, and ownership. Use safe integers for all integral Number fields. All identifier comparisons use ObjectIds in MongoDB and hexadecimal strings over HTTP.
 
@@ -158,7 +160,9 @@ The existing user ID index serves these reads. One atomic user pointer makes mul
 
 Global account deactivation prevents access through existing authentication. Phase 6 provides no account deletion operation. Retain owned records for future account lifecycle policy and exclude private fields from `publicUser()`. Database-level reference checks, immutable fields and uniqueness complement request validation. They do not authorize requests independently.
 
-## REST API proposal
+<a id="rest-api-proposal"></a>
+
+## Implemented REST API contracts
 
 All paths below are relative to `/api/v1`. Every route requires the existing Bearer access token and current role. `student` is required for all student and placement discovery routes. `admin` is required for the admin group. A coordinator can continue using the existing library and dashboard.
 
