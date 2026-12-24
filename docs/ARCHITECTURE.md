@@ -247,3 +247,23 @@ Milestone 6.3 adds append-only reviews in a transaction with the owned versioned
 Milestone 6.4 implements global administrator placement curricula with transactional problem reference validation, optimistic edit versions and explicit seeding. Milestone 6.5 implements published discovery, immutable enrollment snapshots, primary selection and derived progress. Enrollment coordinates with the track lifecycle in a transaction, and primary changes coordinate on the user document. Milestone 6.6 implements private versioned preferences and timezone cutovers, on-demand plan issuance, bounded candidate ranking, transactional refresh and authoritative daily progress. Plans retain their original UTC window and primary enrollment. An owner/date index, user calendar coordination and plan-version compare-and-set govern concurrent generation and refresh. Earned displaced references preserve evidence committed during a refresh. Milestone 6.7 integrates four protected lazy React routes and independent read-only dashboard summaries. Existing resource-hook cancellation and the user-keyed route guard protect account-scoped state, and the planner issues a POST only after a read returns a null plan. [Placement track implementation](PLACEMENT_TRACKS.md) · [Planner implementation](STUDY_PLANNER.md) · [Frontend architecture and workflows](PHASE_6_FRONTEND.md) · [Design and verification gates](PHASE_6_PLAN.md)
 
 Milestone 6.8 verifies the 25 Phase 6 endpoints, database constraints and production React workflows with disposable replica-set databases. Phase 6 remains within the same Express process and MongoDB deployment, using demand-driven deterministic algorithms and existing submission evidence. The [final audit](PHASE_6_AUDIT.md) records dependency checks, observed database query plans, remaining storage and resource limits, and repeatable runtime checks.
+
+## Milestone 7.2 institutional architecture
+
+`institution.routes.js` applies shared authentication, role checks, strict schemas, no-store and per-account rate limits. Thin controllers translate service results into ApiResponse. The institution services validate scoped IDs and current relationships using a consistent read snapshot. Coordinator queries join only authorized institution/batch/student references. The student read path starts with the verified caller's relationship. The profile's college-name string has no membership significance.
+
+```mermaid
+flowchart TD
+  A[Authenticated active actor] --> R[Role and strict input validation]
+  R --> T[Snapshot transaction]
+  T --> I[Write institution coordination counter for mutation]
+  I --> M[Current approval and institution status]
+  M --> U[Write user coordination for cross-institution caps]
+  U --> V[Scoped resource and version checks]
+  V --> W[Mutation with unique indexes]
+  W --> L[Append safe audit event]
+  L --> C[Commit both with majority writes]
+  T --> Q[Scoped read and bounded projections]
+```
+
+The institution write serializes approvals, assignments, archivals and suspension across competing scoped operations. A cross-institution approval cap also serializes on the target User document. The transaction rechecks account/relationship state and returns generic errors on unauthorized IDs. Audit and mutation commit together; a failed audit insert rolls back the associated write. Unique MongoDB keys and version checks prevent duplicate or stale mutations. Effective batch membership joins the stored row with the original approved membership generation, active batch and active student account, leaving revoked or archived history retained. The five new collections are created/indexed explicitly before a mutation using the existing lazy index convention. Read queries do not create indexes or modify data. [Lifecycle, API and test guide](INSTITUTION_MANAGEMENT.md)

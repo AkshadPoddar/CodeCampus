@@ -1,8 +1,8 @@
-# Phase 7 proposed schema and API contracts
+# Phase 7 schema and API contracts
 
-**Milestone 7.1 | Pending approval**
+**Milestone 7.2 | Institution and batch contracts implemented**
 
-This is the implementation contract for [PHASE_7_PLAN.md](PHASE_7_PLAN.md). All fields, routes, limits and policies below are proposals. Existing Phase 1–6 API contracts continue to apply. The proposed names follow existing JavaScript ES module/Mongoose conventions.
+This is the implementation contract for [PHASE_7_PLAN.md](PHASE_7_PLAN.md). Sections labeled 7.2 are implemented; assessment, execution, results and analytics sections describe later milestone proposals. Existing Phase 1–6 API contracts continue to apply. [Institution implementation, testing and manual Postman sequence](INSTITUTION_MANAGEMENT.md).
 
 ## 1. Common conventions
 
@@ -74,6 +74,8 @@ Unique {batchId:1,studentId:1}; {institutionId:1,studentId:1,status:1,batchId:1}
 ### InstitutionalAudit (7.2 onward)
 
 Immutable _id, institutionId, actorId, actorRole, action (bounded enumerated values as each milestone adds operations), resourceType, resourceId, beforeStatus/afterStatus optional enums, beforeVersion/afterVersion optional ints, reason <=500, safe changedFields string array <=20 (field names only), createdAt Date. Index {institutionId:1,createdAt:-1,_id:-1}. Audit change in same transaction as mutation, no duplicate audit for idempotent replay, append-only and no general-purpose audit request body. Institution-wide admin activity can page and project metadata without decision notes. Keep no raw source, test content, credentials, email/password or private learning data in audit. Ongoing retention and storage need monitoring.
+
+The `User.assessmentCoordination` optional private counter is introduced in 7.2 to serialize cross-institution membership cap checks; 7.4 will reuse it for attempt coordination. Existing accounts receive it only when participating in a coordinated membership mutation. Effective batch membership uses the original approval generation. Stored removal and lifecycle timestamps are retained for later history, including the last removal date after rejoining. Audit action names are enumerated in `institutionPolicy.js`.
 
 ### Assessment (7.3)
 
@@ -236,6 +238,8 @@ All admin mutations audit. Admin creates approved active institution with verifi
 | GET A/activity | from?,to? (<=90 days) | {approvedStudentCount,coordinatorCount,activeBatchCount,assessmentCounts,serverTime} 200; assessment fields added in 7.3 |
 
 Student requests and exact reference responses use generic institution not found for invalid/suspended references. Rejected/revoked rows preserved. Coordinator assignment creates a relationship only for existing role; duplicate replay does not change generation. Reactivation requires PATCH admin approval. Student approved active status counts rechecked in batch transaction. Search administrator relationship members may match email for verification; coordinator search only display name.
+
+The 7.2 implementation returns current approved-account and stored active-batch counts in the administrator activity response even when an institution is suspended; access for its coordinators and students is blocked. The accepted activity date range is reserved for later assessment-period metrics. Audit defaults to the latest 90 days; when one bound is supplied, the other is derived 90 days away. Date queries use an inclusive lower and exclusive upper bound. The audit projection excludes private reasons. A student requesting membership receives the server-stamped consent policy version internally; the student response exposes only safe membership status and a generic rejection message. Scope mismatches for batch assignment return a generic 404, including unknown and unapproved students.
 
 ### Assessment authoring and capacity (7.3)
 
@@ -401,4 +405,4 @@ Example boundary rejection: {"success":false,"message":"The assessment deadline 
 
 Build Phase 7 Postman folders milestone by milestone using existing login token/environment convention (baseUrl includes no API prefix), fixture IDs blank, synthetic accounts. Add positive and negative assertions for each route family and all role/scope/state combinations, invalid fields/IDs, time, duplicate prevention, release, ranking, pages and privacy. Validate export and run Newman using isolated writable primary, mock/injected adapter only. Use controlled-clock unit/integration tests for exact boundaries and receipt-vs-finish race, simultaneous starts/hold transfers, cross-scope/role revocations, unpublished/problem mutation, expired worker lease resolution, older ordinary records, grading separation, score bounds/ties, sample/hidden/privacy, student account switch and no Phase 5/6 completion contamination. Verify real transaction rollback and duplicate replay. Preserve existing Windows client test harness and sequential browser runners. See [plan acceptance gates](PHASE_7_PLAN.md#10-milestone-dependencies-and-acceptance-criteria) and [Phase 6 audit reproduction](PHASE_6_AUDIT.md#reproduce-the-audit).
 
-No production implementation is authorized by this planning file. Approval of the seven decisions in the plan is required before 7.2, with milestone-specific review after each delivery.
+The user authorized Milestone 7.2. Future production implementation requires milestone-specific review and approval after each delivery.

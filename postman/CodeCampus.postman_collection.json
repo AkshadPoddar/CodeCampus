@@ -9742,6 +9742,3934 @@
           }
         }
       ]
+    },
+    {
+      "name": "Milestone 7.2",
+      "description": "Synthetic institution, batch and student membership verification. Run only against a disposable loopback API and isolated replica-set database.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase72FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Institution Management",
+          "item": [
+            {
+              "name": "Sign in admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in using synthetic fixture credentials."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody', JSON.stringify({email: pm.variables.get('adminEmail'), password: pm.variables.get('adminPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Correct authenticated role', () => pm.expect(pm.response.json().data.user.role).to.equal('admin'));",
+                      "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('adminAccessToken', data.accessToken); pm.environment.set('phase72AdminId', data.user.id); }"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Create institution A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-a\",\n  \"name\": \"Synthetic College A\",\n  \"verificationNote\": \"Synthetic affiliation verified\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions"
+                  ]
+                },
+                "description": "Create institution A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.institution.status).to.equal('active'); pm.expect(data.institution.version).to.equal(1); });",
+                      "if (pm.response.code < 300) pm.environment.set('phase72InstitutionAId', pm.response.json().data.institution.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Create institution B",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-b\",\n  \"name\": \"Synthetic College B\",\n  \"verificationNote\": \"Synthetic affiliation verified\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions"
+                  ]
+                },
+                "description": "Create institution B"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72InstitutionBId', pm.response.json().data.institution.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject duplicate institution reference",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-a\",\n  \"name\": \"Duplicate\",\n  \"verificationNote\": \"Synthetic affiliation verified\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions"
+                  ]
+                },
+                "description": "Reject duplicate institution reference"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List institutions",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions?search=Synthetic&limit=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "Synthetic"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "Search and page within the test fixture."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Retrieve institution A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}"
+                  ]
+                },
+                "description": "Retrieve institution A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.institution.id).to.equal(pm.environment.get('phase72InstitutionAId')); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Edit institution A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"description\": \"Synthetic institutional foundation\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}"
+                  ]
+                },
+                "description": "Edit institution A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.institution.status).to.equal('active'); pm.expect(data.institution.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Institution activity before assignment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/activity",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "activity"
+                  ]
+                },
+                "description": "Institution activity before assignment"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.approvedStudentCount).to.equal(0); pm.expect(data.coordinatorCount).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Institution audit",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/audit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "audit"
+                  ]
+                },
+                "description": "Institution audit"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Coordinator Assignment",
+          "item": [
+            {
+              "name": "Assign coordinator A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{coordinatorEmail}}\",\n  \"reason\": \"Verified synthetic coordinator\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/coordinators",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "coordinators"
+                  ]
+                },
+                "description": "Assign coordinator A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.status).to.equal('approved'); pm.expect(data.assignment.version).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.generation).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Assign coordinator B",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{phase72OtherCoordinatorEmail}}\",\n  \"reason\": \"Verified synthetic coordinator\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionBId}}/coordinators",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "coordinators"
+                  ]
+                },
+                "description": "Assign coordinator B"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.status).to.equal('approved'); pm.expect(data.assignment.version).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Replay coordinator assignment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{coordinatorEmail}}\",\n  \"reason\": \"Verified synthetic coordinator\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/coordinators",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "coordinators"
+                  ]
+                },
+                "description": "Replay coordinator assignment"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.status).to.equal('approved'); pm.expect(data.assignment.version).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List institution A coordinators",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/coordinators",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "coordinators"
+                  ]
+                },
+                "description": "List institution A coordinators"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in coordinator",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in using synthetic fixture credentials."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody', JSON.stringify({email: pm.variables.get('coordinatorEmail'), password: pm.variables.get('coordinatorPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Correct authenticated role', () => pm.expect(pm.response.json().data.user.role).to.equal('coordinator'));",
+                      "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('coordinatorAccessToken', data.accessToken); pm.environment.set('phase72CoordinatorAId', data.user.id); }"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in coordinatorB",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in using synthetic fixture credentials."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody', JSON.stringify({email: pm.variables.get('phase72OtherCoordinatorEmail'), password: pm.variables.get('phase72OtherCoordinatorPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Correct authenticated role', () => pm.expect(pm.response.json().data.user.role).to.equal('coordinator'));",
+                      "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('phase72OtherCoordinatorAccessToken', data.accessToken); pm.environment.set('phase72CoordinatorBId', data.user.id); }"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List coordinator A institutions",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions"
+                  ]
+                },
+                "description": "List coordinator A institutions"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].id).to.equal(pm.environment.get('phase72InstitutionAId')); pm.expect(data.items[0]).not.to.have.property('verificationNote'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List coordinator B institutions",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase72OtherCoordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions"
+                  ]
+                },
+                "description": "List coordinator B institutions"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].id).to.equal(pm.environment.get('phase72InstitutionBId')); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Institutional Membership",
+          "item": [
+            {
+              "name": "Sign in student",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in using synthetic fixture credentials."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody', JSON.stringify({email: pm.variables.get('studentEmail'), password: pm.variables.get('studentPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Correct authenticated role', () => pm.expect(pm.response.json().data.user.role).to.equal('student'));",
+                      "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('studentAccessToken', data.accessToken); pm.environment.set('phase72StudentAId', data.user.id); }"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in studentB",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in using synthetic fixture credentials."
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody', JSON.stringify({email: pm.variables.get('secondStudentEmail'), password: pm.variables.get('secondStudentPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Correct authenticated role', () => pm.expect(pm.response.json().data.user.role).to.equal('student'));",
+                      "if (pm.response.code === 200) { const data = pm.response.json().data; pm.environment.set('secondStudentAccessToken', data.accessToken); pm.environment.set('phase72StudentBId', data.user.id); }"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List memberships before request",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions"
+                  ]
+                },
+                "description": "List memberships before request"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Request institution A membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-a\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/membership-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "membership-requests"
+                  ]
+                },
+                "description": "Request institution A membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('pending'); pm.expect(data.membership.version).to.equal(1); });",
+                      "if (pm.response.code < 300) pm.environment.set('phase72MembershipAId', pm.response.json().data.membership.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Replay membership request",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-a\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/membership-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "membership-requests"
+                  ]
+                },
+                "description": "Replay membership request"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.id).to.equal(pm.environment.get('phase72MembershipAId')); pm.expect(data.membership.status).to.equal('pending'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Request institution B membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{secondStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-b\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/membership-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "membership-requests"
+                  ]
+                },
+                "description": "Request institution B membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72MembershipBId', pm.response.json().data.membership.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List pending memberships",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/memberships?status=pending",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "memberships"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "pending"
+                    }
+                  ]
+                },
+                "description": "Review the pending affiliation."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Approve membership A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"status\": \"approved\",\n  \"reason\": \"Verified synthetic student\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/memberships/{{phase72MembershipAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "memberships",
+                    "{{phase72MembershipAId}}"
+                  ]
+                },
+                "description": "Approve membership A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('approved'); pm.expect(data.membership.version).to.equal(2); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.generation).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Approve membership B",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"status\": \"approved\",\n  \"reason\": \"Verified synthetic student\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionBId}}/memberships/{{phase72MembershipBId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "memberships",
+                    "{{phase72MembershipBId}}"
+                  ]
+                },
+                "description": "Approve membership B"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('approved'); pm.expect(data.membership.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "View own approved membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions"
+                  ]
+                },
+                "description": "View own approved membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].status).to.equal('approved'); pm.expect(data.items[0]).not.to.have.property('email'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Batch Management",
+          "item": [
+            {
+              "name": "Create batch A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"AIML 2028\",\n  \"department\": \"AIML\",\n  \"academicYear\": \"2026-2027\",\n  \"graduationYear\": 2028\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Create batch A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72BatchAId', pm.response.json().data.batch.id);",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.batch.studentCount).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Create batch B",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase72OtherCoordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"CSE 2028\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionBId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Create batch B"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72BatchBId', pm.response.json().data.batch.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject duplicate normalized batch name",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \" aiml  2028 \"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject duplicate normalized batch name"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List scoped batches",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches?search=AIML&status=active&graduationYear=2028",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ],
+                  "query": [
+                    {
+                      "key": "search",
+                      "value": "AIML"
+                    },
+                    {
+                      "key": "status",
+                      "value": "active"
+                    },
+                    {
+                      "key": "graduationYear",
+                      "value": "2028"
+                    }
+                  ]
+                },
+                "description": "Search/filter and page."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Retrieve batch A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}"
+                  ]
+                },
+                "description": "Retrieve batch A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.batch.id).to.equal(pm.environment.get('phase72BatchAId')); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Edit batch A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"description\": \"Placement training\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}"
+                  ]
+                },
+                "description": "Edit batch A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.batch.status).to.equal('active'); pm.expect(data.batch.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Create batch for archive exercise",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Archived training\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Create batch for archive exercise"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72ArchivedBatchId', pm.response.json().data.batch.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Archive batch",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"status\": \"archived\",\n  \"reason\": \"Synthetic archive\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72ArchivedBatchId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72ArchivedBatchId}}"
+                  ]
+                },
+                "description": "Archive batch"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.batch.status).to.equal('archived'); pm.expect(data.batch.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Batch Student Membership",
+          "item": [
+            {
+              "name": "List approved students A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "students"
+                  ]
+                },
+                "description": "List approved students A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].studentId).to.equal(pm.environment.get('phase72StudentAId')); pm.expect(data.items[0]).not.to.have.property('email'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Assign student A to batch A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentAId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "Assign student A to batch A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "if (pm.response.code < 300) pm.environment.set('phase72BatchMembershipId', pm.response.json().data.membership.batchMembershipId);",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('active'); pm.expect(data.membership.version).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Replay batch assignment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentAId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "Replay batch assignment"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.batchMembershipId).to.equal(pm.environment.get('phase72BatchMembershipId')); pm.expect(data.membership.version).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Assign student B to batch B",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase72OtherCoordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentBId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionBId}}/batches/{{phase72BatchBId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "batches",
+                    "{{phase72BatchBId}}",
+                    "students"
+                  ]
+                },
+                "description": "Assign student B to batch B"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List batch students",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "List batch students"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].studentId).to.equal(pm.environment.get('phase72StudentAId')); pm.expect(data.items[0]).not.to.have.property('email'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Filter students by batch",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/students?batchId={{phase72BatchAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "students"
+                  ],
+                  "query": [
+                    {
+                      "key": "batchId",
+                      "value": "{{phase72BatchAId}}"
+                    }
+                  ]
+                },
+                "description": "Verify institution and batch membership scope."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "View own batches",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "View own batches"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].studentCount).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Remove batch membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"status\": \"removed\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students/{{phase72StudentAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students",
+                    "{{phase72StudentAId}}"
+                  ]
+                },
+                "description": "Remove batch membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('removed'); pm.expect(data.membership.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List removed batch membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students?status=removed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "removed"
+                    }
+                  ]
+                },
+                "description": "Soft removal preserves history."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.items[0].status).to.equal('removed'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Rejoin existing batch membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentAId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "Rejoin existing batch membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('active'); pm.expect(data.membership.version).to.equal(3); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.batchMembershipId).to.equal(pm.environment.get('phase72BatchMembershipId')); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Authorization and Negative Tests",
+          "item": [
+            {
+              "name": "Reject anonymous institution access",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions"
+                  ]
+                },
+                "description": "Reject anonymous institution access"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject student batch management",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"name\": \"Attempted escalation\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject student batch management"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign institution batches",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionBId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject foreign institution batches"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign institution students",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionBId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "students"
+                  ]
+                },
+                "description": "Reject foreign institution students"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject forged batch identifier",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchBId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchBId}}"
+                  ]
+                },
+                "description": "Reject forged batch identifier"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign student assignment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentBId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "Reject foreign student assignment"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign student batch read",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/{{phase72InstitutionBId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "{{phase72InstitutionBId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject foreign student batch read"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject assignment to archived batch",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentAId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72ArchivedBatchId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72ArchivedBatchId}}",
+                    "students"
+                  ]
+                },
+                "description": "Reject assignment to archived batch"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject forged approval status",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"reference\": \"phase72-institution-a\",\n  \"status\": \"approved\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/membership-requests",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "membership-requests"
+                  ]
+                },
+                "description": "Reject forged approval status"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject excess pagination",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches?limit=26",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ],
+                  "query": [
+                    {
+                      "key": "limit",
+                      "value": "26"
+                    }
+                  ]
+                },
+                "description": "Reject oversized pages."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject injected query operator",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/students?search[$ne]=x",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "students"
+                  ],
+                  "query": [
+                    {
+                      "key": "search[$ne]",
+                      "value": "x"
+                    }
+                  ]
+                },
+                "description": "Reject object operators."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject stale batch version",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"name\": \"Stale\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}"
+                  ]
+                },
+                "description": "Reject stale batch version"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Revoke coordinator A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 1,\n  \"status\": \"revoked\",\n  \"reason\": \"Revoke synthetic assignment\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/coordinators/{{phase72CoordinatorAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "coordinators",
+                    "{{phase72CoordinatorAId}}"
+                  ]
+                },
+                "description": "Revoke coordinator A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.status).to.equal('revoked'); pm.expect(data.assignment.version).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject revoked coordinator token",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject revoked coordinator token"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Revoked coordinator has no institutions",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions"
+                  ]
+                },
+                "description": "Revoked coordinator has no institutions"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reapprove coordinator A",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 2,\n  \"status\": \"approved\",\n  \"reason\": \"Verified again\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/coordinators/{{phase72CoordinatorAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "coordinators",
+                    "{{phase72CoordinatorAId}}"
+                  ]
+                },
+                "description": "Reapprove coordinator A"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.status).to.equal('approved'); pm.expect(data.assignment.version).to.equal(3); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.assignment.generation).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Revoke student membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 2,\n  \"status\": \"revoked\",\n  \"reason\": \"Revoke synthetic student\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/memberships/{{phase72MembershipAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "memberships",
+                    "{{phase72MembershipAId}}"
+                  ]
+                },
+                "description": "Revoke student membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('revoked'); pm.expect(data.membership.version).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject revoked student batch access",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reject revoked student batch access"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Revoked student absent from active roster",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students?status=active",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ],
+                  "query": [
+                    {
+                      "key": "status",
+                      "value": "active"
+                    }
+                  ]
+                },
+                "description": "Stale batch membership grants no access."
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reapprove student membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "PATCH",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"version\": 3,\n  \"status\": \"approved\",\n  \"reason\": \"Verified again\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/memberships/{{phase72MembershipAId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "memberships",
+                    "{{phase72MembershipAId}}"
+                  ]
+                },
+                "description": "Reapprove student membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('approved'); pm.expect(data.membership.version).to.equal(4); });",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.generation).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reapproval does not restore batch membership",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/institutions/{{phase72InstitutionAId}}/batches",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches"
+                  ]
+                },
+                "description": "Reapproval does not restore batch membership"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Scoped exact count', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Explicitly reassign student after reapproval",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"studentId\": \"{{phase72StudentAId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase72InstitutionAId}}/batches/{{phase72BatchAId}}/students",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "batches",
+                    "{{phase72BatchAId}}",
+                    "students"
+                  ]
+                },
+                "description": "Explicitly reassign student after reapproval"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.membership.status).to.equal('active'); pm.expect(data.membership.version).to.equal(4); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Verify institution activity after operations",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase72InstitutionAId}}/activity",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase72InstitutionAId}}",
+                    "activity"
+                  ]
+                },
+                "description": "Verify institution activity after operations"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('JSON response envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No credential or private source fields', () => pm.expect(pm.response.text()).not.to.match(/passwordHash|refreshToken|clientSecret|sourceCode|hiddenCases|expectedOutput|assessmentCoordination/));",
+                      "pm.test('No-store institutional response', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Resource response', () => { const data = pm.response.json().data; pm.expect(data.approvedStudentCount).to.equal(1); pm.expect(data.coordinatorCount).to.equal(1); pm.expect(data.activeBatchCount).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

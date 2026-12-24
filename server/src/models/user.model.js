@@ -24,6 +24,7 @@ const userSchema = new mongoose.Schema({
   graduationYear: { type: Number, min: 1900, max: 2100, validate: Number.isInteger },
   isActive: { type: Boolean, default: true, required: true },
   lastLoginAt: { type: Date, default: null },
+  assessmentCoordination: { type: Number, min: 0, validate: Number.isSafeInteger, select: false },
   primaryEnrollmentId: { type: mongoose.Schema.Types.ObjectId, ref: 'StudentTrackEnrollment', default: null, select: false },
   practicePreferences: { type: practicePreferencesSchema, default: undefined, select: false, validate: positiveTargets },
   planningCalendar: { type: planningCalendarSchema, default: undefined, select: false },

@@ -64,9 +64,13 @@ Phase 6 covers requirements 9 and 10, private enrollment progress, configurable 
 - Responsive dark React shell, landing page, honest future-module navigation, and a real API status indicator.
 - Importable Postman files and automated health/security-boundary tests.
 
+## Milestone 7.2 institutional foundation
+
+The backend supports verified institutional organizations, admin-controlled coordinator assignments and student membership requests/decisions, coordinator-managed batches, soft removal and rejoining, historical membership audit and institution-scoped reads and writes. A student's optional registration college string carries no institutional authority. The verified relationship is a separate record. The phase's later assessment, timed execution, scoring, leaderboard, analytics and frontend milestones remain planned. [Institution management guide](INSTITUTION_MANAGEMENT.md) · [Phase 7 contracts](PHASE_7_CONTRACTS.md)
+
 ## Scope boundary
 
-The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Contests, verified college membership, and college-scoped assessment authoring belong to later phases.
+The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Milestone 7.2 adds verified institutional membership and scoped batch management alongside independent practice. Contests and college-scoped assessment authoring belong to subsequent milestones.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -80,4 +84,4 @@ The library and authoring tools cover global problems. Phase 4 judges against st
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 6 implementation and its final isolated acceptance audit are complete. Obtain approval before starting Phase 7 or any later milestone. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 6 implementation and its final isolated acceptance audit are complete. The user authorized Milestone 7.2 and each later milestone requires explicit approval. Keep project context and verification evidence in the repository.

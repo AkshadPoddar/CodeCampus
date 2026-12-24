@@ -108,20 +108,33 @@ The `problems.trackCoordination` and `placementTracks.coordination` fields are p
 
 Revision history grows by one immutable event per committed review. Daily plans have one owner/date document for each issued day, at most 25 selected items, 75 displaced items and three refreshes. A curriculum and its enrollment snapshot contain at most 80 problems. These records currently have no automatic expiry. The final audit reports owner-scoped query costs and growth considerations. [Measured capacity and retention limitations](PHASE_6_AUDIT.md#database-performance-and-storage)
 
+## Implemented in Milestone 7.2
+
+| Collection or private field | Implemented purpose | Indexes |
+| --- | --- | --- |
+| `institutions` | Stable verified organization reference, optional confirmed AISHE code, status, administrator verification, version and private coordination counter | Unique reference; partial unique string aisheCode; status/normalizedName/_id |
+| `institutionmemberships` | Separate student or coordinator relationship, approval/rejection/revocation, consent marker, generation and version | Unique institutionId/userId/membershipRole; userId/membershipRole/status/institutionId; institutionId/membershipRole/status/userId |
+| `batches` | Institution-scoped named group, optional department and years, active/archived state and version | Unique institutionId/normalizedName; institutionId/status/normalizedName/_id |
+| `batchmemberships` | Student/batch relationship referencing a specific institutional membership generation; own generation and version, removal timestamp | Unique batchId/studentId; institutionId/studentId/status/batchId; institutionId/batchId/status/studentId |
+| `institutionalaudits` | Append-only safe actor/resource/action/status/version metadata and bounded private rationale | institutionId/createdAt descending/_id descending |
+| `users.assessmentCoordination` | Optional private cross-institution membership-coordination counter, reused by future attempt coordination | Existing user ID index |
+
+The existing user documents require no backfill. Active batch eligibility requires a live institution, active batch and student account, and matching approved institutional membership generation. Institutional revocation invalidates old batch assignments immediately. Reapproval increments the institutional generation and explicit batch reassignment increments its own generation. Historical records survive removal/archival. [Complete field definitions and constraints](PHASE_7_CONTRACTS.md#2-models-and-indexes) · [Institution management and verification](INSTITUTION_MANAGEMENT.md)
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
-| `colleges` | name, unique slug, status | Coordinators and students reference their college. No trusting a client-supplied college ID for access. |
-| `assessments` | ownerId, collegeId, title, versioned problem references, duration, availability window, access rules | College/owner references and visibility/time indexes. |
-| `assessmentAttempts` | assessmentId, studentId, startedAt, deadlineAt, completedAt, status, submission references | Index assessment/student. Server enforces deadlines; attempt limits defined before implementation. |
-| `contests` | collegeId, coordinatorId, title, startsAt, endsAt, problem references, scoring/eligibility rules | Index college/start time. Private college access and timing enforced by API. |
-| `contestParticipants` | contestId, studentId, joinedAt, derived score/penalty | Unique contest/student. Submission context links back to contest. |
+| Assessment, AssessmentProblemSnapshot, AssessmentRoster | Shared contest and timed-test configuration, versioned problem snapshots, frozen roster | Institution/status/time, unique problem/revision and event/student |
+| AssessmentAttempt and optional Execution assessment context | Authoritative attempt and submission admission timing, scope and grading evidence | Unique event/student attempt and assessment execution indexes |
+| AssessmentResult and optional live-pilot capacity confirmation | Immutable finalized scoring and leaderboard, provider capacity gate | Unique attempt result and event/student, bounded ranking index |
+
+The later-phase model names and fields are planned in [PHASE_7_CONTRACTS.md](PHASE_7_CONTRACTS.md).
 
 ## Key relationships
-A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Students own revision schedules, review events, enrollments and daily plans. Future colleges will have many students and coordinators, and future assessment attempts will have their own access policy.
+A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Students own revision schedules, review events, enrollments and daily plans. Institutions have scoped student and coordinator relationships; batches own separate student membership records. Future assessment attempts will have their own access policy.
 
-The Phase 2 `college` field is optional profile text. Future coordinator access requires verified membership records and college-scoped queries. Cross-college memberships need their own access policy. Administrators have a trusted platform-level role.
+The Phase 2 `college` field is optional profile text. Coordinator access requires a live account, active institution and approved coordinator relationship. Multiple approved institutional relationships are bounded independently. Administrators have a trusted platform-level role.
 
 ## Integrity and retention
 - Normalize emails before enforcing uniqueness. Validate reference IDs and access to referenced resources.

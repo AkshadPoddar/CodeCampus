@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 18);
+assert.equal(collection.item.length, 19);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -176,5 +176,55 @@ for (const item of phase6.item) {
 }
 assert.deepEqual(successfulRoutes, phase6Routes);
 for (const variable of environment.values.filter(({ key }) => key.startsWith('phase6'))) assert.equal(variable.value, '');
-const requestCount = collection.item.reduce((count, item) => count + (item.item?.length ?? 1), 0);
-console.info(`Postman export check passed for ${requestCount} requests, all pre-request and response scripts, and all ${phase6Routes.size} Phase 6 routes.`);
+const phase72 = collection.item[18];
+assert.equal(phase72.name, 'Milestone 7.2');
+assert.deepEqual(phase72.item.map(({ name }) => name), [
+  'Institution Management', 'Coordinator Assignment', 'Institutional Membership', 'Batch Management',
+  'Batch Student Membership', 'Authorization and Negative Tests',
+]);
+const phase72Guard = phase72.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+new vm.Script(phase72Guard);
+assert.match(phase72Guard, /phase72FixtureMode.*pm\.execution\.skipRequest/);
+const phase72Routes = new Set([
+  'GET admin/institutions', 'POST admin/institutions', 'GET admin/institutions/:id', 'PATCH admin/institutions/:id',
+  'GET admin/institutions/:id/coordinators', 'POST admin/institutions/:id/coordinators', 'PATCH admin/institutions/:id/coordinators/:id',
+  'GET admin/institutions/:id/memberships', 'PATCH admin/institutions/:id/memberships/:id',
+  'GET admin/institutions/:id/audit', 'GET admin/institutions/:id/activity',
+  'GET coordinator/institutions', 'GET student/institutions', 'POST student/institutions/membership-requests',
+  'GET student/institutions/:id/batches',
+  'GET coordinator/institutions/:id/batches', 'POST coordinator/institutions/:id/batches',
+  'GET coordinator/institutions/:id/batches/:id', 'PATCH coordinator/institutions/:id/batches/:id',
+  'GET coordinator/institutions/:id/students',
+  'GET coordinator/institutions/:id/batches/:id/students', 'POST coordinator/institutions/:id/batches/:id/students',
+  'PATCH coordinator/institutions/:id/batches/:id/students/:id',
+]);
+const phase72SuccessfulRoutes = new Set();
+const phase72Requests = phase72.item.flatMap(({ item }) => item);
+assert.equal(new Set(phase72Requests.map(({ name }) => name)).size, phase72Requests.length);
+for (const item of phase72Requests) {
+  const { method, url, auth, header, body } = item.request;
+  const path = url.path.slice(2).join('/');
+  validateRequest(item, method, path);
+  if (path === 'auth/login') {
+    assert.equal(auth.type, 'noauth');
+    assert.equal(body.raw, '{{authBody}}');
+    assert.equal(header.find(({ key }) => key === 'Origin')?.value, '{{frontendOrigin}}');
+    continue;
+  }
+  if (body) JSON.parse(body.raw);
+  const normalized = path.replace(/\{\{phase72\w+Id\}\}/g, ':id');
+  assert.ok(phase72Routes.has(`${method} ${normalized}`), `Unexpected Milestone 7.2 route: ${path}`);
+  if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator|admin|phase72OtherCoordinator)AccessToken\}\}$/);
+  else assert.equal(auth.type, 'noauth');
+  if (item.event.find(({ listen }) => listen === 'test').script.exec.some((line) => /have\.status\(20[01]\)/.test(line))) {
+    phase72SuccessfulRoutes.add(`${method} ${normalized}`);
+  }
+}
+assert.deepEqual(phase72SuccessfulRoutes, phase72Routes);
+for (const variable of environment.values.filter(({ key }) => key.startsWith('phase72'))) {
+  assert.equal(variable.value, '');
+  if (/Password|AccessToken/.test(variable.key)) assert.equal(variable.type, 'secret');
+}
+const countRequests = (items) => items.reduce((count, item) => count + (item.item ? countRequests(item.item) : 1), 0);
+const requestCount = countRequests(collection.item);
+console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6 and ${phase72Routes.size} Milestone 7.2 routes.`);

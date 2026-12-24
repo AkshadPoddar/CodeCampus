@@ -400,13 +400,8 @@ For official practice, use `reviewType: "official-practice"` and supply the link
 [Exact response fields, schema and error examples](PHASE_6_CONTRACTS.md#revision-schedules-completion-history-and-planner) · [Implementation and manual test sequence](REVISION_REVIEWS.md)
 
 ## Planned endpoints
-The endpoints below are proposals. Validate detailed inputs, pagination, token transport, and role policy at each milestone.
 
-| Phase | Proposed endpoints | Access boundary |
-| --- | --- | --- |
-| Later | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
-| 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |
-| 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
+Timed online assessments, private contests, attempts, results, leaderboards and scoped coordinator analytics share the planned Phase 7 assessment domain. The approved [Phase 7 contracts](PHASE_7_CONTRACTS.md) provide proposed routes and role policies for subsequent milestones.
 
 Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.
 ## Milestone 6.4 placement track APIs
@@ -440,3 +435,20 @@ React uses these existing contracts through the protected Axios client. The stud
 ## Milestone 6.8 API acceptance
 
 The Postman collection's `Phase 6` folder exercises all 25 implemented routes with 73 fixture requests. Run the export validator and `node server/tests/manual/phase6Postman.js` with the isolated replica-set port configured. This runner supplies ephemeral tokens and resource IDs, exercises success contracts and failure responses, waits for the persisted planner cooldown, and checks that no execution or judge usage is created. [Complete verification and reproduction commands](PHASE_6_AUDIT.md).
+
+## Milestone 7.2 institutional foundation
+
+All 23 routes are under `/api/v1`. Every route authenticates the current active account and global role. Coordinator scope requires a current approved coordinator relationship to an active institution. The student routes expose only the authenticated student's relationship and effective batch memberships.
+
+| Role | Relative path and methods |
+| --- | --- |
+| Administrator | GET, POST `/admin/institutions`; GET, PATCH `/admin/institutions/:institutionId` |
+| Administrator | GET, POST `/admin/institutions/:institutionId/coordinators`; PATCH `/admin/institutions/:institutionId/coordinators/:coordinatorId` |
+| Administrator | GET `/admin/institutions/:institutionId/memberships`; PATCH `/admin/institutions/:institutionId/memberships/:membershipId`; GET `/admin/institutions/:institutionId/audit` and `/admin/institutions/:institutionId/activity` |
+| Coordinator | GET `/coordinator/institutions`; GET, POST `/coordinator/institutions/:institutionId/batches`; GET, PATCH `/coordinator/institutions/:institutionId/batches/:batchId` |
+| Coordinator | GET `/coordinator/institutions/:institutionId/students`; GET, POST `/coordinator/institutions/:institutionId/batches/:batchId/students`; PATCH `/coordinator/institutions/:institutionId/batches/:batchId/students/:studentId` |
+| Student | GET `/student/institutions`; POST `/student/institutions/membership-requests`; GET `/student/institutions/:institutionId/batches` |
+
+Requests use strict Zod schemas, literal search, 1–25 items per page (default 20) and pages 1–1,000. Response envelopes and no-store handling follow existing conventions. Create returns 201; duplicate relationship request/assignment or explicit rejoin returns 200 when allowed. Mutations require expected version where specified. Conflicting duplicate references, state transitions and stale versions return 409. Missing, foreign or unavailable resources return generic 404. A known nonapproved student membership yields 403 on own batch reads. Rejected or revoked coordinator tokens lose scoped access immediately.
+
+[Exact request/response DTOs and permission matrix](PHASE_7_CONTRACTS.md#5-rest-conventions-and-response-dtos) · [Complete Postman request sequence and examples](INSTITUTION_MANAGEMENT.md#manual-postman-verification-sequence)

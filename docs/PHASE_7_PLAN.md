@@ -1,8 +1,8 @@
 # Phase 7 — Coding contests, timed assessments and coordinator dashboard
 
-**Milestone 7.1 | Proposed for approval | December 23, 2026**
+**Milestone 7.1 approved for Milestone 7.2 | December 23, 2026**
 
-Phase 7 adds institution-scoped timed assessments and private contests to the existing MERN application. This plan and the [proposed schema and API contracts](PHASE_7_CONTRACTS.md) require approval before implementation. Existing APIs and schemas remain as documented in [API_SPEC.md](API_SPEC.md) and [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md); the Phase 7 contracts refine their earlier tentative college/contest proposals into a shared assessment domain. No production Phase 7 code is implemented.
+Phase 7 adds institution-scoped timed assessments and private contests to the existing MERN application. The [schema and API contracts](PHASE_7_CONTRACTS.md) guide the approved institutional foundation. Milestone 7.2 implements institutional relationships, assignments, batches and audit history. The later assessment domain remains planned pending milestone approval. [Institution management implementation](INSTITUTION_MANAGEMENT.md)
 
 ## 1. Repository inspection and baseline
 
@@ -244,7 +244,7 @@ node scripts/validate-postman.mjs
 
 Set CODECAMPUS_TEST_MONGO_PORT to fresh loopback primary, require hello setName/isWritablePrimary, verify only system DBs remain after tests, stop owned mongod and remove only its generated data directory. Retry suite contention using npm.cmd --prefix server test -- --maxWorkers=1 with identical assertions/timeouts, reporting both runs. Validate starter dataset only if changed. Postman follows existing environment/auth, blank fixture IDs/tokens, assertions for schema/status, role, lifecycle, ownership, pagination, scoring, visibility, deadline and privacy. Add corresponding synthetic Newman/browser runners as useful. No Postman Phase 7 requests until matching routes exist. Record manual/credential-dependent gaps separately.
 
-## 11. Decisions requiring approval
+## 11. Architecture decisions for milestone review
 
 1. Manual institutional verification and explicit membership requests, administrator-approved assignment, multiple institutions/batches, assigned coordinators institution-wide scoped management and summary access.
 2. Frozen roster and immutable snapshots, one attempt per event/one active globally, live approval generation at start, batch removal preserves a valid started attempt, revocation/suspension cancels active access, own released history retained.
@@ -254,4 +254,4 @@ Set CODECAMPUS_TEST_MONGO_PORT to fresh loopback primary, require hello setName/
 6. Full points, evidence-specific labels, no wrong-answer penalty/partial points, elapsed shared rank, incomplete/no-evidence/cancelled unranked, finalize after closure/settlement, after-close or manual release, no live student provisional board.
 7. Assessment evidence independent of practice/revision/track/planning, evidence-aware coordinator metrics, approved primary track summary only and no hiring predictions.
 
-Known limitations include current provider entitlement and external usage, inability to attest competitive execution, queue latency, publicly browsable practice content, actual database/hosting capacity, manual affiliation accuracy, retention growth, and formal production security/load testing. Development Atlas and live provider usage remain user-controlled. Approve or amend these decisions before Milestone 7.2. The final acceptance of a simulated assessment does not confer production contest readiness.
+Known limitations include current provider entitlement and external usage, inability to attest competitive execution, queue latency, publicly browsable practice content, actual database/hosting capacity, manual affiliation accuracy, retention growth, and formal production security/load testing. Development Atlas and live provider usage remain user-controlled. The user authorized the institutional foundation in Milestone 7.2. Review and approve each subsequent milestone before implementation. The final acceptance of a simulated assessment does not confer production contest readiness.

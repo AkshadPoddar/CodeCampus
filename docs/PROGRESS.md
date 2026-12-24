@@ -7,8 +7,55 @@
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
 - [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
-- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestone 7.1 planning and baseline verification complete, pending user approval; production implementation has not started.
+- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1 and 7.2 complete (institutional foundation final acceptance PASS, December 24, 2026); 7.3–7.8 await approval and implementation.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 7.2 — Institution, batch and student management
+
+December 23, 2026. Started on `feature/phase-7-contests-and-coordinator` at `0faa2b2` (Milestone 7.1 planning commit). An existing working-tree modification to `server/tests/manual/phase6Postman.js` was preserved. The user approved 7.2. Verified the approved contracts and reused the existing Express, Mongoose, JWT, Zod, error handling, per-account throttling and MongoDB transaction patterns.
+
+Implemented the five institutional collections (Institution, InstitutionMembership, Batch, BatchMembership, InstitutionalAudit) and optional private User coordination counter. Admin verifies institutions, decides approvals, assigns/revokes coordinator relationships and reads scoped audit/activity. Coordinators manage only their currently assigned active institution's batches and approved students. Students request membership and read their own membership/batches. Institutional approval generation and batch membership generation prevent stale batch access after revocation/reapproval. Institution coordination writes, user-level cap coordination, unique indexes, version filters and transactional audits protect consistency. The registration college name is unchanged profile text and ordinary practice continues independently.
+
+All 23 approved 7.2 routes are mounted and documented. They include institution create/list/detail/update/suspend, assignments and revocation, membership requests and decisions, batch create/list/detail/update/archive, approved roster and membership create/remove/rejoin, own membership and batches, and audit/activity reads. No assessment models, timed attempts, grading changes, coordinator assessment analytics or frontend source changes were introduced. [Implementation guide, collection names, examples and exact 68-request Postman sequence](INSTITUTION_MANAGEMENT.md) · [Schema and permission matrix](PHASE_7_CONTRACTS.md).
+
+### Automated and isolated regression verification
+
+Used Node 24.14.0 and cached MongoDB Community 8.0.38. Started a disposable writable single-node replica set (phase72qa) at loopback port 27972. All integration suites checked writable replica-set primary and used their own synthetic databases. Provider traffic was disabled or injected, including existing judge regression fixtures.
+
+| Check | Passed | Failed | Skipped / cancelled |
+| --- | ---: | ---: | ---: |
+| Initial focused institution policy/integration run | 33 | 0 | 0 |
+| Full `npm.cmd --prefix server test -- --maxWorkers=1`, isolated port | 540 | 0 | 0 |
+| Database integration subset of full run | 148 | 0 | 0 |
+| New Milestone 7.2 tests included in full run | 38 (20 unit, 18 isolated) | 0 | 0 |
+| `npm.cmd --prefix client test` | 101 | 0 | 0 |
+| `npm.cmd --prefix client run lint` | 1 command | 0 | 0 |
+| `npm.cmd --prefix client run build` | 1 command | 0 | 0 |
+| `node scripts/validate-postman.mjs` | 247 requests, all 25 Phase 6 and 23 Milestone 7.2 routes | 0 | 0 |
+| Milestone 7.2 Newman requests / assertions | 68 / 331 | 0 | 0 |
+| Phase 6 Newman regression requests / assertions | 73 / 267 | 0 | 0 |
+
+Full backend run completed in 74.62 seconds across 27 files. All prior 502 tests ran, including all prior 130 isolated integration cases. Client build retained the existing 2,733.11 kB Monaco chunk warning. Newman retained the existing DEP0176 deprecation warning. Frontend source was unchanged; the previous Phase 6 production browser verification remains available in [PHASE_6_AUDIT.md](PHASE_6_AUDIT.md).
+
+### Security, transactions, and runtime evidence
+
+Real database and HTTP tests covered role/authentication denial, profile-college independence, strict field and ObjectId validation, malicious query operators, no-store, pagination and rate bounds, reference/AISHE/name uniqueness, concurrent request/assignment replay, stale updates, caps across institutions, simultaneous approval near the 200-student limit, active batch and per-student batch limits, concurrent revocation versus assignment, inactive accounts and role changes, archived batches, reapproval generation, cross-institution list/detail/assignment/removal denial and sanitized projections. An injected audit-write failure rolled back batch creation. Indexed coordinator membership, institution batch and batch-student lookups each returned one fixture record with one document examined using the intended compound index; direct duplicate insertion failed the unique database constraint. The fixture proves indexed lookup shape and correctness, with future production scale measurements still needed.
+
+Ran `node server/tests/manual/phase72Postman.js` against the real isolated API with synthetic logins. Health and readiness returned HTTP 200. All 68 requests, 331 assertions, 68 response scripts and 73 pre-request scripts passed with zero failed/pending results. Persisted facts: 2 institutions, 4 approved relationships after revocation/reapproval, 3 batches (1 archived), 2 retained batch memberships, 23 committed audit events, zero executions and zero judge usage rows. The Phase 6 Newman replay also passed 73 requests and 267 assertions with unchanged execution history, 4 schedules, 2 immutable reviews, 1 enrollment, 1 plan and zero usage entries. All disposable runner/test databases were dropped, leaving only admin, config and local. Stopped the verification-owned mongod and removed its generated data directory.
+
+The implementation uses existing infrastructure only. No live JDoodle credits, development Atlas writes or index synchronization, data backfill, deployments, Git commits, pushes or merges were performed. Manual Postman Desktop verification on isolated synthetic data can follow the [exact sequence](INSTITUTION_MANAGEMENT.md#manual-postman-verification-sequence). Actual institutional affiliation verification remains administrator-controlled. Per-process HTTP throttles, retained audit/history growth and actual Atlas/hosting performance remain deployment considerations. No seed or migration is required for existing users. Explicit index creation occurs before approved institutional mutations following the existing project convention.
+
+**Acceptance:** Milestone 7.2 passed the required isolated and regression verification, API/export checks, and documentation handoff. Milestone 7.3 is pending explicit user approval.
+
+### Final acceptance audit — December 24, 2026
+
+Reviewed the approved requirements/contracts, implementation and test coverage, worktree including untracked files, Postman runner/exports, database constraints, institutional isolation, authorization and transaction safety. The user confirmed 38/38 institutional tests, 540/540 backend tests across 27 files, 68/68 automated Postman requests, 331/331 assertions, 68/68 test scripts, 73/73 pre-request scripts, 247 validated export requests (all 23 milestone routes), 101/101 frontend tests, passed lint/build and the previously recorded database invariants. The audit reused this successful verification. Fresh checks were source, diff, credential-pattern/export and local artifact/process review, without rerunning tests or connecting to a database.
+
+Earlier Postman Desktop authentication failures are user-reported; the exact cause and detailed response diagnostics remain unconfirmed. The automated isolated Newman runner passed actual HTTP synthetic logins and all assertions. Manual Desktop sign-off remains open. The reported Windows Vite cache EPERM error was followed by successful cache clearance and a sequential frontend run using `--test-concurrency=1` (101/101). This later user-confirmed result is separate from the previously recorded frontend run. No frontend functionality or test assertions changed.
+
+All 20 mandatory implementation acceptance criteria passed, with zero failed criteria. The audit identified a separate manual environment still running (loopback MongoDB listener 27972, Node backend listener 5099) and an ignored generated Phase 7.2 data directory. The prior automated fixture cleanup remains recorded above. Process metadata did not establish the manual database's exact ownership/dbpath; the audit retained the live manual environment and provided guarded cleanup instructions. The pre-existing Phase 6 runner line-ending-only status was preserved. The 32 milestone file scan found no matching literal credential patterns, all exported secret and phase72 fixture values were blank, and no client/package/lockfile changes or tracked generated artifacts were identified.
+
+**Final acceptance PASS.** The complete [Milestone 7.2 final audit](MILESTONE_7_2_AUDIT.md) records criterion-by-criterion status, actual verification counts, pending manual Desktop verification and safe cleanup instructions. Manual environment cleanup remains outstanding. Milestone 7.3 requires explicit approval.
 
 ## Milestone 7.1 — Phase 7 planning and baseline
 
