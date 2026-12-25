@@ -4,6 +4,8 @@ import { User } from '../../models/user.model.js';
 import { institutionPolicy as policy, membershipTransitions } from '../../constants/institutionPolicy.js';
 import { auditChange, checkVersion, institutionTransaction, lifecycle, literalSearch, lockAccount, lockInstitution, membershipConflict, missing, oid, pageRows, readSnapshot, scopedRead } from './scope.js';
 import { batchLabels, effectiveStudentBatches, relationshipPipeline, relationshipView } from './views.js';
+import { assessmentTransaction } from '../assessments/lifecycle.js';
+import { reconcileInstitutionRosters } from '../assessments/holds.js';
 
 const order = { 'user.fullName': 1, _id: 1 };
 const relationshipProjection = { institution: 1, user: 1, userId: 1, membershipRole: 1, status: 1, generation: 1,
@@ -84,7 +86,8 @@ export function assignCoordinator(actor, institutionId, { email, reason }) {
 }
 
 export function decideRelationship(actor, institutionId, id, role, body) {
-  return institutionTransaction(async (session) => {
+  const transaction = role === 'student' && body.status === 'revoked' ? assessmentTransaction : institutionTransaction;
+  return transaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session, { active: body.status === 'approved' });
     const filter = { institutionId: institution._id, membershipRole: role, ...(role === 'student' ? { _id: id } : { userId: id }) };
     const record = await InstitutionMembership.findOne(filter).select('+reason').session(session).lean();
@@ -107,6 +110,7 @@ export function decideRelationship(actor, institutionId, id, role, body) {
       { $set: fields, $inc: { version: 1 } }, { session, returnDocument: 'after', runValidators: true }).select('+reason').lean();
     const action = role === 'student' ? `membership-${body.status}` : body.status === 'approved' ? 'coordinator-reapproved' : 'coordinator-revoked';
     await auditChange(actor, institution._id, action, 'institution-membership', record, updated, session, { reason: body.reason, changedFields: ['status'] });
+    if (role === 'student' && body.status === 'revoked') await reconcileInstitutionRosters(institution._id, now, session, user._id);
     return relationshipView(updated, institution, user, true);
   });
 }

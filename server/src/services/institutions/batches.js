@@ -4,6 +4,8 @@ import { InstitutionMembership } from '../../models/institutionMembership.model.
 import { institutionPolicy as policy, normalizeInstitutionName } from '../../constants/institutionPolicy.js';
 import { aggregate, auditChange, checkVersion, institutionTransaction, lifecycle, literalSearch, lockAccount, lockInstitution, membershipConflict, missing, oid, pageRows, scopedRead, sameId } from './scope.js';
 import { batchMembershipPipeline, batchStudentView, batchViews, batchView, userLookup } from './views.js';
+import { assessmentTransaction } from '../assessments/lifecycle.js';
+import { reconcileInstitutionRosters } from '../assessments/holds.js';
 
 const order = { normalizedName: 1, _id: 1 };
 const batchFields = { institutionId: 1, name: 1, description: 1, department: 1, academicYear: 1,
@@ -56,7 +58,8 @@ export function createBatch(actor, institutionId, body) {
 }
 
 export function updateBatch(actor, institutionId, batchId, body) {
-  return institutionTransaction(async (session) => {
+  const transaction = body.status === 'archived' ? assessmentTransaction : institutionTransaction;
+  return transaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session);
     const batch = await readBatch(institution._id, batchId, session);
     checkVersion(batch, body.version);
@@ -73,6 +76,7 @@ export function updateBatch(actor, institutionId, batchId, body) {
       { session, returnDocument: 'after', runValidators: true }).lean();
     await auditChange(actor, institution._id, updated.status === 'archived' ? 'batch-archived' : 'batch-updated',
       'batch', batch, updated, session, { reason, changedFields: changed });
+    if (updated.status === 'archived') await reconcileInstitutionRosters(institution._id, fields.archivedAt, session);
     return (await batchViews(institution._id, [updated], session))[0];
   });
 }
@@ -168,7 +172,7 @@ export function assignBatchStudent(actor, institutionId, batchId, studentId) {
 }
 
 export function removeBatchStudent(actor, institutionId, batchId, studentId, body) {
-  return institutionTransaction(async (session) => {
+  return assessmentTransaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session);
     const batch = await readBatch(institution._id, batchId, session);
     requireActiveBatch(batch);
@@ -182,6 +186,7 @@ export function removeBatchStudent(actor, institutionId, batchId, studentId, bod
       { $set: { status: 'removed', removedBy: actor.id, removedAt: new Date() }, $inc: { version: 1 } },
       { session, returnDocument: 'after', runValidators: true }).lean();
     await auditChange(actor, institution._id, 'batch-student-removed', 'batch-membership', row, updated, session, { changedFields: ['status'] });
+    await reconcileInstitutionRosters(institution._id, updated.removedAt, session, user._id);
     return batchStudentView({ ...updated, user });
   });
 }

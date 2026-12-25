@@ -121,11 +121,21 @@ Revision history grows by one immutable event per committed review. Daily plans 
 
 The existing user documents require no backfill. Active batch eligibility requires a live institution, active batch and student account, and matching approved institutional membership generation. Institutional revocation invalidates old batch assignments immediately. Reapproval increments the institutional generation and explicit batch reassignment increments its own generation. Historical records survive removal/archival. [Complete field definitions and constraints](PHASE_7_CONTRACTS.md#2-models-and-indexes) · [Institution management and verification](INSTITUTION_MANAGEMENT.md)
 
+## Implemented in Milestone 7.3
+
+| Collection | Implemented behavior and indexes |
+| --- | --- |
+| `assessments` | Institution scope, draft configuration/version, frozen published problem references, schedule, release policies, private provider window budget and lifecycle actor/time. institutionId/status/startAt/_id and institutionId/status/endAt/_id indexes. |
+| `assessmentproblemsnapshots` | Immutable revision-specific statement and private ordered sample/hidden cases with SHA-256 digest. Unique problemId/revision. |
+| `assessmentrosters` | Immutable event/student and approval/batch generations/tags; mutable withdrawal and unallocated hold state only. Unique assessmentId/studentId, studentId/assessmentId, institutionId/studentId/assessmentId, partial budgetKey/holdReleasedAt/assessmentId for positive holds. |
+| Existing `judgeusages`, `judgegates`, `institutionalaudits` | Existing ledger reserved totals include assessment holds by shared and per-student window keys; gate serializes publication and release. Audit accepts assessment resource and lifecycle actions. No duplicate workload ledger or new provider infrastructure. |
+
+See [field definitions](PHASE_7_CONTRACTS.md#2-models-and-indexes) and [assessment implementation guide](ASSESSMENT_MANAGEMENT.md). The existing institution, user and problem coordination fields fence concurrent changes. CapacityConfirmation remains conditional on separate live-pilot authorization.
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
-| Assessment, AssessmentProblemSnapshot, AssessmentRoster | Shared contest and timed-test configuration, versioned problem snapshots, frozen roster | Institution/status/time, unique problem/revision and event/student |
 | AssessmentAttempt and optional Execution assessment context | Authoritative attempt and submission admission timing, scope and grading evidence | Unique event/student attempt and assessment execution indexes |
 | AssessmentResult and optional live-pilot capacity confirmation | Immutable finalized scoring and leaderboard, provider capacity gate | Unique attempt result and event/student, bounded ranking index |
 

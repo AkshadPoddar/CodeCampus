@@ -2,9 +2,11 @@ import { Institution } from '../../models/institution.model.js';
 import { InstitutionMembership } from '../../models/institutionMembership.model.js';
 import { InstitutionalAudit } from '../../models/institutionalAudit.model.js';
 import { Batch } from '../../models/batch.model.js';
+import { Assessment } from '../../models/assessment.model.js';
 import { normalizeInstitutionName } from '../../constants/institutionPolicy.js';
 import { aggregate, auditChange, checkVersion, currentAccount, institutionTransaction, literalSearch, lockInstitution, oid, pageRows, readSnapshot, scopedRead } from './scope.js';
 import { institutionView, userLookup } from './views.js';
+import { assessmentTransaction, cancelInstitutionAssessments } from '../assessments/lifecycle.js';
 
 const order = { normalizedName: 1, _id: 1 };
 const institutionFields = { _id: 1, name: 1, normalizedName: 1, reference: 1, description: 1, aisheCode: 1, status: 1,
@@ -53,7 +55,8 @@ export function createInstitution(actor, body) {
 }
 
 export function updateInstitution(actor, institutionId, body) {
-  return institutionTransaction(async (session) => {
+  const transaction = body.status === 'suspended' ? assessmentTransaction : institutionTransaction;
+  return transaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session, { active: false });
     checkVersion(institution, body.version);
     const { version, reason, ...editable } = body;
@@ -77,6 +80,7 @@ export function updateInstitution(actor, institutionId, body) {
     const action = fields.status === 'suspended' ? 'institution-suspended'
       : fields.status === 'active' ? 'institution-reactivated' : 'institution-updated';
     await auditChange(actor, institution._id, action, 'institution', institution, updated, session, { reason, changedFields: changed });
+    if (fields.status === 'suspended') await cancelInstitutionAssessments(actor, institution._id, reason, fields.suspendedAt, session);
     return institutionView(updated, true);
   });
 }
@@ -96,7 +100,7 @@ export function listAudit(actor, institutionId, query) {
   });
 }
 
-export function institutionActivity(actor, institutionId) {
+export function institutionActivity(actor, institutionId, query = {}) {
   return scopedRead(actor, institutionId, async (institution, session) => {
     const rows = await aggregate(InstitutionMembership, [
       { $match: { institutionId: institution._id, status: 'approved' } }, userLookup('userId'), { $unwind: '$user' },
@@ -105,6 +109,12 @@ export function institutionActivity(actor, institutionId) {
     ], session);
     const counts = Object.fromEntries(rows.map(({ _id, count }) => [_id, count]));
     const activeBatchCount = await Batch.countDocuments({ institutionId: institution._id, status: 'active' }).session(session);
-    return { approvedStudentCount: counts.student ?? 0, coordinatorCount: counts.coordinator ?? 0, activeBatchCount, serverTime: new Date() };
+    const assessmentRows = await aggregate(Assessment, [
+      { $match: { institutionId: institution._id, ...(query.from || query.to ? { endAt: {
+        ...(query.from && { $gte: query.from }), ...(query.to && { $lt: query.to }),
+      } } : {}) } }, { $group: { _id: '$status', count: { $sum: 1 } } },
+    ], session);
+    const assessmentCounts = { draft: 0, published: 0, cancelled: 0, archived: 0, ...Object.fromEntries(assessmentRows.map(({ _id, count }) => [_id, count])) };
+    return { approvedStudentCount: counts.student ?? 0, coordinatorCount: counts.coordinator ?? 0, activeBatchCount, assessmentCounts, serverTime: new Date() };
   });
 }

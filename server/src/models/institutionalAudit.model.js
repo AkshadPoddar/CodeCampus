@@ -1,14 +1,15 @@
 import mongoose from 'mongoose';
 import { auditActions, batchMembershipStatuses, batchStatuses, institutionStatuses, membershipStatuses } from '../constants/institutionPolicy.js';
 import { reference } from './institutionSchemas.js';
+import { assessmentStatuses } from '../constants/assessmentPolicy.js';
 
-const statuses = [...new Set([...institutionStatuses, ...membershipStatuses, ...batchStatuses, ...batchMembershipStatuses])];
+const statuses = [...new Set([...institutionStatuses, ...membershipStatuses, ...batchStatuses, ...batchMembershipStatuses, ...assessmentStatuses])];
 const schema = new mongoose.Schema({
   institutionId: reference('Institution', { immutable: true }),
   actorId: reference('User', { immutable: true }),
   actorRole: { type: String, enum: ['admin', 'coordinator', 'student'], immutable: true, required: true },
   action: { type: String, enum: auditActions, immutable: true, required: true },
-  resourceType: { type: String, enum: ['institution', 'institution-membership', 'batch', 'batch-membership'], immutable: true, required: true },
+  resourceType: { type: String, enum: ['institution', 'institution-membership', 'batch', 'batch-membership', 'assessment'], immutable: true, required: true },
   resourceId: { type: mongoose.Schema.Types.ObjectId, required: true, immutable: true },
   beforeStatus: { type: String, enum: statuses, immutable: true },
   afterStatus: { type: String, enum: statuses, immutable: true },

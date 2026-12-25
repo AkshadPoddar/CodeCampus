@@ -3,6 +3,7 @@ import { Execution, JudgeGate, JudgeUsage } from '../../models/execution.model.j
 import { Problem } from '../../models/problem.model.js';
 import { TestCase } from '../../models/testCase.model.js';
 import { dayMs, budgetWindow, judgeError, moveJobCredits, remainingCredits, reserveCredits, sharedQuotaCode, updateUsage } from './budget.js';
+import { findRecoverableHolds, recoverDueHolds, recoverWindowHolds } from '../assessments/holds.js';
 
 const activeStatuses = ['queued', 'running'];
 const jobAccounting = '+budgetKey +reserved +inFlight +leaseToken +leaseExpiresAt +windowEnd';
@@ -22,7 +23,7 @@ export function initializeJudge() {
 }
 
 // Every capacity or budget decision writes this document before taking any other reads.
-async function queueTransaction(callback) {
+export async function queueTransaction(callback) {
   await initializeJudge();
   return Execution.db.transaction(async (session) => {
     const gate = await JudgeGate.findOneAndUpdate({ _id: 'queue' }, { $inc: { sequence: 1 } }, { session }).lean();
@@ -77,6 +78,7 @@ export async function enqueue({ config, userId, slug, type, key, body }) {
       throw judgeError(413, 'execution_size', 'The source code or standard input exceeds the byte limit.');
     }
     const window = budgetWindow(config.provider, now);
+    if (config.provider === 'mock') await recoverWindowHolds(window.key, now, session);
     if (window.end.getTime() - now.getTime() <= config.requestMs + resetBufferMs) {
       throw judgeError(429, 'budget_reset', 'Daily execution credits are about to reset. Try again after the reset.', window.end);
     }
@@ -121,11 +123,13 @@ async function complete(job, values, now, session) {
   await Execution.updateOne({ _id: job._id }, { $set: set, $unset: unset }, { session, runValidators: true });
 }
 
-export async function claimExecution(config) {
+export async function claimExecution(config, { clock = () => new Date() } = {}) {
   // Avoid writing the gate during idle ticks.
-  if (!await Execution.exists({ status: { $in: activeStatuses } })) return null;
+  const recover = config.provider === 'mock' ? await findRecoverableHolds(clock()) : [];
+  if (!recover.length && !await Execution.exists({ status: { $in: activeStatuses } })) return null;
   return queueTransaction(async (session, gate) => {
-    const now = new Date();
+    const now = clock();
+    if (recover.length) await recoverDueHolds(recover, now, session);
     const expired = await Execution.find({ $or: [
       { status: 'queued', queueDeadline: { $lte: now } },
       { status: 'running', leaseExpiresAt: { $lte: now } },

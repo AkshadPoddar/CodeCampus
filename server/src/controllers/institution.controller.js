@@ -42,7 +42,7 @@ export async function listAudit(req, res) {
   res.json(new ApiResponse('Institution audit', await institutions.listAudit(req.user, req.validatedParams.institutionId, req.validatedQuery)));
 }
 export async function activity(req, res) {
-  res.json(new ApiResponse('Institution activity', await institutions.institutionActivity(req.user, req.validatedParams.institutionId)));
+  res.json(new ApiResponse('Institution activity', await institutions.institutionActivity(req.user, req.validatedParams.institutionId, req.validatedQuery)));
 }
 export async function listCoordinatorInstitutions(req, res) {
   res.json(new ApiResponse('Assigned institutions', await institutions.listCoordinatorInstitutions(req.user, req.validatedQuery)));

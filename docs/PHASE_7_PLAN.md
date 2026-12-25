@@ -2,7 +2,7 @@
 
 **Milestone 7.1 approved for Milestone 7.2 | December 23, 2026**
 
-Phase 7 adds institution-scoped timed assessments and private contests to the existing MERN application. The [schema and API contracts](PHASE_7_CONTRACTS.md) guide the approved institutional foundation. Milestone 7.2 implements institutional relationships, assignments, batches and audit history. The later assessment domain remains planned pending milestone approval. [Institution management implementation](INSTITUTION_MANAGEMENT.md)
+Phase 7 adds institution-scoped timed assessments and private contests to the existing MERN application. The [schema and API contracts](PHASE_7_CONTRACTS.md) guide the approved institutional foundation. Milestone 7.2 implements institutional relationships, assignments, batches and audit history. Milestone 7.3 implements assessment authoring, snapshots, roster and simulated reservation lifecycle, ready for acceptance review. Later participation, execution, scoring and analytics remain planned pending milestone approval. [Institution management](INSTITUTION_MANAGEMENT.md) · [Assessment management](ASSESSMENT_MANAGEMENT.md)
 
 ## 1. Repository inspection and baseline
 

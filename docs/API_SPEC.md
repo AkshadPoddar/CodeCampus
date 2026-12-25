@@ -452,3 +452,11 @@ All 23 routes are under `/api/v1`. Every route authenticates the current active 
 Requests use strict Zod schemas, literal search, 1–25 items per page (default 20) and pages 1–1,000. Response envelopes and no-store handling follow existing conventions. Create returns 201; duplicate relationship request/assignment or explicit rejoin returns 200 when allowed. Mutations require expected version where specified. Conflicting duplicate references, state transitions and stale versions return 409. Missing, foreign or unavailable resources return generic 404. A known nonapproved student membership yields 403 on own batch reads. Rejected or revoked coordinator tokens lose scoped access immediately.
 
 [Exact request/response DTOs and permission matrix](PHASE_7_CONTRACTS.md#5-rest-conventions-and-response-dtos) · [Complete Postman request sequence and examples](INSTITUTION_MANAGEMENT.md#manual-postman-verification-sequence)
+
+## Milestone 7.3 assessment authoring
+
+Coordinator routes under `/api/v1/coordinator/institutions/:institutionId/assessments` support GET list, POST create (201), GET/PATCH `/:assessmentId`, GET `/:assessmentId/capacity`, and POST `/:assessmentId/publish`, `/cancel`, `/archive` (200). Administrator routes under the equivalent `/admin/institutions/:institutionId/assessments` prefix permit GET list/detail and POST cancel/archive. The conditional POST `/admin/institutions/:institutionId/capacity-confirmations` checks scope and returns 409 grading_mode_unavailable until the separate live gate is approved.
+
+Draft configuration is strict with optional fields, and publication requires complete valid schedule/eligibility/problems and simulated capacity. Expected version governs mutation, identical lifecycle replay returns the original committed state, and stale versions return 409. Scope failures use generic 404; malformed input returns 400, and invalid configuration/capacity/mode at publication returns 409 with the applicable safe code. Published snapshots and roster identities are frozen. No student assessment endpoints exist yet. The admin activity endpoint now includes assessment counts by stored state.
+
+[Assessment authoring request/response contracts](PHASE_7_CONTRACTS.md#assessment-authoring-and-capacity-73) · [Full endpoint inventory, examples and exact Postman sequence](ASSESSMENT_MANAGEMENT.md)

@@ -6,6 +6,7 @@ import { authorizeRoles } from '../middleware/authorizeRoles.js';
 import { accountRateLimit, noStore } from '../middleware/rateLimiter.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import * as schema from '../validators/institution.validator.js';
+import { mountAssessmentRoutes } from './assessment.routes.js';
 
 const params = (value) => validateRequest(value, 'params');
 const query = (value) => validateRequest(value, 'query');
@@ -32,6 +33,7 @@ export function createAdminInstitutionRouter() {
   router.patch('/:institutionId/memberships/:membershipId', write, params(schema.membershipParams), empty, validateRequest(schema.updateMembershipBody), controller.editMembership);
   router.get('/:institutionId/audit', read, institution, query(schema.auditQuery), controller.listAudit);
   router.get('/:institutionId/activity', read, institution, query(schema.activityQuery), controller.activity);
+  mountAssessmentRoutes(router, read, write, true);
   return router;
 }
 
@@ -46,6 +48,7 @@ export function createCoordinatorInstitutionRouter() {
   router.get('/:institutionId/batches/:batchId/students', read, batch, query(schema.batchStudentQuery), controller.listBatchStudents);
   router.post('/:institutionId/batches/:batchId/students', write, batch, empty, validateRequest(schema.assignStudentBody), controller.assignStudent);
   router.patch('/:institutionId/batches/:batchId/students/:studentId', write, params(schema.batchStudentParams), empty, validateRequest(schema.removeStudentBody), controller.removeStudent);
+  mountAssessmentRoutes(router, read, write);
   return router;
 }
 

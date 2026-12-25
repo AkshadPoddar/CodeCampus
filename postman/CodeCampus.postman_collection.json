@@ -13670,6 +13670,2497 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Assessment Management",
+      "description": "Milestone 7.3 only. Synthetic isolated fixture, simulated judging, no live provider calls.",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase73FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Sign in admin",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in admin"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody', JSON.stringify({email:pm.variables.get('adminEmail'),password:pm.variables.get('adminPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('admin'); pm.expect(data.accessToken).to.be.a('string'); });",
+                  "if(pm.response.code===200)pm.environment.set('adminAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in coordinator",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in coordinator"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody', JSON.stringify({email:pm.variables.get('coordinatorEmail'),password:pm.variables.get('coordinatorPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); pm.expect(data.accessToken).to.be.a('string'); });",
+                  "if(pm.response.code===200)pm.environment.set('coordinatorAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in other",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in other"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody', JSON.stringify({email:pm.variables.get('phase72OtherCoordinatorEmail'),password:pm.variables.get('phase72OtherCoordinatorPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); pm.expect(data.accessToken).to.be.a('string'); });",
+                  "if(pm.response.code===200)pm.environment.set('phase72OtherCoordinatorAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in student",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in student"
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody', JSON.stringify({email:pm.variables.get('studentEmail'),password:pm.variables.get('studentPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); pm.expect(data.accessToken).to.be.a('string'); });",
+                  "if(pm.response.code===200)pm.environment.set('studentAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create empty draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Create empty draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('draft'); pm.expect(data.assessment.version).to.equal(1); });",
+                  "if(pm.response.code<300)pm.environment.set('phase73EmptyId',pm.response.json().data.assessment.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archive empty draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"Archive draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73EmptyId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73EmptyId}}",
+                "archive"
+              ]
+            },
+            "description": "Archive empty draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('archived'); pm.expect(data.assessment.version).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create configured draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 30,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchAId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Create configured draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('draft'); pm.expect(data.assessment.version).to.equal(1); });",
+                  "if(pm.response.code<300)pm.environment.set('phase73DraftId',pm.response.json().data.assessment.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "List scoped drafts",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments?status=draft",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "draft"
+                }
+              ]
+            },
+            "description": "List scoped drafts"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Read draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('draft'); pm.expect(data.assessment.version).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin list assessments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Admin list assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin assessment detail",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Admin assessment detail"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('draft'); pm.expect(data.assessment.version).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Edit draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"title\": \"Updated synthetic assessment\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Edit draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('draft'); pm.expect(data.assessment.version).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject stale draft version",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"title\": \"Stale\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Reject stale draft version"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject duplicate problems",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 30,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    },\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchAId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject duplicate problems"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject foreign batch",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 30,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchBId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject foreign batch"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject invalid duration",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 181,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchAId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject invalid duration"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject student authoring",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject student authoring"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject anonymous access",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject anonymous access"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject foreign coordinator list",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Reject foreign coordinator list"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject forged assessment id",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionBId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionBId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Reject forged assessment id"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Preview capacity",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "capacity"
+              ]
+            },
+            "description": "Preview capacity"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.canPublish).to.equal(true); pm.expect(data.capacity.totalRequiredCredits).to.equal(6); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Publish assessment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "publish"
+              ]
+            },
+            "description": "Publish assessment"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('published'); pm.expect(data.assessment.version).to.equal(3); });",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.eligibleCount).to.equal(1); pm.expect(data.assessment.maximumScore).to.equal(100); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Replay publication",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "publish"
+              ]
+            },
+            "description": "Replay publication"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('published'); pm.expect(data.assessment.version).to.equal(3); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject published edit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 3,\n  \"title\": \"Forbidden\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Reject published edit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create competing draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 30,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchAId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Create competing draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "if(pm.response.code<300)pm.environment.set('phase73SecondId',pm.response.json().data.assessment.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Preview insufficient shared capacity",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73SecondId}}/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73SecondId}}",
+                "capacity"
+              ]
+            },
+            "description": "Preview insufficient shared capacity"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.canPublish).to.equal(false); pm.expect(data.capacity.blockers).to.include('user_daily_credits'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject overbooking",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73SecondId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73SecondId}}",
+                "publish"
+              ]
+            },
+            "description": "Reject overbooking"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Capacity rejection',()=>pm.expect(pm.response.json().code).to.equal('capacity_unavailable'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin cancel published assessment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 3,\n  \"reason\": \"Cancel synthetic event\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "cancel"
+              ]
+            },
+            "description": "Admin cancel published assessment"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('cancelled'); pm.expect(data.assessment.version).to.equal(4); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Replay cancellation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 3,\n  \"reason\": \"Cancel synthetic event\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "cancel"
+              ]
+            },
+            "description": "Replay cancellation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('cancelled'); pm.expect(data.assessment.version).to.equal(4); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject cancelled archive before finalization",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 4,\n  \"reason\": \"Archive\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}",
+                "archive"
+              ]
+            },
+            "description": "Reject cancelled archive before finalization"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Publish after hold release",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73SecondId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73SecondId}}",
+                "publish"
+              ]
+            },
+            "description": "Publish after hold release"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('published'); pm.expect(data.assessment.version).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator cancel second assessment",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2,\n  \"reason\": \"Cancel second\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments/{{phase73SecondId}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73SecondId}}",
+                "cancel"
+              ]
+            },
+            "description": "Coordinator cancel second assessment"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('cancelled'); pm.expect(data.assessment.version).to.equal(3); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Create live-mode draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Synthetic assessment\",\n  \"instructions\": \"Submit Java\",\n  \"startAt\": \"{{phase73StartAt}}\",\n  \"endAt\": \"{{phase73EndAt}}\",\n  \"durationMinutes\": 30,\n  \"problems\": [\n    {\n      \"problemId\": \"{{phase73ProblemId}}\",\n      \"points\": 100\n    }\n  ],\n  \"eligibility\": {\n    \"policy\": \"batches\",\n    \"batchIds\": [\n      \"{{phase73BatchBId}}\"\n    ]\n  },\n  \"submissionsPerProblem\": 3,\n  \"gradingMode\": \"output-based-practice\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionBId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionBId}}",
+                "assessments"
+              ]
+            },
+            "description": "Create live-mode draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "if(pm.response.code<300)pm.environment.set('phase73LiveId',pm.response.json().data.assessment.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Preview unsupported live mode",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionBId}}/assessments/{{phase73LiveId}}/capacity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionBId}}",
+                "assessments",
+                "{{phase73LiveId}}",
+                "capacity"
+              ]
+            },
+            "description": "Preview unsupported live mode"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.canPublish).to.equal(false); pm.expect(data.capacity.blockers).to.include('grading_mode_unavailable'); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject unsupported live publication",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionBId}}/assessments/{{phase73LiveId}}/publish",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionBId}}",
+                "assessments",
+                "{{phase73LiveId}}",
+                "publish"
+              ]
+            },
+            "description": "Reject unsupported live publication"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Unavailable mode',()=>pm.expect(pm.response.json().code).to.equal('grading_mode_unavailable'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin archive live-mode draft",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"reason\": \"Archive draft\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionBId}}/assessments/{{phase73LiveId}}/archive",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionBId}}",
+                "assessments",
+                "{{phase73LiveId}}",
+                "archive"
+              ]
+            },
+            "description": "Admin archive live-mode draft"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('archived'); pm.expect(data.assessment.version).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reject unapproved capacity confirmation",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"confirmedDailyLimit\": 20,\n  \"confirmedConcurrent\": 1,\n  \"confirmedRatePerMinute\": 1,\n  \"expiresAt\": \"{{phase73EndAt}}\",\n  \"reason\": \"Synthetic\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/capacity-confirmations",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "capacity-confirmations"
+              ]
+            },
+            "description": "Reject unapproved capacity confirmation"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Live gate closed',()=>pm.expect(pm.response.json().code).to.equal('grading_mode_unavailable'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revoke coordinator",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 1,\n  \"status\": \"revoked\",\n  \"reason\": \"Synthetic revoke\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/coordinators/{{phase73CoordinatorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "coordinators",
+                "{{phase73CoordinatorId}}"
+              ]
+            },
+            "description": "Revoke coordinator"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revoked token cannot read assessments",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ]
+            },
+            "description": "Revoked token cannot read assessments"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Admin oversight retains cancelled history",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/assessments/{{phase73DraftId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments",
+                "{{phase73DraftId}}"
+              ]
+            },
+            "description": "Admin oversight retains cancelled history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.assessment.status).to.equal('cancelled'); pm.expect(data.assessment.version).to.equal(4); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reapprove coordinator",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"version\": 2,\n  \"status\": \"approved\",\n  \"reason\": \"Synthetic reapproval\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase73InstitutionAId}}/coordinators/{{phase73CoordinatorId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "coordinators",
+                "{{phase73CoordinatorId}}"
+              ]
+            },
+            "description": "Reapprove coordinator"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Reapproved coordinator reads history",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase73InstitutionAId}}/assessments?status=cancelled",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase73InstitutionAId}}",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "cancelled"
+                }
+              ]
+            },
+            "description": "Reapproved coordinator reads history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('JSON envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No private snapshot or ledger fields', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Assessment contract', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(2); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ]
 }

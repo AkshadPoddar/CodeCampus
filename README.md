@@ -18,6 +18,8 @@ Phase 6 implements spaced repetition and historical reconciliation, explicit rev
 
 Milestone 7.2 adds the backend institutional foundation. Administrators verify institutions, approve student memberships and assign coordinators. Assigned coordinators can manage institution-scoped batches and approved student memberships. The registration college name remains profile text, and individual practice remains available independently of institutional enrollment. The [institution management guide](docs/INSTITUTION_MANAGEMENT.md) covers all 23 endpoints, local isolated verification and the Milestone 7.2 Postman folder. The [Phase 7 contracts](docs/PHASE_7_CONTRACTS.md) describe later assessment work.
 
+Milestone 7.3 implements coordinator assessment drafts, scoped administrator oversight, immutable problem snapshots, frozen eligible rosters and atomic simulated-capacity reservations against the existing judge ledger. Live assessment publication remains gated pending separate approval. The [assessment management guide](docs/ASSESSMENT_MANAGEMENT.md) provides the API, isolated Newman workflow and manual verification instructions. Student attempts, timed execution, scoring and frontend assessment pages remain planned.
+
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.
 
