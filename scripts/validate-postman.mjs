@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 20);
+assert.equal(collection.item.length, 23);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -261,6 +261,47 @@ for (const item of phase73.item) {
 }
 assert.deepEqual(verifiedRoutes, phase73Routes);
 for (const { value } of environment.values.filter(({ key }) => key.startsWith('phase73'))) assert.equal(value, '');
+const phase74Routes = new Set([
+  'GET student/assessments', 'GET student/assessments/:id', 'POST student/assessments/:id/start',
+  'GET student/assessment-attempts/:id', 'GET student/assessment-attempts/:id/problems/:id',
+  'POST student/assessment-attempts/:id/run', 'POST student/assessment-attempts/:id/submit',
+  'GET student/assessment-attempts/:id/executions', 'GET student/assessment-attempts/:id/executions/:id',
+  'POST student/assessment-attempts/:id/finish', 'GET coordinator/institutions/:id/assessments/:id/participants',
+  'GET admin/institutions/:id/assessments/:id/participants',
+]);
+const phase74Verified = new Set();
+function validateAssessmentFolder(folder) {
+  const guard = folder.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+  new vm.Script(guard);
+  assert.match(guard, /phase74FixtureMode.*pm\.execution\.skipRequest/);
+  for (const item of folder.item) {
+    if (item.item) { validateAssessmentFolder(item); continue; }
+    const { method, url, auth, header, body } = item.request;
+    const path = url.path.slice(2).join('/');
+    validateRequest(item, method, path);
+    if (path === 'auth/login') {
+      assert.equal(auth.type, 'noauth');
+      assert.equal(body.raw, '{{authBody}}');
+      assert.equal(header.find(({ key }) => key === 'Origin')?.value, '{{frontendOrigin}}');
+      continue;
+    }
+    if (body) JSON.parse(body.raw);
+    if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator|admin|phase72OtherCoordinator)AccessToken\}\}$/);
+    else assert.equal(auth.type, 'noauth');
+    const normalized = method + ' ' + path.replace(/\{\{phase74\w+Id\}\}/g, ':id');
+    if (normalized.endsWith('/run') || normalized.endsWith('/submit')) assert.match(header.find(({ key }) => key === 'Idempotency-Key')?.value, /^[A-Za-z0-9._-]{8,128}$/);
+    const test = item.event.find(({ listen }) => listen === 'test').script.exec;
+    if (phase74Routes.has(normalized) && test.some((line) => /have\.status\(20[012]\)/.test(line))) phase74Verified.add(normalized);
+  }
+}
+for (const [index, name] of ['Assessment Discovery', 'Assessment Participation', 'Assessment Execution'].entries()) {
+  const folder = collection.item[20 + index];
+  assert.equal(folder.name, name);
+  validateAssessmentFolder(folder);
+}
+assert.deepEqual(phase74Verified, phase74Routes);
+assert.equal(environment.values.filter(({ key }) => key.startsWith('phase74')).length, 10);
+for (const { value } of environment.values.filter(({ key }) => key.startsWith('phase74'))) assert.equal(value, '');
 const countRequests = (items) => items.reduce((count, item) => count + (item.item ? countRequests(item.item) : 1), 0);
 const requestCount = countRequests(collection.item);
-console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2 and ${phase73Routes.size} Milestone 7.3 routes (including closed live confirmation).`);
+console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2, ${phase73Routes.size} Milestone 7.3 and ${phase74Routes.size} Milestone 7.4 routes.`);

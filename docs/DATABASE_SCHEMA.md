@@ -132,17 +132,26 @@ The existing user documents require no backfill. Active batch eligibility requir
 
 See [field definitions](PHASE_7_CONTRACTS.md#2-models-and-indexes) and [assessment implementation guide](ASSESSMENT_MANAGEMENT.md). The existing institution, user and problem coordination fields fence concurrent changes. CapacityConfirmation remains conditional on separate live-pilot authorization.
 
+## Implemented in Milestone 7.4
+
+| Collection | Implemented behavior and indexes |
+| --- | --- |
+| `assessmentattempts` | Immutable scope, student/roster/published version, start and deadline, status/finish/reason, bounded per-snapshot admissions. Unique assessmentId/studentId; studentId/status/deadlineAt/_id; assessmentId/status/studentId; institutionId/studentId/status/deadlineAt; status/deadlineAt/_id for bounded worker recovery. |
+| Existing `executions` | Optional immutable assessmentContext with assessment, attempt, roster, snapshot, institution, version, validated receipt/admission time and mode. Two partial compound context indexes for attempt/problem history and assessment settlement. Ordinary practice accepts absent/null context. |
+| Existing `assessmentrosters`, `judgeusages`, `judgegates` | Transfer unallocated holds into jobs and conditionally return/release unused credits under the existing gate. Bounded attempt and window recovery; no second ledger. |
+
+See [participation and judging guide](ASSESSMENT_PARTICIPATION.md). Existing records require no backfill.
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
-| AssessmentAttempt and optional Execution assessment context | Authoritative attempt and submission admission timing, scope and grading evidence | Unique event/student attempt and assessment execution indexes |
 | AssessmentResult and optional live-pilot capacity confirmation | Immutable finalized scoring and leaderboard, provider capacity gate | Unique attempt result and event/student, bounded ranking index |
 
 The later-phase model names and fields are planned in [PHASE_7_CONTRACTS.md](PHASE_7_CONTRACTS.md).
 
 ## Key relationships
-A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Students own revision schedules, review events, enrollments and daily plans. Institutions have scoped student and coordinator relationships; batches own separate student membership records. Future assessment attempts will have their own access policy.
+A problem owns many test cases and can be referenced by many executions. Each execution pins a revision and records the cases used for grading until it reaches a terminal state. Students own revision schedules, review events, enrollments and daily plans. Institutions have scoped student and coordinator relationships; batches own separate student membership records. Assessment attempts pin the published assessment and frozen student roster; assessment executions additionally pin immutable problem snapshots and the owned attempt.
 
 The Phase 2 `college` field is optional profile text. Coordinator access requires a live account, active institution and approved coordinator relationship. Multiple approved institutional relationships are bounded independently. Administrators have a trusted platform-level role.
 

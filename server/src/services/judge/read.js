@@ -4,7 +4,7 @@ import { Execution, JudgeUsage } from '../../models/execution.model.js';
 import { Problem } from '../../models/problem.model.js';
 import { TestCase } from '../../models/testCase.model.js';
 import { budgetWindow, creditBalances, judgeError, providerCreditsRemaining, quotaMessages, remainingCredits } from './budget.js';
-import { practiceCompletionMatch, verifiedProgressMatch, verdictMessage, verifiedSubmissionVerdicts } from './verdicts.js';
+import { ordinaryPracticeMatch, practiceCompletionMatch, verifiedProgressMatch, verdictMessage, verifiedSubmissionVerdicts } from './verdicts.js';
 
 const providerFailureMessages = {
   provider_timeout: 'The judge did not receive a response in time. Try again later.',
@@ -57,14 +57,14 @@ function pagination(page, limit, totalItems) {
 }
 
 export async function executionDetail(userId, id, submission) {
-  const filter = { userId, _id: id, type: submission ? 'submission' : { $in: ['sample-run', 'custom-run'] } };
+  const filter = { ...ordinaryPracticeMatch, userId, _id: id, type: submission ? 'submission' : { $in: ['sample-run', 'custom-run'] } };
   const job = await Execution.findOne(filter).select(submission ? '+sourceCode' : '-sourceCode').lean();
   if (!job) throw judgeError(404, 'execution_not_found', 'Execution not found.');
   return serializeExecution(job, { detail: true });
 }
 
 export async function submissionHistory(userId, { page, limit, slug, verdict, problemId, language }) {
-  const filter = { userId, type: 'submission' };
+  const filter = { ...ordinaryPracticeMatch, userId, type: 'submission' };
   if (slug) filter.problemSlug = slug;
   if (problemId) filter.problemId = problemId;
   if (language) filter.language = language;
@@ -78,6 +78,7 @@ export async function submissionHistory(userId, { page, limit, slug, verdict, pr
 
 function progressPipeline(userId, problemIds) {
   const filter = {
+    ...ordinaryPracticeMatch,
     userId: new mongoose.Types.ObjectId(userId), type: 'submission', provider: 'jdoodle', status: 'completed',
     $or: [verifiedProgressMatch, practiceCompletionMatch],
   };

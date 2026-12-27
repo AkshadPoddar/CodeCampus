@@ -32,9 +32,10 @@ function publicCase(item, result, verdict, config) {
   };
 }
 
-export async function judgeExecution(job, config, provider, signal, logger = console) {
-  if (!job.totalCases || job.snapshot?.length !== job.totalCases) return stopExecution(job, 'judge_error');
-  const officialLive = job.type === 'submission' && job.provider === 'jdoodle';
+export async function judgeExecution(job, config, provider, signal, logger = console, { clock = () => new Date() } = {}) {
+  const timing = { clock };
+  if (!job.totalCases || job.snapshot?.length !== job.totalCases) return stopExecution(job, 'judge_error', undefined, timing);
+  const officialLive = job.type === 'submission' && job.provider === 'jdoodle' && !job.assessmentContext;
   let passedCases = 0;
   let executedCases = 0;
   let comparedCases = 0;
@@ -46,17 +47,17 @@ export async function judgeExecution(job, config, provider, signal, logger = con
   let sampleFailure;
   const publicCases = [];
   for (const [index, item] of job.snapshot.entries()) {
-    if (signal.aborted) return stopExecution(job, 'judge_error');
-    const permit = await beginCase(job, config);
+    if (signal.aborted) return stopExecution(job, 'judge_error', undefined, timing);
+    const permit = await beginCase(job, config, timing);
     if (permit === 'lost') return false;
-    if (permit === 'provider_quota' || permit === 'global_daily_credits') return stopExecution(job, 'quota_exceeded', permit);
-    if (permit !== 'ready') return stopExecution(job, permit);
-    const timeoutMs = Math.min(config.requestMs, job.leaseExpiresAt.getTime() - Date.now());
+    if (permit === 'provider_quota' || permit === 'global_daily_credits') return stopExecution(job, 'quota_exceeded', permit, timing);
+    if (permit !== 'ready') return stopExecution(job, permit, undefined, timing);
+    const timeoutMs = Math.min(config.requestMs, job.leaseExpiresAt.getTime() - clock().getTime());
     if (timeoutMs <= 0 || signal.aborted) {
       // The reservation was moved to uncertain, but no request was dispatched.
       return recordCase(job, executionResult('judge_error', { credit: 'none' }), {
         status: 'failed', verdict: 'judge_error',
-      }, true);
+      }, true, timing);
     }
     let result;
     try {
@@ -104,11 +105,13 @@ export async function judgeExecution(job, config, provider, signal, logger = con
         countsForProgress,
       });
       if (practiceVerdicts.includes(verdict)) values.gradingMethod = 'output_based';
-      if (countsForProgress) values.gradingMethod = 'verified_execution';
+      if (countsForProgress || (job.assessmentContext && job.type === 'submission' && verifiedSubmissionVerdicts.includes(verdict))) {
+        values.gradingMethod = 'verified_execution';
+      }
       if (verdict === 'quota_exceeded') values.quotaCode = 'provider_quota';
       if (infrastructure && providerFailureReasons.includes(result.errorCode)) values.failureReason = result.errorCode;
     }
-    if (!await recordCase(job, result, values, final)) return false;
+    if (!await recordCase(job, result, values, final, timing)) return false;
     if (final) {
       logger.info('[judge] Execution finished.', { id: String(job._id), provider: job.provider, verdict: values.verdict });
       if (officialLive && successfulVerdicts.includes(values.verdict)) {
@@ -122,7 +125,7 @@ export async function judgeExecution(job, config, provider, signal, logger = con
       return true;
     }
   }
-  return stopExecution(job, 'judge_error');
+  return stopExecution(job, 'judge_error', undefined, timing);
 }
 
 export function startJudgeWorker(config, { databaseReady, logger = console, provider = createJudgeProvider(config) }) {

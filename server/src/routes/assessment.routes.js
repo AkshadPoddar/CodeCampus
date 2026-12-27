@@ -2,6 +2,8 @@ import * as controller from '../controllers/assessment.controller.js';
 import { validateRequest } from '../middleware/validateRequest.js';
 import { institutionParams } from '../validators/institution.validator.js';
 import * as schema from '../validators/assessment.validator.js';
+import { participantsQuery } from '../validators/assessmentAttempt.validator.js';
+import { participants } from '../controllers/assessmentAttempt.controller.js';
 
 const query = (value) => validateRequest(value, 'query');
 const scope = validateRequest(institutionParams, 'params');
@@ -12,6 +14,7 @@ export function mountAssessmentRoutes(router, read, write, admin = false) {
   const base = '/:institutionId/assessments';
   router.get(base, read, scope, query(schema.assessmentListQuery), controller.listAssessments);
   router.get(base + '/:assessmentId', read, assessment, empty, controller.getAssessment);
+  router.get(base + '/:assessmentId/participants', read, assessment, query(participantsQuery), participants);
   if (!admin) {
     router.post(base, write, scope, empty, validateRequest(schema.draftBody), controller.createAssessment);
     router.patch(base + '/:assessmentId', write, assessment, empty, validateRequest(schema.updateDraftBody), controller.updateAssessment);

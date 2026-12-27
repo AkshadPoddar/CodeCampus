@@ -78,7 +78,7 @@ async function replayReview(existing, fingerprint, studentId, revisionId, now, s
 async function officialEvidence(studentId, schedule, problem, body, now, session) {
   if (body.reviewType === 'self-reported') return { submissionSuccessful: null };
   const submissionId = new mongoose.Types.ObjectId(body.submissionId);
-  const scope = { _id: submissionId, userId: studentId, problemId: schedule.problemId };
+  const scope = { _id: submissionId, userId: studentId, problemId: schedule.problemId, assessmentContext: null };
   const evidence = await Execution.collection.findOne(scope, {
     ...readOptions(session), projection: { verdict: 1, revision: 1, createdAt: 1, completedAt: 1 },
   });

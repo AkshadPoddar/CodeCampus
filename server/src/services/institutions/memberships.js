@@ -85,7 +85,7 @@ export function assignCoordinator(actor, institutionId, { email, reason }) {
   });
 }
 
-export function decideRelationship(actor, institutionId, id, role, body) {
+export function decideRelationship(actor, institutionId, id, role, body, { clock = () => new Date() } = {}) {
   const transaction = role === 'student' && body.status === 'revoked' ? assessmentTransaction : institutionTransaction;
   return transaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session, { active: body.status === 'approved' });
@@ -95,7 +95,7 @@ export function decideRelationship(actor, institutionId, id, role, body) {
     checkVersion(record, body.version);
     if (!membershipTransitions[role][record.status]?.includes(body.status)) throw lifecycle();
     const user = await lockAccount(record.userId, role, session, { active: body.status === 'approved' });
-    const now = new Date();
+    const now = clock();
     const fields = { status: body.status, reason: body.reason, decidedBy: actor.id };
     if (body.status === 'approved') {
       if (role === 'student' && record.consentVersion !== policy.consentVersion) throw membershipConflict('Current student consent is required');

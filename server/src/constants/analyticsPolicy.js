@@ -1,4 +1,4 @@
-import { inferredVerdicts, practiceCompletionMatch, practiceVerdicts, verifiedProgressMatch } from '../services/judge/verdicts.js';
+import { inferredVerdicts, ordinaryPracticeMatch, practiceCompletionMatch, practiceVerdicts, verifiedProgressMatch } from '../services/judge/verdicts.js';
 
 export const analyticsPolicy = {
   version: '1',
@@ -73,7 +73,7 @@ export const analyticsPolicy = {
   readinessBands: [[80, 'advanced-practice-progress'], [60, 'progressing'], [40, 'developing'], [0, 'building-foundations']],
 };
 
-export const officialSubmissionMatch = { type: 'submission', operation: 'submission', provider: 'jdoodle' };
+export const officialSubmissionMatch = { ...ordinaryPracticeMatch, type: 'submission', operation: 'submission', provider: 'jdoodle' };
 export const successfulVerdicts = [practiceVerdicts[0], 'accepted'];
 export const infrastructureVerdicts = ['judge_error', 'quota_exceeded'];
 export const pendingOrCancelledStatuses = ['queued', 'running', 'cancelled'];

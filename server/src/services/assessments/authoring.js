@@ -1,6 +1,7 @@
 import { Assessment } from '../../models/assessment.model.js';
 import { AssessmentProblemSnapshot } from '../../models/assessmentProblemSnapshot.model.js';
 import { AssessmentRoster } from '../../models/assessmentRoster.model.js';
+import { AssessmentAttempt } from '../../models/assessmentAttempt.model.js';
 import { Batch } from '../../models/batch.model.js';
 import { InstitutionMembership } from '../../models/institutionMembership.model.js';
 import { Problem } from '../../models/problem.model.js';
@@ -11,7 +12,7 @@ import { auditChange, checkVersion, institutionTransaction, lifecycle, literalSe
 
 let indexes;
 export function ensureAssessmentIndexes() {
-  indexes ??= Promise.all([Assessment, AssessmentProblemSnapshot, AssessmentRoster].map((model) => model.createIndexes()))
+  indexes ??= Promise.all([Assessment, AssessmentProblemSnapshot, AssessmentRoster, AssessmentAttempt].map((model) => model.createIndexes()))
     .catch((error) => { indexes = undefined; throw error; });
   return indexes;
 }

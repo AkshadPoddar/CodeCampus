@@ -5,8 +5,23 @@ import { TestCase } from '../../models/testCase.model.js';
 import { AssessmentProblemSnapshot } from '../../models/assessmentProblemSnapshot.model.js';
 import { assessmentPolicy as policy } from '../../constants/assessmentPolicy.js';
 import { invalidConfiguration } from './authoring.js';
+import { institutionError } from '../institutions/scope.js';
 
 const issue = (message) => invalidConfiguration([{ field: 'problems', message }], 409);
+const frozenFields = ['problemId', 'revision', 'statementVersion', 'testCaseVersion', 'problemNumber', 'title', 'slug',
+  'difficulty', 'topics', 'description', 'constraints', 'inputFormat', 'outputFormat', 'starterCode', 'timeLimitMs',
+  'memoryLimitMb', 'judgeMode', 'languages', 'sampleCases', 'hiddenCases', 'caseCount'];
+export const contentUnavailable = () => institutionError(503, 'assessment_content_unavailable', 'Assessment problem content is unavailable.');
+
+export async function verifiedSnapshot(problem, session) {
+  const snapshot = await AssessmentProblemSnapshot.findOne({ _id: problem.snapshotId, problemId: problem.problemId, revision: problem.revision })
+    .select('+digest +sampleCases +hiddenCases').session(session).lean();
+  if (!snapshot || snapshot.caseCount !== problem.caseCount || !Array.isArray(snapshot.sampleCases) || !Array.isArray(snapshot.hiddenCases) ||
+      snapshot.sampleCases.length !== problem.sampleCount || snapshot.sampleCases.length + snapshot.hiddenCases.length !== snapshot.caseCount) throw contentUnavailable();
+  const content = Object.fromEntries(frozenFields.map((key) => [key, snapshot[key]]));
+  if (createHash('sha256').update(JSON.stringify(content)).digest('hex') !== snapshot.digest) throw contentUnavailable();
+  return snapshot;
+}
 const fields = (problem, cases) => {
   const revision = problem.revision ?? 0;
   const sampleCases = cases.filter(({ visibility }) => visibility === 'sample')

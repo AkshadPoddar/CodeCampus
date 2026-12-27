@@ -54,7 +54,7 @@ export function createInstitution(actor, body) {
   });
 }
 
-export function updateInstitution(actor, institutionId, body) {
+export function updateInstitution(actor, institutionId, body, { clock = () => new Date() } = {}) {
   const transaction = body.status === 'suspended' ? assessmentTransaction : institutionTransaction;
   return transaction(async (session) => {
     const institution = await lockInstitution(institutionId, actor, session, { active: false });
@@ -69,7 +69,7 @@ export function updateInstitution(actor, institutionId, body) {
       fields.verifiedAt = new Date();
     }
     if (fields.status === 'suspended') {
-      fields.suspendedAt = new Date();
+      fields.suspendedAt = clock();
       fields.suspendedBy = actor.id;
     }
     const unset = fields.aisheCode === null ? { aisheCode: 1 } : {};

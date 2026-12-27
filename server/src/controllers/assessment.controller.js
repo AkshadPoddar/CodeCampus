@@ -32,7 +32,7 @@ export async function publish(req, res) {
 }
 export async function cancel(req, res) {
   const { institutionId, assessmentId } = req.validatedParams;
-  const assessment = await lifecycle.cancelAssessment(req.user, institutionId, assessmentId, req.validatedBody);
+  const assessment = await lifecycle.cancelAssessment(req.user, institutionId, assessmentId, req.validatedBody, { clock: req.app.locals.assessmentClock });
   res.json(new ApiResponse('Assessment cancelled', { assessment }));
 }
 export async function archive(req, res) {

@@ -18,6 +18,7 @@ export const verifiedOutcomes = [
 export const verifiedSubmissionVerdicts = verifiedOutcomes.filter((verdict) => verdict !== 'execution_completed');
 export const jobTypes = ['sample-run', 'custom-run', 'submission'];
 export const jobStatuses = ['queued', 'running', 'completed', 'failed', 'cancelled'];
+export const ordinaryPracticeMatch = { assessmentContext: null };
 
 export const verifiedProgressMatch = { countsForProgress: true, verdict: { $in: verifiedSubmissionVerdicts } };
 export const practiceCompletionMatch = {

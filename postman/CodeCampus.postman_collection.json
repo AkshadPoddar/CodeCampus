@@ -16161,6 +16161,2622 @@
           "response": []
         }
       ]
+    },
+    {
+      "name": "Assessment Discovery",
+      "item": [
+        {
+          "name": "Sign in admin",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in admin",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('adminEmail'),password:pm.variables.get('adminPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('admin'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('adminAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in coordinator",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in coordinator",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('coordinatorEmail'),password:pm.variables.get('coordinatorPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('coordinatorAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in phase72OtherCoordinator",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in phase72OtherCoordinator",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('phase72OtherCoordinatorEmail'),password:pm.variables.get('phase72OtherCoordinatorPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('phase72OtherCoordinatorAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in student",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in student",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('studentEmail'),password:pm.variables.get('studentPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('studentAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Sign in secondStudent",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in secondStudent",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('secondStudentEmail'),password:pm.variables.get('secondStudentPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('secondStudentAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Discover upcoming roster event",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments?availability=upcoming",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "availability",
+                  "value": "upcoming"
+                }
+              ]
+            },
+            "description": "Discover upcoming roster event"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(1); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.items[0].id).to.equal(pm.environment.get(\"phase74AssessmentId\")); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read safe event instructions",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}"
+              ]
+            },
+            "description": "Read safe event instructions"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.assessment).not.to.have.property(\"problems\"); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.assessment.availability).to.equal(\"upcoming\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign student has no events",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments"
+              ]
+            },
+            "description": "Foreign student has no events"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(0); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign event unavailable",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}"
+              ]
+            },
+            "description": "Foreign event unavailable"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Administrator cannot discover as student",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments"
+              ]
+            },
+            "description": "Administrator cannot discover as student"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Early attempt rejected",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "start"
+              ]
+            },
+            "description": "Early attempt rejected",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(pm.response.json().code).to.equal(\"assessment_not_started\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Coordinator participant oversight",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase74InstitutionId}}/assessments/{{phase74AssessmentId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase74InstitutionId}}",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "participants"
+              ]
+            },
+            "description": "Coordinator participant oversight"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(1); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.items[0].eligibilityStatus).to.equal(\"eligible\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Administrator participant oversight",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{adminAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase74InstitutionId}}/assessments/{{phase74AssessmentId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "admin",
+                "institutions",
+                "{{phase74InstitutionId}}",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "participants"
+              ]
+            },
+            "description": "Administrator participant oversight"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign coordinator denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase72OtherCoordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase74InstitutionId}}/assessments/{{phase74AssessmentId}}/participants",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase74InstitutionId}}",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "participants"
+              ]
+            },
+            "description": "Foreign coordinator denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assessment Participation",
+      "item": [
+        {
+          "name": "Start eligible attempt",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "start"
+              ]
+            },
+            "description": "Start eligible attempt",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 201', () => pm.response.to.have.status(201));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.attempt.status).to.equal(\"in-progress\"); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.attempt.problems.length).to.equal(1); });",
+                  "pm.test('Assessment assertion 3', () => { const data=pm.response.json().data; pm.expect(data.attempt.deadlineAt).to.equal(pm.environment.get(\"phase74DeadlineAt\")); });",
+                  "pm.environment.set(\"phase74AttemptId\",pm.response.json().data.attempt.id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Idempotent start",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "start"
+              ]
+            },
+            "description": "Idempotent start",
+            "body": {
+              "mode": "raw",
+              "raw": "{}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.attempt.id).to.equal(pm.environment.get(\"phase74AttemptId\")); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.attempt.deadlineAt).to.equal(pm.environment.get(\"phase74DeadlineAt\")); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Resume owned attempt",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessment-attempts",
+                "{{phase74AttemptId}}"
+              ]
+            },
+            "description": "Resume owned attempt"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.attempt.status).to.equal(\"in-progress\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign attempt denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessment-attempts",
+                "{{phase74AttemptId}}"
+              ]
+            },
+            "description": "Foreign attempt denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Client deadline injection rejected",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase74AssessmentId}}/start",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "start"
+              ]
+            },
+            "description": "Client deadline injection rejected",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"deadlineAt\": \"2027-01-01T00:00:00Z\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Read immutable workspace problem",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/problems/{{phase74ProblemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessment-attempts",
+                "{{phase74AttemptId}}",
+                "problems",
+                "{{phase74ProblemId}}"
+              ]
+            },
+            "description": "Read immutable workspace problem"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.problem.revision).to.equal(1); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.problem.sampleTestCases.length).to.equal(1); });",
+                  "pm.environment.set(\"phase74SampleId\",pm.response.json().data.problem.sampleTestCases[0].id);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign workspace denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{secondStudentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/problems/{{phase74ProblemId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessment-attempts",
+                "{{phase74AttemptId}}",
+                "problems",
+                "{{phase74ProblemId}}"
+              ]
+            },
+            "description": "Foreign workspace denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Discover ongoing attempt",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/student/assessments?availability=ongoing",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "student",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "availability",
+                  "value": "ongoing"
+                }
+              ]
+            },
+            "description": "Discover ongoing attempt"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Participant status reflects start",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase74InstitutionId}}/assessments/{{phase74AssessmentId}}/participants?status=in-progress",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase74InstitutionId}}",
+                "assessments",
+                "{{phase74AssessmentId}}",
+                "participants"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": "in-progress"
+                }
+              ]
+            },
+            "description": "Participant status reflects start"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items[0].attemptStatus).to.equal(\"in-progress\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Assessment Execution",
+      "item": [
+        {
+          "name": "Assessment Sample Admission",
+          "item": [
+            {
+              "name": "Hidden sample selector rejected",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-hidden-sample"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/run",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "run"
+                  ]
+                },
+                "description": "Hidden sample selector rejected",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\",\n  \"sampleCaseId\": \"{{phase74HiddenId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Invalid language rejected",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-invalid-language"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Invalid language rejected",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"python\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Admit single sample",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-sample-run"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/run",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "run"
+                  ]
+                },
+                "description": "Admit single sample",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\",\n  \"sampleCaseId\": \"{{phase74SampleId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.status).to.equal(\"queued\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.job.simulated).to.equal(true); });",
+                      "pm.environment.set(\"phase74RunId\",pm.response.json().data.job.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Replay sample admission",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-sample-run"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/run",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "run"
+                  ]
+                },
+                "description": "Replay sample admission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\",\n  \"sampleCaseId\": \"{{phase74SampleId}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.id).to.equal(pm.environment.get(\"phase74RunId\")); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Foreign submission denied",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{secondStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-foreign-submit"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Foreign submission denied",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assessment Submission Admission",
+          "item": [
+            {
+              "name": "Inspect completed sample",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/executions/{{phase74RunId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "executions",
+                    "{{phase74RunId}}"
+                  ]
+                },
+                "description": "Inspect completed sample"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.verdict).to.equal(\"accepted\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.job.cases[0].output).to.equal(\"1\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Admit immutable submission",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-submit-job"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Admit immutable submission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 202', () => pm.response.to.have.status(202));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.status).to.equal(\"queued\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.job.simulated).to.equal(true); });",
+                      "pm.environment.set(\"phase74JobId\",pm.response.json().data.job.id);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Replay submission admission",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-submit-job"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Replay submission admission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.id).to.equal(pm.environment.get(\"phase74JobId\")); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Changed idempotency key payload rejected",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-submit-job"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Changed idempotency key payload rejected",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Different {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(pm.response.json().code).to.equal(\"idempotency_conflict\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "List owned assessment jobs",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/executions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "executions"
+                  ]
+                },
+                "description": "List owned assessment jobs"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(2); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Foreign job detail denied",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{secondStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/executions/{{phase74JobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "executions",
+                    "{{phase74JobId}}"
+                  ]
+                },
+                "description": "Foreign job detail denied"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assessment Deadline and Closure",
+          "item": [
+            {
+              "name": "Late submission denied",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-late-submit"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Late submission denied",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(pm.response.json().code).to.equal(\"attempt_expired\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Exact replay after deadline",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Idempotency-Key",
+                    "value": "phase74-submit-job"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/submit",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "submit"
+                  ]
+                },
+                "description": "Exact replay after deadline",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"problemId\": \"{{phase74ProblemId}}\",\n  \"language\": \"java\",\n  \"sourceCode\": \"class Main {}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.id).to.equal(pm.environment.get(\"phase74JobId\")); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Finish expired attempt with pending submission",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/finish",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "finish"
+                  ]
+                },
+                "description": "Finish expired attempt with pending submission",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.attempt.status).to.equal(\"expired\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.pendingSubmissionCount).to.equal(1); });",
+                      "pm.test('Assessment assertion 3', () => { const data=pm.response.json().data; pm.expect(data.attempt).not.to.have.property(\"problems\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Workspace unavailable after deadline",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/problems/{{phase74ProblemId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "problems",
+                    "{{phase74ProblemId}}"
+                  ]
+                },
+                "description": "Workspace unavailable after deadline"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Terminal sample detail hides output",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/executions/{{phase74RunId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "executions",
+                    "{{phase74RunId}}"
+                  ]
+                },
+                "description": "Terminal sample detail hides output"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job).not.to.have.property(\"cases\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assessment Execution Settlement",
+          "item": [
+            {
+              "name": "Admitted submission settled after deadline",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/executions/{{phase74JobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "executions",
+                    "{{phase74JobId}}"
+                  ]
+                },
+                "description": "Admitted submission settled after deadline"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.job.status).to.equal(\"completed\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.job.verdict).to.equal(\"accepted\"); });",
+                      "pm.test('Assessment assertion 3', () => { const data=pm.response.json().data; pm.expect(data.job.simulated).to.equal(true); });",
+                      "pm.test('Assessment assertion 4', () => { const data=pm.response.json().data; pm.expect(data.job).not.to.have.property(\"sourceCode\"); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Finish replay after settlement",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase74AttemptId}}/finish",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase74AttemptId}}",
+                    "finish"
+                  ]
+                },
+                "description": "Finish replay after settlement",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.attempt.status).to.equal(\"expired\"); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.pendingSubmissionCount).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Ordinary practice history excludes job",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/submissions",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "submissions"
+                  ]
+                },
+                "description": "Ordinary practice history excludes job"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Ordinary submission detail denied",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/submissions/{{phase74JobId}}",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "submissions",
+                    "{{phase74JobId}}"
+                  ]
+                },
+                "description": "Ordinary submission detail denied"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Completed assessment discovery",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments?availability=completed",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments"
+                  ],
+                  "query": [
+                    {
+                      "key": "availability",
+                      "value": "completed"
+                    }
+                  ]
+                },
+                "description": "Completed assessment discovery"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.length).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ]
+        }
+      ],
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase74FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ]
     }
   ]
 }

@@ -15,7 +15,7 @@ export async function showInstitution(req, res) {
   res.json(new ApiResponse('Institution', { institution }));
 }
 export async function editInstitution(req, res) {
-  const institution = await institutions.updateInstitution(req.user, req.validatedParams.institutionId, req.validatedBody);
+  const institution = await institutions.updateInstitution(req.user, req.validatedParams.institutionId, req.validatedBody, { clock: req.app.locals.assessmentClock });
   res.json(new ApiResponse('Institution updated', { institution }));
 }
 export async function listCoordinators(req, res) {
@@ -35,7 +35,7 @@ export async function listMemberships(req, res) {
 }
 export async function editMembership(req, res) {
   const { institutionId, membershipId } = req.validatedParams;
-  const membership = await memberships.decideRelationship(req.user, institutionId, membershipId, 'student', req.validatedBody);
+  const membership = await memberships.decideRelationship(req.user, institutionId, membershipId, 'student', req.validatedBody, { clock: req.app.locals.assessmentClock });
   res.json(new ApiResponse('Student membership updated', { membership }));
 }
 export async function listAudit(req, res) {

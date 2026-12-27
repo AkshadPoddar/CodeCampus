@@ -7,8 +7,85 @@
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
 - [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
-- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1 and 7.2 complete (institutional foundation final acceptance PASS, December 24, 2026); 7.3 final re-audit PASS after F-01 remediation (December 25, 2026), user approval and commit pending; 7.4–7.8 await approval and implementation.
+- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1–7.3 complete and committed (7.3 F-01 final re-audit PASS, commit 566ca2c). Milestone 7.4 final re-audit PASS after focused remediation of 7.4-F-01 (20/20 mandatory criteria, 9/9 plan gates). User approval and commit remain pending. Milestones 7.5–7.8 await approval and implementation.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 7.4 — Assessment attempts, submissions and judging
+
+December 26, 2026. Started on the clean `feature/phase-7-contests-and-coordinator` branch at `566ca2c` (committed, audited 7.3 with F-01 resolved). The user approved Milestone 7.4. Implemented the AssessmentAttempt collection and explicit indexes, immutable assessmentContext on existing Execution, all twelve approved discovery/attempt/workspace/execution/finish/participant routes, half-open server timing, frozen roster/current approval generation checks, role and owner scope, single globally active attempt, exact immutable snapshot digest verification and the existing mock judge. Publication, institutional changes, attempt and execution mutations retain JudgeGate-first transaction discipline. The worker transfers exact held credits to jobs, settles consumed/uncertain/unused units, returns unused credits only to still-active eligible attempts, and releases unallocated balances on closure. The F-01 rotating window sweep is preserved and bounded attempt expiry/inactivity recovery also covers fully allocated holds. All ordinary practice, revision/track/planner and analytics evidence excludes assessmentContext. No live activation, results, scoring, rankings, analytics or frontend implementation.
+
+The [Milestone 7.4 implementation and verification guide](ASSESSMENT_PARTICIPATION.md) records the exact endpoint inventory, permissions, models/indexes, transaction ordering, accounting, checkpoint verification, all 20 mandatory and 9 approved plan acceptance gates, complete file inventory and safe cleanup.
+
+### Actual automated verification
+
+Created a new verification-owned MongoDB Community 8.0.38 single-node writable primary `phase74qa` on 127.0.0.1:27974 after verifying the port was unused. All backend and Newman database fixtures used unique disposable databases on this primary. Initial focused 23-test suite passed; expanded 212-test suite passed. The first full run was 618/619 because the existing analytics policy test expected the old exact match; strengthened its assertion to include the required assessmentContext-null guard. Subsequent full runs passed 620/620. Aligned internal controlled-clock test injection across admission and worker settlement, then added final distinct-key, revocation/suspension contention and inactive fully allocated recovery cases. The final full suite and final 7.4 Newman passed:
+
+| Verification | Passed | Failed / skipped / pending |
+| --- | ---: | ---: |
+| Milestone 7.4 tests within full run | 39 (4 unit, 35 real isolated integration) | 0 |
+| Expanded earlier focused eight-file assessment/institution/judge run | 212 | 0 |
+| Full sequential backend, `--maxWorkers=1` | 624 across 31 files | 0 |
+| Milestone 7.4 Newman | 44 requests, 229 assertions, 44 tests, 70 pre-request scripts | 0 |
+| Milestone 7.3 Newman regression | 42 requests, 196 assertions, 42 tests, 46 pre-request scripts | 0 |
+| Milestone 7.2 Newman regression | 68 requests, 331 assertions, 68 tests, 73 pre-request scripts | 0 |
+| Phase 6 Newman regression | 73 requests, 267 assertions, 73 tests, 74 pre-request scripts | 0 |
+| Postman export validation | 333 requests, all 12/13/23/25 corresponding routes | 0 |
+| Prior frontend evidence reused | 101 frontend tests, lint and production build passed | 0 |
+| Git whitespace, credential, artifact review | Passed | 0 |
+
+Final full backend run took 102.32 seconds. The new tests are included in the full total alongside the prior 585; the focused run is a subset. No client or dependency changes, so the earlier verified frontend tests/lint/build were not rerun. The previously observed Monaco chunk-size and Newman DEP0176 warnings remain. Automated Newman uses actual HTTP authentication and a server-only synthetic clock with mock provider calls, no production test route. First runner attempt encountered MongoExpiredSessionError during initialization/cleanup; its known orphan contained only an empty batches collection and was removed on the verified disposable instance. Sequential index initialization recovered the runner.
+
+The fresh 7.4 runner verified one assessment, one owned expired attempt with exact start/deadline/finish, one snapshot and one frozen roster; two distinct settled simulated jobs (one sample/one submission), receipt/admission/claim/completion ordering; initial hold 5, remaining 0; two ledgers each reserved 0, consumed 3, uncertain 0; two rate buckets, two assessment audits, no negative balances or duplicate jobs and three simulated calls. Actual explain used the unique assessment/student index, context attempt index and existing ordinary practice history index (one document examined for each; zero ordinary records returned). The prior 7.3/7.2/Phase 6 runner invariants passed again. F-01, hidden case protections, deadline, institutional races, provider failure and rollback tests passed. Manual Postman Desktop remains optional and unverified; no cause for the earlier import/auth issues is asserted.
+
+All test and runner databases were removed. Before cleanup the verified replica set had only admin, config and local; exact verification-owned process PID 7688 and directory `.cache/phase74-mongo-542b3e520acf437d887280ee88b9b6f3` were checked, stopped and removed; port 27974 no longer listened. No unrelated data or Atlas operations, zero live JDoodle requests, no real .env or dependency changes, no commit/push/merge/PR.
+
+**Implementation-ready PASS: 20/20 mandatory requirements and 9/9 exact approved Phase 7 plan gates.** No mandatory implementation blocker. Independent final acceptance audit and explicit user approval remain pending; Milestone 7.5 has not started.
+
+### Independent final acceptance audit — December 26, 2026
+
+**FAIL — 19/20 mandatory criteria, 9/9 approved Phase 7 plan criteria.** One medium-severity finding, no critical, high or low findings. The implementation-ready assessment above is historical evidence. The [independent Milestone 7.4 audit](MILESTONE_7_4_AUDIT.md) records the criterion-by-criterion decision, full repository review, independent probes and remediation proposal.
+
+7.4-F-01 affects both authorized staff participant endpoints. In a synthetic published event with one unstarted frozen roster member, after the event ended and the worker released its hold, an admin revoked the member's institutional approval. The coordinator's not-started count changed from 1 to 0 and both coordinator/admin withdrawn filters returned 1. The stored withdrawal time and reason remained null, the returned status was withdrawn with null withdrawnAt, and the actual roster count and hold remained 1 and 0 respectively. `listParticipants` uses current ineligibility rather than the historic withdrawal fact for closed events. This violates the historical participant classification contract. No authorization or accounting bypass was demonstrated. The valid lifecycle transitions criterion fails. Focused remediation requires explicit user approval.
+
+| Fresh independent audit verification | Actual result |
+| --- | --- |
+| Targeted backend, four files | 71/71 (4 attempt unit, 35 attempt integration, 26 authoring integration, 6 analytics policy), 24.79s |
+| Milestone 7.4 Newman | 44 requests, 229 assertions, 44 response scripts, 70 pre-request scripts, zero failed or pending |
+| Postman validator | 333 requests and all twelve approved 7.4 endpoints |
+| Direct endpoint security matrix | 12 anonymous 401s, 12 wrong-role 403s, 10 foreign scope/ID 404s. NoSQL injection and mass assignment returned 400. |
+| Transient transaction retry at exact deadline | `attempt_expired` after one insertion attempt and three clock reads. Zero jobs/counter writes, hold 5, both ledgers reserved 5. |
+| Terminal settlement vs cancellation, duplicate callback | Cancellation 200, settlement true, duplicate false. Both ledgers 0 reserved / 1 consumed / 0 uncertain. |
+| Concurrent deactivation and admission; worker claim vs cancellation | Deactivation won, admission and stale JWT 401, worker cancelled attempt and both ledgers zero. Previously admitted job claimed concurrently with cancellation settled with 2 consumed, 0 reserved/uncertain in both ledgers. |
+| Historical participant classification | FAIL, 7.4-F-01 as described above |
+| Milestone 7.3 F-01 worker recovery regression | PASS (seven fresh current/future/expired/rotation/concurrent/rollback cases within targeted run) |
+
+The previously verified full backend 624/624, earlier 7.3/7.2/Phase 6 Newman, and prior frontend 101/101/lint/build results remain valid for their tested scenarios. No full regression was repeated. The prior analytics assertion change was confirmed to strengthen the exact official practice predicate with assessmentContext null. The earlier Newman MongoExpiredSessionError was addressed by sequential fixture index initialization and the fresh runner passed. Exact origin of the earlier session error and Desktop import/authentication issues remains unconfirmed. Optional Postman Desktop remains unverified. Production load and network-level unknown commit acknowledgement faults were not exercised.
+
+The audit-owned writable replica `phase74audit` was verified on 127.0.0.1:27974, with unique test and probe databases all removed before shutdown. Only admin, config and local remained. Verified the exact audit-owned PID 33480 and directory `.cache/phase74-audit-mongo-f489e8203ef647cb9c9e945a51e1fdc2`, stopped the matching process, confirmed the listener closed and removed only that directory. Git review found no real .env, credential, frontend, dependency, or generated-artifact changes. No live JDoodle calls, Atlas operations, production code changes, commit, push, merge or PR. User acceptance and commit remain pending remediation and re-audit. Milestone 7.5 has not started.
+
+### Focused 7.4-F-01 remediation and final re-audit — December 27, 2026
+
+The user approved the focused historical classification fix. Before production changes, an independent isolated API reproduction showed both staff views changed from eligible/not-started 1/withdrawn 0 to withdrawn/not-started 0/withdrawn 1 after the event ended and membership was revoked. Stored withdrawal time/reason were null, frozen roster remained identical and both ledgers were zero after the worker released the five-credit hold. Two new exact/post-end regression cases failed as expected on the original implementation.
+
+Changed only the participant reporting projection in `server/src/services/assessments/participation.js` to use the existing applicable `withdrawal` or persisted `withdrawnAt`. Current student authorization still uses live eligibility checks. Added ten isolated regression cases in `server/tests/assessmentAttemptIntegration.test.js` for historical boundaries, submitted and expired attempt/execution history, real upcoming and active withdrawal, repeat revocation/reapproval, deactivation, suspension, mixed-roster pagination, concurrent historical reads and worker recovery. The corrected independent API probe confirmed both staff views remain eligible with not-started 1 and withdrawn 0, historical roster/withdrawal/ledger records unchanged, and real active withdrawal continues to cancel the attempt and reject a new submission. No schema, route, ledger or provider logic changes were necessary.
+
+| Verification after remediation | Actual result |
+| --- | --- |
+| New selected integration regressions | 10/10 PASS (35 intentionally unselected) |
+| Nine-file focused backend suite | 233/233 PASS, 59.45 seconds |
+| Full backend regression with `--maxWorkers=1` | 634/634 across 31 files, 107.99 seconds |
+| Milestone 7.4 Newman | 44 requests, 229 assertions, 44 response scripts, 70 pre-request scripts, zero failed or pending |
+| Milestone 7.3 Newman | 42 requests, 196 assertions, 42 response scripts, 46 pre-request scripts, zero failed or pending |
+| Milestone 7.2 Newman | 68 requests, 331 assertions, 68 response scripts, 73 pre-request scripts, zero failed or pending |
+| Postman export validation | 333 requests, all approved milestone routes and scripts |
+| 7.3 F-01 actual worker recovery regression | PASS, all seven worker claim cases within focused and full suites |
+| Independent original reproduction after fix and active withdrawal probe | PASS |
+
+The backend count increased by ten from 624, and the three Newman runner invariants passed again. Postman exports and frontend source/dependencies were unchanged. Prior Phase 6 Newman 73/267 and frontend 101 tests/lint/build remain valid as unaffected verification evidence. The initial mixed-roster regression setup was corrected to specify the existing two-person participation limit, after which all ten new tests passed. Existing Newman DEP0176 and prior optional unverified Desktop follow-up remain. The [full final re-audit](MILESTONE_7_4_AUDIT.md#focused-remediation-and-final-re-audit--december-27-2026) records the original failure, before/after facts, each of the 20 mandatory and 9 plan gates, commands and cleanup.
+
+The remediation-owned `phase74qa` loopback replica on port 27974 was verified writable, with only admin, config and local remaining after the unique synthetic fixture databases were dropped. Verified exact owned PID 24308 and path `.cache/phase74-remediation-mongo-fe8e7523105d4cdba4447bc4b2f19e8a`, waited for process exit, confirmed the listener closed and removed only the exact owned directory. Temporary probe script removed. Git whitespace and redacted credential review passed over 42 milestone files, with no staged, unexpected artifact, frontend, dependency or real .env paths and all 72 sensitive/fixture environment entries blank. Zero Atlas operations and zero live JDoodle credits. No commit, push, merge, PR or Milestone 7.5 work.
+
+**Final re-audit PASS — 20/20 mandatory criteria, 9/9 approved plan criteria, 7.4-F-01 resolved. Zero remaining findings or mandatory blockers.** Ready for explicit user approval and commit. No user acceptance or Git commit has been marked completed.
 
 ## Milestone 7.3 — Assessment authoring and management
 
