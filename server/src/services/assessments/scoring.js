@@ -5,6 +5,7 @@ import { attemptDeadline } from './attemptPolicy.js';
 
 export const evidenceStatuses = ['assessable', 'incomplete', 'no-evidence', 'cancelled'];
 export const corruptEvidence = () => institutionError(409, 'invalid_transition', 'Assessment evidence is inconsistent.');
+export const scoringJobFields = 'userId problemId revision language type operation provider assessmentContext status verdict completedAt totalCases executedCases passedCases comparedCases matchedCases verifiedCases gradingMethod failureReason quotaCode';
 const pendingStatuses = ['queued', 'running'];
 const simulatedFailures = ['wrong_answer', 'compilation_error', 'runtime_error', 'time_limit_exceeded',
   'memory_limit_exceeded', 'output_limit_exceeded'];

@@ -22,7 +22,9 @@ Milestone 7.3 implements coordinator assessment drafts, scoped administrator ove
 
 Milestone 7.4 implements student assessment discovery, server-timed attempts, immutable snapshot submissions and single-sample runs through the existing simulated judge and shared credit ledger. Assessment execution is isolated from ordinary practice and learning progress. Staff have scoped participant oversight. The [assessment participation guide](docs/ASSESSMENT_PARTICIPATION.md) covers the 12 routes, transaction and recovery behavior, and isolated Newman verification.
 
-Milestone 7.5 adds deterministic full-problem scoring, competition rankings, immutable finalized result records, controlled release and scoped result/leaderboard APIs. The [assessment results guide](docs/ASSESSMENT_RESULTS.md) covers the ten routes, evidence rules, historical integrity, verification and cleanup. Institutional analytics and frontend assessment integration remain planned for later milestones.
+Milestone 7.5 adds deterministic full-problem scoring, competition rankings, immutable finalized result records, controlled release and scoped result/leaderboard APIs. The [assessment results guide](docs/ASSESSMENT_RESULTS.md) covers the ten routes, evidence rules, historical integrity, verification and cleanup.
+
+Milestone 7.6 adds backend coordinator analytics for overview, topic/difficulty evidence, readiness, assessment performance, individual students and batch comparison. Current practice scope and historical frozen assessment denominators remain distinct, and sparse comparative metrics are suppressed. The [coordinator analytics guide](docs/COORDINATOR_ANALYTICS.md) documents all seven approved contract routes and the isolated `Coordinator Analytics` Postman folder, verified by `node server/tests/manual/phase76Postman.js` on a disposable loopback replica. Frontend assessment integration remains planned for 7.7.
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.

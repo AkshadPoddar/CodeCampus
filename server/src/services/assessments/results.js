@@ -12,7 +12,7 @@ import { loadParticipation, ownedParticipation, stateFor, serverClock } from './
 import { inspectRoster, releaseAssessmentHolds } from './holds.js';
 import { verifiedSnapshot } from './snapshots.js';
 import { settleExpiredExecutions } from '../judge/queue.js';
-import { compareResults, corruptEvidence, rankResults, scoreAttempt } from './scoring.js';
+import { compareResults, corruptEvidence, rankResults, scoreAttempt, scoringJobFields } from './scoring.js';
 
 const jobCap = policy.maxParticipants * policy.maxProblems * 3;
 const eventJobCap = policy.maxParticipants * policy.maxProblems * 5;
@@ -37,7 +37,7 @@ async function provisionalRows(event, now, session) {
   const attempts = states.filter(({ effective }) => effective);
   if (attempts.length !== await AssessmentAttempt.countDocuments({ assessmentId: event._id }).session(session)) throw corruptEvidence();
   const jobs = await Execution.find({ ...eventJobs(event), type: 'submission' }).limit(jobCap + 1)
-    .select('userId problemId revision language type operation provider assessmentContext status verdict completedAt totalCases executedCases passedCases comparedCases matchedCases verifiedCases gradingMethod failureReason quotaCode')
+    .select(scoringJobFields)
     .session(session).lean();
   if (jobs.length > jobCap) throw corruptEvidence();
   const byAttempt = new Map(attempts.map(({ effective }) => [String(effective._id), []]));

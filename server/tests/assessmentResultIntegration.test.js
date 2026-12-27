@@ -104,6 +104,47 @@ describe.skipIf(!port)('Milestone 7.5 isolated assessment results', () => {
     if (disposable && mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();
     await mongoose.disconnect();
   });
+  it('7.6-F-03 classifies actual provisional assessment evidence consistently in all coordinator summaries', async () => {
+    const prefix = '/coordinator/institutions/' + org.id;
+    const batch = (await call('post', prefix + '/batches', 'coordinator').send({ name: 'Evidence batch' }).expect(201)).body.data.batch;
+    for (const name of ['student', 'second', 'third']) {
+      await call('post', prefix + '/batches/' + batch.id + '/students', 'coordinator').send({ studentId: actors[name].id }).expect(201);
+    }
+    const event = await publish({ submissionsPerProblem: 1, sampleRunsPerProblem: 0 }); now = startAt;
+    const a = await start(event, 'student'); await finish(a, 'student').expect(200);
+    const b = await start(event, 'second'); await submit(b, 'second').expect(202);
+    await worker(() => executionResult('judge_error', { credit: 'uncertain', errorCode: 'provider_response' })); await finish(b, 'second').expect(200);
+    const c = await start(event, 'third'); await submit(c, 'third').expect(202); await finish(c, 'third').expect(200);
+    now = new Date(+endAt + 1);
+    const facts = async () => Object.fromEntries(await Promise.all([Assessment, AssessmentAttempt, AssessmentRoster, AssessmentResult,
+      AssessmentProblemSnapshot, Execution, JudgeUsage, InstitutionalAudit].map(async (model) => [model.collection.name, await model.collection.find({}).sort({ _id: 1 }).toArray()])));
+    const before = await facts();
+    const authoritative = await readResults(event);
+    expect(authoritative.items.map(({ evidenceStatus }) => evidenceStatus).sort()).toEqual(['incomplete', 'no-evidence', 'pending']);
+    expect(authoritative.pendingSubmissionCount).toBe(1);
+    const get = async (path) => (await call('get', prefix + path, 'coordinator').expect(200)).body.data;
+    const item = (await get('/analytics/assessments')).items.find(({ assessmentId }) => assessmentId === event.id);
+    console.info('F-03 staff/analytics', JSON.stringify({ staff: authoritative.items.map(({ evidenceStatus }) => evidenceStatus), analytics: [item.pendingCount, item.incompleteCount, item.noEvidenceCount] }));
+    const expected = { pendingCount: 1, incompleteCount: 1, noEvidenceCount: 1, rankableCount: 0, unassessedCount: 3 };
+    expect(item).toMatchObject({ ...expected, eligibleCount: 3, startedCount: 3, completionRate: 100, meanPercentage: null });
+    const simulated = (rows) => rows.find(({ gradingMode }) => gradingMode === 'simulated');
+    expect(simulated((await get('/dashboard/overview')).scoreByMode)).toMatchObject(expected);
+    expect(simulated((await get('/analytics/batches')).items.find(({ batchId }) => batchId === batch.id).scoreByMode)).toMatchObject(expected);
+    for (const [owner, field] of [['student', 'noEvidenceCount'], ['second', 'incompleteCount'], ['third', 'pendingCount']]) {
+      const personal = simulated((await get('/students/' + actors[owner].id + '/analytics')).institutionalAssessments);
+      expect(personal).toMatchObject({ rankableCount: 0, unassessedCount: 1, [field]: 1 });
+      expect(personal.latestResults).toEqual([]);
+    }
+    expect(await facts()).toEqual(before);
+    const completed = await finalize(event);
+    expect(completed.resultStatus).toBe('finalized');
+    const stored = await readResults(event);
+    expect(stored.items.map(({ evidenceStatus }) => evidenceStatus).sort()).toEqual(['incomplete', 'incomplete', 'no-evidence']);
+    const afterFinalization = await facts();
+    const finalItem = (await get('/analytics/assessments')).items.find(({ assessmentId }) => assessmentId === event.id);
+    expect(finalItem).toMatchObject({ pendingCount: 0, incompleteCount: 2, noEvidenceCount: 1, rankableCount: 0, unassessedCount: 3 });
+    expect(await facts()).toEqual(afterFinalization);
+  });
   it('calculates provisional and finalized results and preserves immutable evidence and exact holds', async () => {
     const { event, attempt } = await begin();
     await action(event, 'finalize').expect(409);
@@ -182,7 +223,12 @@ describe.skipIf(!port)('Milestone 7.5 isolated assessment results', () => {
     expect(provisional.items.map(({ rank, totalScore }) => [rank, totalScore])).toEqual([[1, 100], [1, 100], [3, 0]]);
     await call('get', board(event)).expect(409);
     expect((await call('get', student(attempts.student) + '/result').expect(200)).body.data).toMatchObject({ available: false, resultStatus: 'pending' });
-    now = endAt; await finalize(event);
+    now = endAt;
+    const provisionalAnalytics = await call('get', '/coordinator/institutions/' + org.id + '/analytics/assessments', 'coordinator')
+      .query({ to: new Date(+endAt + 1).toISOString() }).expect(200);
+    expect(provisionalAnalytics.body.data.items[0]).toMatchObject({ eligibleCount: 3, startedCount: 3, pendingCount: 0,
+      incompleteCount: 0, noEvidenceCount: 0, rankableCount: 0, unassessedCount: 3, meanPercentage: null });
+    await finalize(event);
     expect((await call('get', student(attempts.student) + '/result').expect(200)).body.data).toMatchObject({ available: false, resultStatus: 'unreleased' });
     const [first, replay] = await Promise.all([release(event), release(event, 'admin')]); expect(first).toEqual(replay);
     expect(await InstitutionalAudit.countDocuments({ action: 'assessment-results-released' })).toBe(1);
@@ -231,6 +277,10 @@ describe.skipIf(!port)('Milestone 7.5 isolated assessment results', () => {
     expect(await AssessmentResult.countDocuments()).toBe(1);
     expect((await call('get', staff(event, 'admin') + '/leaderboard', 'admin').expect(200)).body.data.items).toEqual([]);
     await call('post', staff(event, 'admin') + '/archive', 'admin').send({ version: event.version + 2, reason: 'Archive cancellation' }).expect(200);
+    now = new Date(+endAt + 1);
+    const analytics = await call('get', '/coordinator/institutions/' + org.id + '/analytics/assessments', 'coordinator').expect(200);
+    expect(analytics.body.data.items[0]).toMatchObject({ cancelled: true, eligibleCount: 3, startedCount: 1, cancelledCount: 1,
+      pendingCount: 0, incompleteCount: 0, noEvidenceCount: 0, rankableCount: 0, unassessedCount: 3, meanPercentage: null });
   });
   it('rejects unauthorized routes, foreign IDs, stale coordinator and client scores', async () => {
     const { event, attempt } = await begin(); now = endAt;

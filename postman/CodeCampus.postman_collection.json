@@ -20874,6 +20874,1568 @@
           ]
         }
       ]
+    },
+    {
+      "name": "Coordinator Analytics",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase76FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Sign in coordinator for analytics",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              },
+              {
+                "key": "Origin",
+                "value": "{{frontendOrigin}}"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Sign in coordinator for analytics",
+            "body": {
+              "mode": "raw",
+              "raw": "{{authBody}}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('coordinatorEmail'),password:pm.variables.get('coordinatorPassword')}));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                  "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); });",
+                  "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                  "pm.environment.set('coordinatorAccessToken',pm.response.json().data.accessToken);"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Institution dashboard overview",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/dashboard/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "dashboard",
+                "overview"
+              ]
+            },
+            "description": "Institution dashboard overview"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.cohortCount).to.eql(4); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.activeStudents).to.eql(3); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.inactiveStudents).to.eql(1); });",
+                  "pm.test('Analytics assertion 4', () => { const data = pm.response.json().data; pm.expect(data.upcomingAssessments).to.eql(1); });",
+                  "pm.test('Analytics assertion 5', () => { const data = pm.response.json().data; pm.expect(data.conductedAssessments).to.eql(4); });",
+                  "pm.test('Analytics assertion 6', () => { const data = pm.response.json().data; pm.expect(data.cancelledAssessments).to.eql(1); });",
+                  "pm.test('Derived historical mean withheld', () => { const data = pm.response.json().data; pm.expect(data.scoreByMode.find(r=>r.gradingMode==='simulated')).to.include({rankableCount:4,meanPercentage:null,suppressed:true}); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Topic pooled practice analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ]
+            },
+            "description": "Topic pooled practice analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays').pooledPracticeAccuracy).to.eql(53.125); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays').assessedCount).to.eql(3); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays').unassessedCount).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Difficulty analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/difficulty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "difficulty"
+              ]
+            },
+            "description": "Difficulty analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.difficulty==='easy').uniqueCompletions).to.eql(6); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.difficulty==='easy').verifiedCompletions).to.eql(1); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Readiness distribution",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/readiness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "readiness"
+              ]
+            },
+            "description": "Readiness distribution"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.assessedCount).to.eql(3); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.unassessedCount).to.eql(1); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.distribution.reduce((a,r)=>a+r.count,0)).to.eql(4); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Assessment mode and frozen evidence analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ]
+            },
+            "description": "Assessment mode and frozen evidence analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical').eligibleCount).to.eql(5); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical').scoreBins.map(r=>r.count)).to.eql([null,null,null,null]); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.modeTotals.find(r=>r.gradingMode==='verified').meanPercentage).to.eql(75); });",
+                  "pm.test('Analytics assertion 4', () => { const data = pm.response.json().data; pm.expect(data.modeTotals.find(r=>r.gradingMode==='output-based-practice').meanPercentage).to.eql(null); });",
+                  "pm.test('Former singleton complement withheld', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical')).to.include({rankableCount:4,meanPercentage:null,suppressed:true}); });",
+                  "pm.test('Valid verified score distribution', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Verified fixture').scoreBins.map(r=>r.count)).to.eql([0,0,1,2]); });",
+                  "pm.test('Valid verified topic points', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Verified fixture').topicPerformance.find(r=>r.topic==='arrays')).to.include({earnedPoints:225,assessablePoints:300,percentage:75}); });",
+                  "pm.test('Authoritative pending and incomplete counts', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Pending')).to.include({pendingCount:1,cancelledCount:1,incompleteCount:0,noEvidenceCount:0}); pm.expect(data.items.find(r=>r.title==='Output based')).to.include({pendingCount:0,incompleteCount:1,noEvidenceCount:1}); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Individual student analytics",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/students/{{phase76StudentId}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "students",
+                "{{phase76StudentId}}",
+                "analytics"
+              ]
+            },
+            "description": "Individual student analytics"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.practice.completedProblems).to.eql(5); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.batches.length).to.eql(2); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.primaryTrack.progressPercentage).to.eql(100); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Batch analytics overlap",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/batches",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "batches"
+              ]
+            },
+            "description": "Batch analytics overlap"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.cohortCount).to.eql(4); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.map(r=>r.approvedStudents)).to.eql([2,3]); });",
+                  "pm.test('Frozen batch complement protected', () => { const data = pm.response.json().data; pm.expect(data.items[0].scoreByMode.find(r=>r.gradingMode==='simulated')).to.include({rankableCount:3,meanPercentage:null,suppressed:true}); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Small batch topic privacy",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics?batchId={{phase76BatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{phase76BatchId}}"
+                }
+              ]
+            },
+            "description": "Small batch topic privacy"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.cohortCount).to.eql(2); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays').pooledPracticeAccuracy).to.eql(null); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays').suppressed).to.eql(true); });",
+                  "pm.test('Suppressed ratio inputs unavailable', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.topic==='arrays')).to.include({eligibleSubmissions:null,successfulSubmissions:null}); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Small batch difficulty privacy",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/difficulty?batchId={{phase76BatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "difficulty"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{phase76BatchId}}"
+                }
+              ]
+            },
+            "description": "Small batch difficulty privacy"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Small cohort count', () => pm.expect(pm.response.json().data.cohortCount).to.equal(2));",
+                  "pm.test('Difficulty score and ratio inputs withheld', () => { const row=pm.response.json().data.items.find(r=>r.difficulty==='easy'); pm.expect(row).to.include({assessedCount:2,uniqueCompletions:3,verifiedCompletions:1,pooledAccuracy:null,successfulSubmissions:null,eligibleSubmissions:null,suppressed:true}); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Frozen batch history",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?batchId={{phase76BatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{phase76BatchId}}"
+                }
+              ]
+            },
+            "description": "Frozen batch history"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical').eligibleCount).to.eql(4); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical').startedCount).to.eql(3); });",
+                  "pm.test('Frozen score counts retained with privacy', () => { const data = pm.response.json().data; pm.expect(data.items.find(r=>r.title==='Simulated historical')).to.include({rankableCount:3,meanPercentage:null,suppressed:true}); pm.expect(data.items.find(r=>r.title==='Simulated historical').scoreBins.map(r=>r.count)).to.eql([null,null,null,null]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Empty institution",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76EmptyInstitutionId}}/dashboard/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76EmptyInstitutionId}}",
+                "dashboard",
+                "overview"
+              ]
+            },
+            "description": "Empty institution"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.cohortCount).to.eql(0); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.approvedStudents).to.eql(0); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.scoreByMode[0].meanPercentage).to.eql(null); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Date range inclusive from exclusive to",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?from={{phase76From}}&to={{phase76To}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "{{phase76From}}"
+                },
+                {
+                  "key": "to",
+                  "value": "{{phase76To}}"
+                }
+              ]
+            },
+            "description": "Date range inclusive from exclusive to"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.map(r=>r.title)).to.eql([\"Output based\",\"Simulated historical\"]); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Verified filter",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?gradingMode=verified",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "gradingMode",
+                  "value": "verified"
+                }
+              ]
+            },
+            "description": "Verified filter"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.length).to.eql(1); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.modeTotals.length).to.eql(1); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.items[0].gradingMode).to.eql(\"verified\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Stable pagination",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?page=2&limit=1",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "2"
+                },
+                {
+                  "key": "limit",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Stable pagination"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));",
+                  "pm.test('Analytics assertion 1', () => { const data = pm.response.json().data; pm.expect(data.items.length).to.eql(1); });",
+                  "pm.test('Analytics assertion 2', () => { const data = pm.response.json().data; pm.expect(data.pagination.totalItems).to.eql(5); });",
+                  "pm.test('Analytics assertion 3', () => { const data = pm.response.json().data; pm.expect(data.items[0].title).to.eql(\"Output based\"); });"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign institution denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76ForeignInstitutionId}}/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76ForeignInstitutionId}}",
+                "analytics",
+                "topics"
+              ]
+            },
+            "description": "Foreign institution denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign student denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/students/{{phase76ForeignStudentId}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "students",
+                "{{phase76ForeignStudentId}}",
+                "analytics"
+              ]
+            },
+            "description": "Foreign student denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Former student denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/students/{{phase76FormerStudentId}}/analytics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "students",
+                "{{phase76FormerStudentId}}",
+                "analytics"
+              ]
+            },
+            "description": "Former student denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Archived batch denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics?batchId={{phase76ArchivedBatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{phase76ArchivedBatchId}}"
+                }
+              ]
+            },
+            "description": "Archived batch denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Foreign batch denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics?batchId={{phase76ForeignBatchId}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "{{phase76ForeignBatchId}}"
+                }
+              ]
+            },
+            "description": "Foreign batch denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid identifier",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics?batchId=bad",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "batchId",
+                  "value": "bad"
+                }
+              ]
+            },
+            "description": "Invalid identifier"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid UTC window",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?from=2026-01-01T00:00:00Z&to=2026-12-27T00:00:00Z",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "2026-01-01T00:00:00Z"
+                },
+                {
+                  "key": "to",
+                  "value": "2026-12-27T00:00:00Z"
+                }
+              ]
+            },
+            "description": "Invalid UTC window"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid mode",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?gradingMode=mixed",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "gradingMode",
+                  "value": "mixed"
+                }
+              ]
+            },
+            "description": "Invalid mode"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Invalid limit",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/assessments?limit=26",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "assessments"
+              ],
+              "query": [
+                {
+                  "key": "limit",
+                  "value": "26"
+                }
+              ]
+            },
+            "description": "Invalid limit"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Operator query rejected",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{coordinatorAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics?batchId[$ne]=x",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ],
+              "query": [
+                {
+                  "key": "batchId[$ne]",
+                  "value": "x"
+                }
+              ]
+            },
+            "description": "Operator query rejected"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Wrong role denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{studentAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/topics",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "topics"
+              ]
+            },
+            "description": "Wrong role denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Revoked assignment denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase76RevokedAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/readiness",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "readiness"
+              ]
+            },
+            "description": "Revoked assignment denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Stale inactive account token denied",
+          "request": {
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{phase76InactiveAccessToken}}",
+                  "type": "string"
+                }
+              ]
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/dashboard/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "dashboard",
+                "overview"
+              ]
+            },
+            "description": "Stale inactive account token denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        },
+        {
+          "name": "Anonymous denied",
+          "request": {
+            "auth": {
+              "type": "noauth"
+            },
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase76InstitutionId}}/analytics/difficulty",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "api",
+                "v1",
+                "coordinator",
+                "institutions",
+                "{{phase76InstitutionId}}",
+                "analytics",
+                "difficulty"
+              ]
+            },
+            "description": "Anonymous denied"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                  "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                  "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                  "pm.test('Sensitive fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-|passwordHash|sourceCode|hiddenCases|budgetKey|leaseToken|practicePreferences|@example\\.test/));"
+                ]
+              }
+            }
+          ],
+          "response": []
+        }
+      ]
     }
   ]
 }

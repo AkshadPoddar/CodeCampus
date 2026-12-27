@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 25);
+assert.equal(collection.item.length, 26);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -342,6 +342,40 @@ for (const variable of phase75Variables) {
   assert.equal(variable.value, '');
   if (/Password|AccessToken/.test(variable.key)) assert.equal(variable.type, 'secret');
 }
+const phase76Routes = new Set([
+  'GET coordinator/institutions/:id/dashboard/overview', 'GET coordinator/institutions/:id/analytics/topics',
+  'GET coordinator/institutions/:id/analytics/difficulty', 'GET coordinator/institutions/:id/analytics/readiness',
+  'GET coordinator/institutions/:id/analytics/assessments', 'GET coordinator/institutions/:id/students/:id/analytics',
+  'GET coordinator/institutions/:id/analytics/batches',
+]);
+const phase76Folder = collection.item[25];
+assert.equal(phase76Folder.name, 'Coordinator Analytics');
+const phase76Guard = phase76Folder.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+new vm.Script(phase76Guard);
+assert.match(phase76Guard, /phase76FixtureMode.*pm\.execution\.skipRequest/);
+const phase76Verified = new Set();
+for (const item of phase76Folder.item) {
+  const { method, url, auth, header, body } = item.request;
+  const path = url.path.slice(2).join('/');
+  validateRequest(item, method, path);
+  if (path === 'auth/login') {
+    assert.equal(auth.type, 'noauth'); assert.equal(body.raw, '{{authBody}}');
+    assert.equal(header.find(({ key }) => key === 'Origin')?.value, '{{frontendOrigin}}');
+    continue;
+  }
+  if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(coordinator|student|phase76Revoked|phase76Inactive)AccessToken\}\}$/);
+  else assert.equal(auth.type, 'noauth');
+  const normalized = method + ' ' + path.replace(/\{\{phase76\w+Id\}\}/g, ':id');
+  assert.ok(phase76Routes.has(normalized), `Unexpected Milestone 7.6 route: ${path}`);
+  if (item.event.find(({ listen }) => listen === 'test').script.exec.some((line) => /have\.status\(200\)/.test(line))) phase76Verified.add(normalized);
+}
+assert.deepEqual(phase76Verified, phase76Routes);
+const phase76Variables = environment.values.filter(({ key }) => key.startsWith('phase76'));
+assert.equal(phase76Variables.length, 14);
+for (const variable of phase76Variables) {
+  assert.equal(variable.value, '');
+  if (variable.key.endsWith('AccessToken')) assert.equal(variable.type, 'secret');
+}
 const countRequests = (items) => items.reduce((count, item) => count + (item.item ? countRequests(item.item) : 1), 0);
 const requestCount = countRequests(collection.item);
-console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2, ${phase73Routes.size} Milestone 7.3, ${phase74Routes.size} Milestone 7.4 and ${phase75Routes.size} Milestone 7.5 routes.`);
+console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2, ${phase73Routes.size} Milestone 7.3, ${phase74Routes.size} Milestone 7.4, ${phase75Routes.size} Milestone 7.5 and ${phase76Routes.size} Milestone 7.6 routes.`);
