@@ -7,8 +7,69 @@
 - [ ] Phase 4: Monaco Java workspace, persistent judging queue, submissions, student progress, and administrator usage. The approved JDoodle practice policy passed isolated verification. A fresh live submission under the new policy remains a manual check.
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
 - [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
-- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1–7.3 complete and committed (7.3 F-01 final re-audit PASS, commit 566ca2c). Milestone 7.4 final re-audit PASS after focused remediation of 7.4-F-01 (20/20 mandatory criteria, 9/9 plan gates). User approval and commit remain pending. Milestones 7.5–7.8 await approval and implementation.
+- [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1–7.4 complete and committed (7.4 final re-audit PASS, commit 5b0b664). Milestone 7.5 independent final acceptance audit FAIL (18/24 mandatory and 5/6 approved plan gates), pending focused remediation and re-audit of 7.5-F-01–F-04. Milestones 7.6–7.8 await approval and implementation.
 - [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+
+## Milestone 7.5 — Assessment scoring, finalization and results
+
+December 27, 2026. Started from a clean `feature/phase-7-contests-and-coordinator` worktree at `5b0b664`, committed Milestone 7.4. Reviewed the approved plan and contracts and recorded the A–G implementation map in [ASSESSMENT_RESULTS.md](ASSESSMENT_RESULTS.md). Implemented full-problem-v1 scoring against authoritative immutable snapshot and submitted execution evidence, competition rank by score and individual elapsed time, immutable AssessmentResult records and indexes, shared JudgeGate-first finalization and release, ten scoped API routes, closed-finalized archive prerequisites, and dedicated Newman folders. Finalization materializes terminal attempts, settles expired job credit ownership through the existing queue and releases only unused holds. Pending jobs block finalization. Closed results persist without recalculation, duplicate audit events or rejudging. Student own historical release and current leaderboard eligibility are distinguished, preserving both prior F-01 fixes. No live mode, analytics, frontend or unrelated feature work.
+
+| Final implementation verification | Actual result |
+| --- | --- |
+| Checkpoints A–G | PASS |
+| New scoring unit and isolated integration cases | 18/18 unit + 20/20 integration (38 total) |
+| Eleven-file focused backend | 271/271, 122.56 seconds |
+| Full backend `--maxWorkers=1` | 672/672 across 33 files, 134.98 seconds |
+| Selected strengthened security assertions after full run | 2/2 tests, 18 intentionally unselected, 6.71 seconds |
+| Milestone 7.5 Newman | 35 requests, 195 assertions, 35 response scripts, 76 pre-request scripts, zero failed or pending |
+| Milestone 7.4 Newman | 44 requests, 229 assertions, 44 response scripts, 70 pre-request scripts, zero failed or pending |
+| Milestone 7.3 Newman | 42 requests, 196 assertions, 42 response scripts, 46 pre-request scripts, zero failed or pending |
+| Milestone 7.2 Newman | 68 requests, 331 assertions, 68 response scripts, 73 pre-request scripts, zero failed or pending |
+| Phase 6 Newman | 73 requests, 267 assertions, 73 response scripts, 74 pre-request scripts, zero failed or pending |
+| Postman export validation | 368 requests, all ten Milestone 7.5 and prior routes/scripts |
+| Prior frontend evidence reused | 101/101 tests, lint and production build passed, unaffected by backend-only changes |
+| Git whitespace, credentials, scope | PASS |
+
+Full count increased by 38 from 634. Initial 17 scoring and 13 result integration tests passed, expanded focused/full verification also passed, and the two existing new tests gained stronger NoSQL injection, foreign/anonymous role and stale-JWT checks after the full run. The selected tests passed with unchanged production behavior and test count. The final 7.5 Newman fixture verified one finalized/released assessment (version 4), one immutable snapshot, three frozen rosters/attempts/results/jobs with unique ownership and correct snapshot refs, scores 100/100/0, ranks 1/1/3, four assessment audits and result indexes. Six credits held at publication reconciled to five mock calls consumed plus one unused released. Four daily ledger records had zero reserved/uncertain; shared consumed 5 and student consumed 2/2/1. Roster and execution history remained unchanged by finalization/release. The leaderboard explain returned three rows and examined three. All earlier Newman fixture invariants passed again, and both 7.3 F-01 worker recovery and 7.4 F-01 historical participant classification cases passed freshly. Optional Desktop remains unverified, existing Newman DEP0176 warning remains non-blocking.
+
+The verification-owned writable primary `phase75qa` (127.0.0.1:27975, PID 18984) used `.cache/phase75-mongo-2c501e4dd2cd41ed91910248ce1bcf65`. Initial and final database lists contained only admin, config and local, confirming all unique synthetic fixture databases removed. Verified the exact server-reported dbpath and direct-child path, listener PID and executable, stopped only the owned process, confirmed listener closed and removed only that directory. No real .env changes, zero live JDoodle credits and Atlas operations. The [implementation guide](ASSESSMENT_RESULTS.md) includes full criterion-by-criterion mapping, verification commands, security/evidence rules and file/cleanup details. No automatic commit, push, merge or PR.
+
+**Implementation-ready PASS — 24/24 mandatory requirements, 6/6 approved Phase 7 plan gates, zero mandatory blockers.** Independent final acceptance audit and explicit user approval remain pending. Milestone 7.6 has not started.
+
+### Independent final acceptance audit — December 27, 2026
+
+**FAIL — 18/24 mandatory criteria, 5/6 approved Phase 7 plan gates.** Three medium and one low finding, zero critical/high. The implementation-ready result above remains historical evidence. Reviewed the approved rules, complete diff, existing verification and fresh isolated probes. The [independent Milestone 7.5 audit](MILESTONE_7_5_AUDIT.md) records the exact criterion decisions, reproduction and proposed focused remediation for each finding. No production code or test assertion changes during the audit.
+
+| Finding | Actual independent reproduction | Severity |
+| --- | --- | --- |
+| 7.5-F-01, contradictory terminal evidence | In a disposable synthetic accepted two-case job, changed matchedCases from 2 to 1 while passedCases/comparedCases stayed 2 and verdict stayed accepted. Finalization returned 200 and persisted incomplete evidence with permittedVerdict accepted, rather than 409 for corrupt evidence. | Medium |
+| 7.5-F-02, negative terminal reserve | In a separate genuinely settled synthetic job, injected private reserved -1 in place of 0. Finalization returned 200 and persisted 100 score despite the corrupt reservation. Shared and user ledgers stayed 0/2/0. | Medium |
+| 7.5-F-03, historical own rank | After release, post-end revocation changed own returned rank from 1 to null although the explicit board release policy remained satisfied. Score 100 remained visible. Board access was correctly 403 and persisted/staff rank, historical participant classification, roster and ledgers were preserved. | Medium |
+| 7.5-F-04, replay metadata | Finalize initially returned version 3 and release version 4. After archive version 5, identical replays both returned version 5 instead of their original committed transition versions, with original timestamps, count and single audit actions preserved. | Low |
+
+The first two probes intentionally corrupted only synthetic persisted records to test the required fail-closed behavior. No client mechanism producing either corruption was demonstrated. Legitimate execution evidence, score/rank computation, scoped authorization, normal credit accounting, and atomic transaction behavior passed their reviewed scenarios.
+
+| Fresh audit verification | Actual result |
+| --- | --- |
+| Targeted backend, six files | 119/119 (18 scoring unit, 20 result integration, 4 attempt unit, 45 attempt integration, 26 authoring integration, 6 analytics policy), 50.27s |
+| Milestone 7.5 Newman | 35 requests / 195 assertions / 35 response scripts / 76 pre-request scripts, zero failed or pending |
+| Export validator | 368 requests, all ten approved 7.5 routes and prior scripts |
+| Independent multi-problem mixed outcomes | Known 100 incomplete before later acceptance, final 250/250, elapsed 300001 ms, no credit for sample, both ledgers 0 reserved/6 consumed/1 uncertain |
+| Independent repeated accepted receipts and actual later-start ranking | Earliest accepted retained, one solved problem across 3 admissions, valid ranks 1 and 2 by 60s vs 120s, one-millisecond pure tie-group check and stable ID order |
+| Authorization matrix | 10 anonymous 401s, 10 wrong-role 403s, 10 out-of-scope 404s, NoSQL operator body/query 400 |
+| Finalization versus unsettled worker and duplicate terminal replay | Initial pending 409, concurrent settlement and finalization 200, duplicate terminal false, one result and each ledger 0/2/0 |
+| Transaction retry after result insertion | Two audit insertion attempts with transient driver label, one committed audit and two valid unique results, no duplicate debit |
+| 7.3 F-01 / 7.4 F-01 | Both PASS, independently tested actual worker future-window recovery (inactive hold 0, valid hold 2), post-end staff classification (not-started 2, withdrawn 0) and frozen roster unchanged |
+
+The earlier 672/33 full backend tests, 271 focused tests, previous 7.4/7.3/7.2/Phase 6 Newman runs and prior frontend tests/lint/build remain valid for their exercised scenarios and were reused without unnecessary repetition. Manual Postman Desktop remains optional and unverified. No live activation or JDoodle calls, no Atlas operations, no real .env changes. Git whitespace and credential review passed on all 30 implementation files, previous Postman folders/environment entries unchanged, all 81 matching credential/fixture/ID/key variables blank, no unrelated paths or staged files.
+
+The audit-owned `phase75audit` loopback replica at 127.0.0.1:27975 was verified writable, with only admin/config/local before and after all unique fixture and probe DBs were dropped. Verified the exact owner PID 21320 and path `.cache/phase75-audit-mongo-d1539d9b26234b4d9e474aaa40059926`, stopped only that process, confirmed listener closed and removed only the verified owned directory. Both temporary probe scripts were removed. No outstanding resource. Explicit focused remediation approval and re-audit are required before user acceptance or commit. No push, merge, PR or Milestone 7.6 implementation.
+
+### Focused 7.5 remediation checkpoints — December 27, 2026
+
+The user approved R1–R7 remediation of findings 7.5-F-01 through F-04, prioritizing R1–R6. The original failed audit is preserved. R1 red run reproduced all four failures before production changes (11 selected failures, 38 intentionally unselected). R2 corrected contradictory accepted evidence and passed 26 selected tests. R3 enforced exact terminal reservation/flight integrity before and after event settlement (eight invalid boundaries rejected, one focused real test passed). R4 separated own historical rank visibility from current board access (five focused cases passed). R5 recovered original committed operation versions from immutable scoped audit evidence (five focused cases passed). Production edits are limited to `scoring.js` and `results.js`. New/strengthened tests are in the existing two 7.5 suites. R6 combined focused suite passed 282/282 across 11 files in 47.33 seconds, including 25 scoring unit and 24 result integration cases and both prior F-01 fixes. R7 full verification and independent re-audit are complete. See [resumable remediation record](MILESTONE_7_5_AUDIT.md#focused-remediation-and-final-re-audit--december-27-2026) for exact evidence and safe ownership information.
+
+Final independent HTTP probes returned 409 invalid_transition for contradictory accepted counters and negative terminal reservation, with zero results, pending state and unchanged accounting. Historical own rank remained 1 through revocation and archive while current leaderboard returned 403 and foreign owner 404. Finalize/release returned original versions 3/4 after archive 5, with unchanged result/roster/ledger and one audit per operation. Both earlier F-01 regressions passed.
 
 ## Milestone 7.4 — Assessment attempts, submissions and judging
 

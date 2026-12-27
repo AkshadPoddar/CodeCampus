@@ -142,11 +142,21 @@ See [field definitions](PHASE_7_CONTRACTS.md#2-models-and-indexes) and [assessme
 
 See [participation and judging guide](ASSESSMENT_PARTICIPATION.md). Existing records require no backfill.
 
+## Implemented in Milestone 7.5
+
+| Collection | Implemented behavior and indexes |
+| --- | --- |
+| `assessmentresults` | Immutable finalized record per owned attempt and student/event, pinned roster, event version, grading mode, terminal status/timestamps, evidence classification, frozen per-problem score and execution receipt references, aggregate score/rank, finalizedAt and createdAt. Unique attemptId, unique assessmentId/studentId, compound assessmentId/evidenceStatus/rank/_id. No source or hidden test content. |
+| Existing `assessments` | Existing resultState, finalizedAt/By and releasedAt/By become authoritative transactional finalization/release metadata. Closed-finalized archival retains result, attempt, roster and snapshot records. |
+| Existing `institutionalaudits` | Two added action values, assessment-finalized and assessment-results-released, committed with their mutations. |
+
+Results are inserted atomically with finalized metadata and audit after the shared queue gate has coordinated closure and settlement. No backfill or independent mutable release flag is needed. See [result schema and evidence contracts](PHASE_7_CONTRACTS.md#assessmentresult-75) and [assessment results guide](ASSESSMENT_RESULTS.md).
+
 ## Planned collections
 
 | Collection | Proposed fields | Relationships and indexes |
 | --- | --- | --- |
-| AssessmentResult and optional live-pilot capacity confirmation | Immutable finalized scoring and leaderboard, provider capacity gate | Unique attempt result and event/student, bounded ranking index |
+| Optional live-pilot capacity confirmation | Provider capacity gate, separately authorized | Unique institution/budget window |
 
 The later-phase model names and fields are planned in [PHASE_7_CONTRACTS.md](PHASE_7_CONTRACTS.md).
 

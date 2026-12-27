@@ -4,7 +4,7 @@ import { AssessmentAttempt } from '../../models/assessmentAttempt.model.js';
 import { Institution } from '../../models/institution.model.js';
 import { InstitutionMembership } from '../../models/institutionMembership.model.js';
 import { Execution, JudgeUsage } from '../../models/execution.model.js';
-import { assessmentAvailability } from '../../constants/assessmentPolicy.js';
+import { assessmentAvailability, resultVisible } from '../../constants/assessmentPolicy.js';
 import { lockAccount, lockInstitution, missing, institutionError, oid, pageRows, readSnapshot, scopedRead, sameId } from '../institutions/scope.js';
 import { assessmentTransaction } from './lifecycle.js';
 import { budgetWindow, spentCredits } from '../judge/budget.js';
@@ -174,7 +174,7 @@ export function finishAttempt(actor, attemptId, clock = serverClock) {
 
 function card(event, state, now) {
   const { effective, reason, row } = state;
-  let availability = assessmentAvailability(event, now);
+  let availability = event.cancelledAt ? 'cancelled' : event.status === 'archived' ? 'closed' : assessmentAvailability(event, now);
   if (availability !== 'cancelled' && effective) availability = effective.status === 'in-progress' ? 'ongoing' : 'completed';
   return { id: String(event._id), institutionId: String(event.institutionId), title: event.title, type: event.type, status: event.status,
     availability, description: event.description, startAt: event.startAt, endAt: event.endAt, durationMinutes: event.durationMinutes,
@@ -191,7 +191,7 @@ export function getAssessmentDetail(actor, assessmentId, clock = serverClock) {
     const summary = card(event, await stateFor(roster, now, session), now);
     return { assessment: { ...summary, instructions: event.instructions, languages: event.languages, scoringPolicy: event.scoringPolicy,
       submissionsPerProblem: event.submissionsPerProblem, sampleRunsPerProblem: event.sampleRunsPerProblem,
-      resultAvailable: false }, serverTime: now };
+      resultAvailable: Boolean(summary.attempt && resultVisible(event)) }, serverTime: now };
   });
 }
 
@@ -212,7 +212,7 @@ export function discoverAssessments(actor, query, clock = serverClock) {
         pipeline: [{ $project: { status: 1, generation: 1, institutionId: 1, userId: 1, membershipRole: 1 } }] } },
       { $set: { attempt: { $first: '$attempt' }, institution: { $first: '$institution' }, approval: { $first: '$approval' } } },
       { $set: { availability: { $switch: { branches: [
-        { case: { $eq: ['$event.status', 'cancelled'] }, then: 'cancelled' },
+        { case: { $or: [{ $eq: ['$event.status', 'cancelled'] }, { $ne: [{ $ifNull: ['$event.cancelledAt', null] }, null] }] }, then: 'cancelled' },
         { case: { $and: [{ $eq: ['$attempt.status', 'in-progress'] }, { $gt: ['$attempt.deadlineAt', now] },
           { $eq: ['$withdrawnAt', null] }, { $eq: ['$institution.status', 'active'] }, { $eq: ['$approval.status', 'approved'] },
           { $eq: ['$approval.generation', '$membershipGeneration'] }, { $eq: ['$approval.institutionId', '$institutionId'] },

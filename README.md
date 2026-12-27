@@ -20,7 +20,9 @@ Milestone 7.2 adds the backend institutional foundation. Administrators verify i
 
 Milestone 7.3 implements coordinator assessment drafts, scoped administrator oversight, immutable problem snapshots, frozen eligible rosters and atomic simulated-capacity reservations against the existing judge ledger. Live assessment publication remains gated pending separate approval. The [assessment management guide](docs/ASSESSMENT_MANAGEMENT.md) includes the API and verification evidence.
 
-Milestone 7.4 implements student assessment discovery, server-timed attempts, immutable snapshot submissions and single-sample runs through the existing simulated judge and shared credit ledger. Assessment execution is isolated from ordinary practice and learning progress. Staff have scoped participant oversight. The [assessment participation guide](docs/ASSESSMENT_PARTICIPATION.md) covers the 12 routes, transaction and recovery behavior, and isolated Newman verification. Scoring, results, rankings, analytics and frontend assessment pages remain planned.
+Milestone 7.4 implements student assessment discovery, server-timed attempts, immutable snapshot submissions and single-sample runs through the existing simulated judge and shared credit ledger. Assessment execution is isolated from ordinary practice and learning progress. Staff have scoped participant oversight. The [assessment participation guide](docs/ASSESSMENT_PARTICIPATION.md) covers the 12 routes, transaction and recovery behavior, and isolated Newman verification.
+
+Milestone 7.5 adds deterministic full-problem scoring, competition rankings, immutable finalized result records, controlled release and scoped result/leaderboard APIs. The [assessment results guide](docs/ASSESSMENT_RESULTS.md) covers the ten routes, evidence rules, historical integrity, verification and cleanup. Institutional analytics and frontend assessment integration remain planned for later milestones.
 
 ## Technology
 The frontend uses React with Context, Vite, JavaScript, Tailwind CSS v4, React Router, Axios, Lucide React, and Recharts for student analytics.

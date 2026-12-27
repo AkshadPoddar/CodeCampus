@@ -58,8 +58,8 @@ export async function inspectRoster(rows, now, session, forcedReason = null) {
     const attempt = attemptsByRoster.get(String(row._id));
     let reason = forcedReason ?? row.withdrawalReason;
     let reasonAt = row.withdrawnAt ?? now;
-    if (event.status === 'cancelled') reason ??= 'event-cancelled';
-    else if (event.status !== 'published') throw new Error('assessment_hold_state_invalid');
+    if (event.status === 'cancelled' || event.cancelledAt) reason ??= 'event-cancelled';
+    else if (!['published', 'archived'].includes(event.status)) throw new Error('assessment_hold_state_invalid');
     else if (institutions.get(String(row.institutionId))?.status !== 'active') reason ??= 'institution-suspended';
     else {
       const student = students.get(String(row.studentId));

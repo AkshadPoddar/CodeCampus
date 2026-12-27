@@ -18777,6 +18777,2103 @@
           }
         }
       ]
+    },
+    {
+      "name": "Assessment Results",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Result Preview",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Sign in admin",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in admin",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('adminEmail'),password:pm.variables.get('adminPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('admin'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('adminAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in coordinator",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in coordinator",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('coordinatorEmail'),password:pm.variables.get('coordinatorPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('coordinatorAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in phase72OtherCoordinator",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in phase72OtherCoordinator",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('phase72OtherCoordinatorEmail'),password:pm.variables.get('phase72OtherCoordinatorPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('coordinator'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('phase72OtherCoordinatorAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in student",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in student",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('studentEmail'),password:pm.variables.get('studentPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('studentAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in secondStudent",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in secondStudent",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('secondStudentEmail'),password:pm.variables.get('secondStudentPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('secondStudentAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Sign in phase75ThirdStudent",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "Origin",
+                    "value": "{{frontendOrigin}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/auth/login",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "auth",
+                    "login"
+                  ]
+                },
+                "description": "Sign in phase75ThirdStudent",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{{authBody}}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "prerequest",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.variables.set('authBody',JSON.stringify({email:pm.variables.get('phase75ThirdStudentEmail'),password:pm.variables.get('phase75ThirdStudentPassword')}));"
+                    ]
+                  }
+                },
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private fields absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|digest|holdRemaining|budgetKey|leaseToken|configurationFingerprint|passwordHash|verificationNote/));",
+                      "pm.test('Assessment assertion 1', () => { const data=pm.response.json().data; pm.expect(data.user.role).to.equal('student'); });",
+                      "pm.test('Assessment assertion 2', () => { const data=pm.response.json().data; pm.expect(data.accessToken).to.be.a('string'); });",
+                      "pm.environment.set('phase75ThirdStudentAccessToken',pm.response.json().data.accessToken);"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Coordinator provisional results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "results"
+                  ]
+                },
+                "description": "Coordinator provisional results"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.resultStatus).to.equal('provisional'); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.totalScore)).to.eql([100,100,0]); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.rank)).to.eql([1,1,3]); });",
+                      "pm.test('Result assertion 4', () => { const data=pm.response.json().data; pm.expect(data.pendingSubmissionCount).to.equal(0); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Administrator provisional results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "results"
+                  ]
+                },
+                "description": "Administrator provisional results"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign coordinator results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase72OtherCoordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "results"
+                  ]
+                },
+                "description": "Reject foreign coordinator results"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject anonymous result",
+              "request": {
+                "auth": {
+                  "type": "noauth"
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75AttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75AttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Reject anonymous result"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 401', () => pm.response.to.have.status(401));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Own result pending",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75AttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75AttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Own result pending"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.available).to.equal(false); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.resultStatus).to.equal('pending'); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data).not.to.have.property('result'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject early finalize",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/finalize",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "finalize"
+                  ]
+                },
+                "description": "Reject early finalize",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject early release",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/release-results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "release-results"
+                  ]
+                },
+                "description": "Reject early release",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject client score",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/finalize",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "finalize"
+                  ]
+                },
+                "description": "Reject client score",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2,\"totalScore\":100}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject student finalization",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/finalize",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "finalize"
+                  ]
+                },
+                "description": "Reject student finalization",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Finalize Results",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Coordinator finalizes assessment",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/finalize",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "finalize"
+                  ]
+                },
+                "description": "Coordinator finalizes assessment",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.resultCount).to.equal(3); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.version).to.equal(3); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.resultStatus).to.equal('finalized'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Administrator finalization replay",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/finalize",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "finalize"
+                  ]
+                },
+                "description": "Administrator finalization replay",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":2}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.version).to.equal(3); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.resultCount).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Final staff results by rank",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "results"
+                  ]
+                },
+                "description": "Final staff results by rank"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.rank)).to.eql([1,1,3]); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.evidenceStatus)).to.eql(['assessable','assessable','assessable']); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.resultStatus).to.equal('finalized'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Student result unreleased",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75AttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75AttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Student result unreleased"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.available).to.equal(false); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.resultStatus).to.equal('unreleased'); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data).not.to.have.property('result'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign attempt result",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75SecondAttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75SecondAttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Reject foreign attempt result"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Release Results",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Coordinator releases results",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/release-results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "release-results"
+                  ]
+                },
+                "description": "Coordinator releases results",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":3}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.version).to.equal(4); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.releasedAt).to.be.a('string'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Administrator release replay",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/release-results",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "release-results"
+                  ]
+                },
+                "description": "Administrator release replay",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\"version\":3}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.version).to.equal(4); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Own released full score",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75AttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75AttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Own released full score"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.available).to.equal(true); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.result.totalScore).to.equal(100); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.result.rank).to.equal(1); });",
+                      "pm.test('Result assertion 4', () => { const data=pm.response.json().data; pm.expect(data.result.problems[0].earnedPoints).to.equal(100); });",
+                      "pm.test('Result assertion 5', () => { const data=pm.response.json().data; pm.expect(data.result).not.to.have.property('studentId'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Other tied own score",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{secondStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75SecondAttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75SecondAttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Other tied own score"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.result.rank).to.equal(1); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.result.totalScore).to.equal(100); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Zero score has third rank",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase75ThirdStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessment-attempts/{{phase75ThirdAttemptId}}/result",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessment-attempts",
+                    "{{phase75ThirdAttemptId}}",
+                    "result"
+                  ]
+                },
+                "description": "Zero score has third rank"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.result.totalScore).to.equal(0); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.result.rank).to.equal(3); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.result.elapsedMs).to.equal(null); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Filtered results retain ranks",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/results?evidenceStatus=assessable&attemptStatus=submitted&page=3&limit=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "results"
+                  ],
+                  "query": [
+                    {
+                      "key": "evidenceStatus",
+                      "value": "assessable"
+                    },
+                    {
+                      "key": "attemptStatus",
+                      "value": "submitted"
+                    },
+                    {
+                      "key": "page",
+                      "value": "3"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "Filtered results retain ranks"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items[0].rank).to.equal(3); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Leaderboards",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+            ]
+          }
+        }
+      ],
+      "item": [
+        {
+          "name": "Leaderboard Before Release",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Reject unreleased student leaderboard",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Reject unreleased student leaderboard"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 409', () => pm.response.to.have.status(409));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Coordinator scoped leaderboard",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{coordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Coordinator scoped leaderboard"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.rank)).to.eql([1,1,3]); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Administrator scoped leaderboard",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/admin/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "admin",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Administrator scoped leaderboard"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.pagination.totalItems).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject foreign coordinator leaderboard",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase72OtherCoordinatorAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/coordinator/institutions/{{phase75InstitutionId}}/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "coordinator",
+                    "institutions",
+                    "{{phase75InstitutionId}}",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Reject foreign coordinator leaderboard"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 404', () => pm.response.to.have.status(404));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        },
+        {
+          "name": "Leaderboard After Release",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.environment.get('phase75FixtureMode') !== 'isolated' || !/^http:\\/\\/127\\.0\\.0\\.1:\\d+$/.test(pm.environment.get('baseUrl'))) pm.execution.skipRequest();"
+                ]
+              }
+            }
+          ],
+          "item": [
+            {
+              "name": "Student leaderboard and out-of-page self position",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard?page=3&limit=1",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "3"
+                    },
+                    {
+                      "key": "limit",
+                      "value": "1"
+                    }
+                  ]
+                },
+                "description": "Student leaderboard and out-of-page self position"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items[0].rank).to.equal(3); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.selfPosition.rank).to.equal(1); });",
+                      "pm.test('Result assertion 3', () => { const data=pm.response.json().data; pm.expect(data.selfPosition.isSelf).to.equal(true); });",
+                      "pm.test('Result assertion 4', () => { const data=pm.response.json().data; pm.expect(data.items[0]).not.to.have.property('studentId'); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Tied rank remains stable",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{secondStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Tied rank remains stable"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.items.map(x=>x.rank)).to.eql([1,1,3]); });",
+                      "pm.test('Result assertion 2', () => { const data=pm.response.json().data; pm.expect(data.selfPosition.rank).to.equal(1); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Zero-score position",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{phase75ThirdStudentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Zero-score position"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 200', () => pm.response.to.have.status(200));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(true));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));",
+                      "pm.test('Result assertion 1', () => { const data=pm.response.json().data; pm.expect(data.selfPosition.rank).to.equal(3); });"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject unauthorized staff impersonation",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{adminAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ]
+                },
+                "description": "Reject unauthorized staff impersonation"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 403', () => pm.response.to.have.status(403));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            },
+            {
+              "name": "Reject wrong query",
+              "request": {
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{studentAccessToken}}",
+                      "type": "string"
+                    }
+                  ]
+                },
+                "method": "GET",
+                "header": [],
+                "url": {
+                  "raw": "{{baseUrl}}/api/v1/student/assessments/{{phase75AssessmentId}}/leaderboard?studentId=forged",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "api",
+                    "v1",
+                    "student",
+                    "assessments",
+                    "{{phase75AssessmentId}}",
+                    "leaderboard"
+                  ],
+                  "query": [
+                    {
+                      "key": "studentId",
+                      "value": "forged"
+                    }
+                  ]
+                },
+                "description": "Reject wrong query"
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('Returns HTTP 400', () => pm.response.to.have.status(400));",
+                      "pm.test('Envelope', () => pm.expect(pm.response.json().success).to.equal(false));",
+                      "pm.test('No-store', () => pm.expect(pm.response.headers.get('Cache-Control')).to.equal('no-store'));",
+                      "pm.test('Private evidence absent', () => pm.expect(pm.response.text()).not.to.match(/PRIVATE-CASE|PRIVATE-ANSWER|hiddenCases|sourceCode|passwordHash|budgetKey|leaseToken|configurationFingerprint|digest|holdRemaining/));"
+                    ]
+                  }
+                }
+              ],
+              "response": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }

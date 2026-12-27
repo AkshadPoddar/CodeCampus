@@ -7,7 +7,7 @@ const environment = JSON.parse(await readFile(new URL('../postman/CodeCampus.loc
 
 assert.equal(collection.info.name, 'CodeCampus API');
 assert.equal(collection.info.schema, 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json');
-assert.equal(collection.item.length, 23);
+assert.equal(collection.item.length, 25);
 assert.equal(environment._postman_variable_scope, 'environment');
 assert.equal(environment.values.find((value) => value.key === 'baseUrl').value, 'http://localhost:5000');
 
@@ -302,6 +302,46 @@ for (const [index, name] of ['Assessment Discovery', 'Assessment Participation',
 assert.deepEqual(phase74Verified, phase74Routes);
 assert.equal(environment.values.filter(({ key }) => key.startsWith('phase74')).length, 10);
 for (const { value } of environment.values.filter(({ key }) => key.startsWith('phase74'))) assert.equal(value, '');
+const phase75Routes = new Set([
+  'GET coordinator/institutions/:id/assessments/:id/results', 'GET admin/institutions/:id/assessments/:id/results',
+  'POST coordinator/institutions/:id/assessments/:id/finalize', 'POST admin/institutions/:id/assessments/:id/finalize',
+  'POST coordinator/institutions/:id/assessments/:id/release-results', 'POST admin/institutions/:id/assessments/:id/release-results',
+  'GET coordinator/institutions/:id/assessments/:id/leaderboard', 'GET admin/institutions/:id/assessments/:id/leaderboard',
+  'GET student/assessment-attempts/:id/result', 'GET student/assessments/:id/leaderboard',
+]);
+const phase75Verified = new Set();
+function validateResultFolder(folder) {
+  const guard = folder.event.find(({ listen }) => listen === 'prerequest').script.exec.join('\n');
+  new vm.Script(guard);
+  assert.match(guard, /phase75FixtureMode.*pm\.execution\.skipRequest/);
+  for (const item of folder.item) {
+    if (item.item) { validateResultFolder(item); continue; }
+    const { method, url, auth, header, body } = item.request;
+    const path = url.path.slice(2).join('/');
+    validateRequest(item, method, path);
+    if (path === 'auth/login') {
+      assert.equal(auth.type, 'noauth'); assert.equal(body.raw, '{{authBody}}');
+      assert.equal(header.find(({ key }) => key === 'Origin')?.value, '{{frontendOrigin}}');
+      continue;
+    }
+    if (body) JSON.parse(body.raw);
+    if (auth.type === 'bearer') assert.match(auth.bearer[0].value, /^\{\{(student|secondStudent|coordinator|admin|phase72OtherCoordinator|phase75ThirdStudent)AccessToken\}\}$/);
+    else assert.equal(auth.type, 'noauth');
+    const normalized = method + ' ' + path.replace(/\{\{phase75\w+Id\}\}/g, ':id');
+    assert.ok(phase75Routes.has(normalized), `Unexpected Milestone 7.5 route: ${path}`);
+    if (item.event.find(({ listen }) => listen === 'test').script.exec.some((line) => /have\.status\(200\)/.test(line))) phase75Verified.add(normalized);
+  }
+}
+for (const [index, name] of ['Assessment Results', 'Leaderboards'].entries()) {
+  const folder = collection.item[23 + index]; assert.equal(folder.name, name); validateResultFolder(folder);
+}
+assert.deepEqual(phase75Verified, phase75Routes);
+const phase75Variables = environment.values.filter(({ key }) => key.startsWith('phase75'));
+assert.equal(phase75Variables.length, 9);
+for (const variable of phase75Variables) {
+  assert.equal(variable.value, '');
+  if (/Password|AccessToken/.test(variable.key)) assert.equal(variable.type, 'secret');
+}
 const countRequests = (items) => items.reduce((count, item) => count + (item.item ? countRequests(item.item) : 1), 0);
 const requestCount = countRequests(collection.item);
-console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2, ${phase73Routes.size} Milestone 7.3 and ${phase74Routes.size} Milestone 7.4 routes.`);
+console.info(`Postman export check passed for ${requestCount} requests, all scripts, all ${phase6Routes.size} Phase 6, ${phase72Routes.size} Milestone 7.2, ${phase73Routes.size} Milestone 7.3, ${phase74Routes.size} Milestone 7.4 and ${phase75Routes.size} Milestone 7.5 routes.`);

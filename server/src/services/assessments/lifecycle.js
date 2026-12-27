@@ -104,9 +104,10 @@ export function archiveAssessment(actor, institutionId, assessmentId, body, { cl
     const now = clock();
     if (assessment.status === 'archived' && assessment.version === body.version + 1 && assessment.archiveReason === body.reason) return staffView(assessment, now);
     checkVersion(assessment, body.version);
-    // Finalized results are introduced in 7.5; 7.3 permits only draft archival.
-    if (assessment.status !== 'draft') throw lifecycle('Only drafts can be archived until result finalization is available');
-    const record = await Assessment.findOneAndUpdate({ _id: assessment._id, institutionId: institution._id, status: 'draft', version: body.version },
+    const closedFinalized = assessment.resultState === 'finalized' &&
+      (assessment.status === 'cancelled' || (assessment.status === 'published' && assessment.endAt <= now));
+    if (assessment.status !== 'draft' && !closedFinalized) throw lifecycle('Only drafts or finalized closed assessments can be archived');
+    const record = await Assessment.findOneAndUpdate({ _id: assessment._id, institutionId: institution._id, status: assessment.status, version: body.version },
       { $set: { status: 'archived', archivedAt: now, archivedBy: actor.id, archiveReason: body.reason, updatedBy: actor.id }, $inc: { version: 1 } },
       { session, runValidators: true, returnDocument: 'after' }).lean();
     await auditChange(actor, institution._id, 'assessment-archived', 'assessment', assessment, record, session, { reason: body.reason, changedFields: ['status'] });

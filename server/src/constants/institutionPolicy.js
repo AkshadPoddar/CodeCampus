@@ -10,6 +10,7 @@ export const auditActions = [
   'batch-created', 'batch-updated', 'batch-archived',
   'batch-student-assigned', 'batch-student-reactivated', 'batch-student-removed',
   'assessment-created', 'assessment-updated', 'assessment-published', 'assessment-cancelled', 'assessment-archived',
+  'assessment-finalized', 'assessment-results-released',
 ];
 export const institutionPolicy = Object.freeze({
   pendingPerStudent: 5, institutionsPerUser: 5, studentsPerInstitution: 200,

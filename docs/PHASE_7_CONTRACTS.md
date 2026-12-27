@@ -1,8 +1,8 @@
 # Phase 7 schema and API contracts
 
-**Milestone 7.4 | Institutional foundation, assessment authoring and simulated participation implemented; 7.4 final acceptance audit pending**
+**Milestone 7.5 | Institutional foundation, assessment authoring, simulated participation and results implemented; 7.5 independent final acceptance audit pending**
 
-This is the implementation contract for [PHASE_7_PLAN.md](PHASE_7_PLAN.md). Sections labeled 7.2–7.4 are implemented, with the conditional live capacity-confirmation gate closed. Results, analytics and frontend sections describe later milestones. Existing Phase 1–6 API contracts continue to apply. [Institution implementation](INSTITUTION_MANAGEMENT.md) · [Assessment management and verification](ASSESSMENT_MANAGEMENT.md) · [Assessment participation](ASSESSMENT_PARTICIPATION.md).
+This is the implementation contract for [PHASE_7_PLAN.md](PHASE_7_PLAN.md). Sections labeled 7.2–7.5 are implemented, with the conditional live capacity-confirmation gate closed. Analytics and frontend sections describe later milestones. Existing Phase 1–6 API contracts continue to apply. [Institution implementation](INSTITUTION_MANAGEMENT.md) · [Assessment management and verification](ASSESSMENT_MANAGEMENT.md) · [Assessment participation](ASSESSMENT_PARTICIPATION.md) · [Assessment results](ASSESSMENT_RESULTS.md).
 
 ## 1. Common conventions
 
@@ -405,4 +405,4 @@ Example boundary rejection: {"success":false,"message":"The assessment deadline 
 
 Build Phase 7 Postman folders milestone by milestone using existing login token/environment convention (baseUrl includes no API prefix), fixture IDs blank, synthetic accounts. Add positive and negative assertions for each route family and all role/scope/state combinations, invalid fields/IDs, time, duplicate prevention, release, ranking, pages and privacy. Validate export and run Newman using isolated writable primary, mock/injected adapter only. Use controlled-clock unit/integration tests for exact boundaries and receipt-vs-finish race, simultaneous starts/hold transfers, cross-scope/role revocations, unpublished/problem mutation, expired worker lease resolution, older ordinary records, grading separation, score bounds/ties, sample/hidden/privacy, student account switch and no Phase 5/6 completion contamination. Verify real transaction rollback and duplicate replay. Preserve existing Windows client test harness and sequential browser runners. See [plan acceptance gates](PHASE_7_PLAN.md#10-milestone-dependencies-and-acceptance-criteria) and [Phase 6 audit reproduction](PHASE_6_AUDIT.md#reproduce-the-audit).
 
-The user authorized Milestone 7.4 implementation. Final acceptance review and future production implementation require explicit milestone-specific approval.
+The user authorized Milestone 7.5 implementation. Final acceptance review and future production implementation require explicit milestone-specific approval.

@@ -37,7 +37,7 @@ export async function cancel(req, res) {
 }
 export async function archive(req, res) {
   const { institutionId, assessmentId } = req.validatedParams;
-  const assessment = await lifecycle.archiveAssessment(req.user, institutionId, assessmentId, req.validatedBody);
+  const assessment = await lifecycle.archiveAssessment(req.user, institutionId, assessmentId, req.validatedBody, { clock: req.app.locals.assessmentClock });
   res.json(new ApiResponse('Assessment archived', { assessment }));
 }
 export async function confirmCapacity(req, res) {

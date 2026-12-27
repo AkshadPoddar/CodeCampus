@@ -18,3 +18,8 @@ export function assessmentAvailability(record, now) {
   if (record.status !== 'published') return record.status;
   return now < record.startAt ? 'upcoming' : now < record.endAt ? 'available' : 'closed';
 }
+
+export const resultVisible = (event) => event.resultState === 'finalized' &&
+  (event.resultVisibility === 'after-close' || Boolean(event.releasedAt));
+export const boardVisible = (event) => resultVisible(event) && event.leaderboardVisibility !== 'hidden' &&
+  (event.leaderboardVisibility === 'after-close' || Boolean(event.releasedAt));

@@ -129,6 +129,15 @@ async function complete(job, values, now, session) {
   await Execution.updateOne({ _id: job._id }, { $set: set, $unset: unset }, { session, runValidators: true });
 }
 
+// Call only inside an existing JudgeGate transaction. Scope finalization to its own event.
+export async function settleExpiredExecutions(now, session, filter = {}, limit = 20) {
+  const expired = await Execution.find({ ...filter, $or: [
+    { status: 'queued', queueDeadline: { $lte: now } },
+    { status: 'running', leaseExpiresAt: { $lte: now } },
+  ] }).select(jobAccounting).limit(limit).session(session).lean();
+  for (const job of expired) await complete(job, { status: 'failed', verdict: 'judge_error' }, now, session);
+}
+
 async function approvedJobMode(job, config, session) {
   if (!job.assessmentContext) return true;
   if (job.provider !== 'mock' || config.provider !== 'mock' || job.assessmentContext.gradingMode !== 'simulated' || !config.worker) return false;
@@ -144,13 +153,7 @@ export async function claimExecution(config, { clock = () => new Date() } = {}) 
   return queueTransaction(async (session, gate) => {
     const now = clock();
     if (recover.length) await recoverDueHolds(recover, now, session);
-    const expired = await Execution.find({ $or: [
-      { status: 'queued', queueDeadline: { $lte: now } },
-      { status: 'running', leaseExpiresAt: { $lte: now } },
-    ] }).select(jobAccounting).limit(20).session(session).lean();
-    for (const job of expired) {
-      await complete(job, { status: 'failed', verdict: 'judge_error' }, now, session);
-    }
+    await settleExpiredExecutions(now, session);
     if (gate.smokeUntil > now || await Execution.countDocuments({ status: 'running' }).session(session) >= config.concurrent) return null;
     const job = await Execution.findOne({ status: 'queued', provider: config.provider, queueDeadline: { $gt: now } })
       .sort({ createdAt: 1, _id: 1 }).select(`${jobAccounting} +snapshot +sourceCode +timeLimitMs +memoryLimitMb`)

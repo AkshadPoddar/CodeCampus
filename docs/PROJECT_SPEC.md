@@ -74,7 +74,7 @@ Authorized coordinators can create, edit and publish institution-scoped timed as
 
 ## Scope boundary
 
-The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Milestone 7.2 adds institutional membership and scoped batch management alongside independent practice. Milestone 7.3 adds scoped assessment authoring and reservations. Milestone 7.4 adds student discovery and owned attempts, server-enforced deadline and simulated immutable-snapshot execution using the shared ledger. Staff can read scoped participant status; assessment jobs cannot contribute to ordinary practice evidence. [Assessment participation](ASSESSMENT_PARTICIPATION.md). Results, scoring, rankings, analytics and frontend integration belong to subsequent milestones.
+The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Milestone 7.2 adds institutional membership and scoped batch management alongside independent practice. Milestone 7.3 adds scoped assessment authoring and reservations. Milestone 7.4 adds student discovery and owned attempts, server-enforced deadline and simulated immutable-snapshot execution using the shared ledger. Staff can read scoped participant status and assessment jobs remain separate from ordinary practice evidence. [Assessment participation](ASSESSMENT_PARTICIPATION.md). Milestone 7.5 adds deterministic score and rank calculation, immutable results, explicit transactional finalization and controlled result release with scoped student and staff APIs. [Assessment results](ASSESSMENT_RESULTS.md). Institutional analytics and frontend integration belong to subsequent milestones.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -88,4 +88,4 @@ The library and authoring tools cover global problems. Phase 4 judges against st
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 6 and Milestones 7.2–7.3 final acceptance audits are complete. The user authorized Milestone 7.4 implementation; its final acceptance audit and later milestones require explicit approval. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 6 and Milestones 7.2–7.4 final acceptance audits are complete and committed. The user authorized Milestone 7.5 implementation. Its independent final acceptance audit and later milestones require explicit approval. Keep project context and verification evidence in the repository.
