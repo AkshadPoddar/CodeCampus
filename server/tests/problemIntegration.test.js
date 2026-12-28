@@ -240,6 +240,8 @@ describe.skipIf(!testPort)('Phase 3 with an isolated MongoDB replica set', () =>
     expect(Object.keys(a.body.data.items[0]).sort()).toEqual(['difficulty', 'problemNumber', 'progress', 'slug', 'title', 'topics']);
     expect(a.body.data.items[0].progress).toBe('not_attempted');
     expect(b.body.data.items[0]).not.toHaveProperty('progress');
+    expect(b.body.data.items[0]).toMatchObject({ id: [first, second].find((row) => row.problemNumber === b.body.data.items[0].problemNumber).id });
+    expect(Object.keys(b.body.data.items[0]).sort()).toEqual(['difficulty', 'id', 'problemNumber', 'slug', 'title', 'topics']);
     const admin = await call('get', `${adminPath}?status=archived&search=Filters%20xy`).expect(200);
     expect(admin.body.data.items).toEqual([expect.objectContaining({ title: third.title, status: 'archived' })]);
     await call('get', `${libraryPath}?topic=arrays&difficulty%5B%24ne%5D=hard`, 'student').expect(400);

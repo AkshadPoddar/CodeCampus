@@ -16,7 +16,7 @@ export function dateTime(value, timezone) {
 export function phase6Error(error, now = Date.now()) {
   const status = error?.response?.status;
   const data = error?.response?.data;
-  const fields = status === 400 && Array.isArray(data?.errors) ? data.errors.filter((issue) => typeof issue.message === 'string') : [];
+  const fields = [400, 409].includes(status) && Array.isArray(data?.errors) ? data.errors.filter((issue) => typeof issue.message === 'string') : [];
   let retryAt = data?.retryAt;
   if (!retryAt) {
     const header = error?.response?.headers?.['retry-after'];
@@ -29,6 +29,7 @@ export function phase6Error(error, now = Date.now()) {
   const messages = { 400: 'Check the highlighted values and try again.', 401: 'Your session has ended. Sign in again.',
     403: 'You do not have permission for this action.', 404: 'This resource is unavailable.',
     409: 'This action conflicts with the current data. Reload before making another change.',
+    413: 'The submitted content exceeds the allowed size.',
     429: 'Too many requests. Please try again when the server permits it.' };
   return { status, fields, retryAt: status === 429 && retryAt && Number.isFinite(Date.parse(retryAt)) ? retryAt : null,
     message: status >= 500 ? 'CodeCampus is temporarily unavailable. Try again shortly.'

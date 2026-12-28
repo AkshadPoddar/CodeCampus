@@ -12,7 +12,7 @@ export async function createAssessment(req, res) {
 }
 export async function getAssessment(req, res) {
   const { institutionId, assessmentId } = req.validatedParams;
-  res.json(new ApiResponse('Assessment', { assessment: await authoring.getAssessment(req.user, institutionId, assessmentId) }));
+  res.json(new ApiResponse('Assessment', { assessment: await authoring.getAssessment(req.user, institutionId, assessmentId, req.app.locals.assessmentClock) }));
 }
 export async function updateAssessment(req, res) {
   const { institutionId, assessmentId } = req.validatedParams;

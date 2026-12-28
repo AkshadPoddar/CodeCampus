@@ -43,7 +43,7 @@ function titleSlug(title, problemNumber) {
   return slug || `problem-${problemNumber}`;
 }
 
-export async function listProblems(query, administrator = false, studentId) {
+export async function listProblems(query, administrator = false, studentId, { includeAssessmentReference = false } = {}) {
   const { search, difficulty, topic, status, sort, order, page, limit } = query;
   const filter = {};
   if (!administrator || status) filter.status = administrator ? status : 'published';
@@ -64,6 +64,7 @@ export async function listProblems(query, administrator = false, studentId) {
   return {
     items: documents.map((problem) => ({
       ...problemSummary(problem, administrator),
+      ...(includeAssessmentReference && { id: String(problem._id) }),
       ...(progress && { progress: progress.get(String(problem._id)) ?? 'not_attempted' }),
     })),
     pagination: { page, limit, totalItems, totalPages, hasNextPage: page < totalPages, hasPreviousPage: page > 1 },

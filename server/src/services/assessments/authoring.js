@@ -117,8 +117,8 @@ export function listAssessments(actor, institutionId, query) {
   });
 }
 
-export function getAssessment(actor, institutionId, assessmentId) {
-  return scopedRead(actor, institutionId, async (institution, session) => staffView(await readAssessment(institution._id, assessmentId, session)));
+export function getAssessment(actor, institutionId, assessmentId, clock = () => new Date()) {
+  return scopedRead(actor, institutionId, async (institution, session) => staffView(await readAssessment(institution._id, assessmentId, session), clock()));
 }
 
 function draftFields(body) {

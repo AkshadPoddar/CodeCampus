@@ -127,6 +127,8 @@ Paths are relative to `/api/v1`. All require `Authorization: Bearer <access JWT>
 
 `GET /problems?page=1&limit=20&search=two&difficulty=easy&topic=arrays&sort=problemNumber&order=asc`
 
+As of Milestone 7.7, the authenticated coordinator's published library items include the stable problem `id` (ObjectId string) required by assessment draft `problems[].problemId`. The existing student library DTO is unchanged. This reference grants no additional problem management or hidden-case permissions.
+
 Pages start at 1, default to 1, and accept a maximum of 100,000. `limit` defaults to 20 and accepts at most 50. Search matches a literal case-insensitive fragment of the title up to 100 characters. Difficulty and topic use exact catalog values. Public sorting fields are `problemNumber`, `title`, `difficulty`, and `publishedAt`. The admin query also accepts `status` as both a filter and sort field, and `updatedAt` as a sort field. Number and ascending order are the defaults. Number breaks ties in the chosen direction. Unknown parameters and repeated scalar query parameters return `400`.
 
 ```json

@@ -33,11 +33,14 @@ export function AppLayout() {
             {user && <NavLink to="/problems" onClick={closeMenu}>Problems</NavLink>}
             {user?.role === 'student' && <NavLink to="/submissions" onClick={closeMenu}>Submissions</NavLink>}
             {user?.role === 'student' && <><NavLink to="/student/revisions" onClick={closeMenu}>Revisions</NavLink>
+              <NavLink to="/student/institutions" onClick={closeMenu}>Institutions</NavLink>
+              <NavLink to="/student/assessments" onClick={closeMenu}>Assessments</NavLink>
               <NavLink to="/student/placement-tracks" onClick={closeMenu}>Placement Tracks</NavLink>
               <NavLink to="/student/study-plan" onClick={closeMenu}>Study Planner</NavLink></>}
             {user?.role === 'admin' && <NavLink to="/admin/problems" onClick={closeMenu}>Manage problems</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin/judge/usage" onClick={closeMenu}>Judge Usage</NavLink>}
             {user?.role === 'admin' && <NavLink to="/admin/placement-tracks" onClick={closeMenu}>Placement Tracks</NavLink>}
+            {user?.role === 'admin' && <NavLink to="/admin/institutions" onClick={closeMenu}>Institutions</NavLink>}
             <NavLink to="/roadmap" onClick={closeMenu}>Roadmap <ArrowUpRight size={14} aria-hidden="true" /></NavLink>
             {!isInitializing && !isSigningOut && <div className="account-nav">
               {user ? <>
