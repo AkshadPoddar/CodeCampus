@@ -2,7 +2,11 @@
 
 December 28, 2026. This is the implementation audit, not the separately authorized independent final acceptance audit. Production release remains BLOCKED pending subsequent milestones.
 
-## Current transition disposition — December 28, 2026
+## Subsequent development sequence amendment — December 28, 2026
+
+At checkpoint `4d30bda`, the project owner authorized independent Milestone 8.3 development before 8.2 remediation and acceptance are complete. The earlier blanket 8.3 entry restriction recorded below is superseded solely for independent development. The original 8.2 requirement remains in force for 8.3 acceptance. All audit results, 30 mandatory criteria, unresolved High findings `8.2-A-01`/`8.2-A-02`, and the independent acceptance BLOCKED/PENDING disposition with historical 25/30 PASS (overall FAIL) evidence are preserved. No remediation or re-audit was performed for this documentation amendment. Production deployment and final production acceptance remain BLOCKED. See the [sequence amendment](PHASE_8_PLAN.md#owner-authorized-development-sequence-amendment--december-28-2026), [contracts](PHASE_8_CONTRACTS.md#development-sequence-amendment) and [execution plan](MILESTONE_8_3_EXECUTION_PLAN.md).
+
+## Transition disposition before sequence amendment — December 28, 2026
 
 **Implementation PASS — Independent Acceptance Audit BLOCKED/PENDING.** The implementation evidence below records 30/30 applicable criteria, four local corrections, 730/730 backend and 111/111 frontend tests. The user reports the independent acceptance workflow could not be completed due to an automated Codex cybersecurity restriction and that the suspected false positive was reported to OpenAI Support. Support resolution and completion of the independent acceptance remain pending.
 

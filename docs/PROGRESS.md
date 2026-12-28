@@ -8,9 +8,19 @@
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
 - [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
 - [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1–7.7 implemented, independently accepted and committed (7.7 commit a6f48b4). Milestone 7.8 final independent audit initially FAIL (13/17 areas, 3/4 plan clauses), followed by approved focused remediation and final re-audit PASS (17/17 areas, 4/4 clauses, 18/18 routes, 15/15 prior findings verified, 8/8 milestones accepted). Phase 7 implementation acceptance complete; Git commit, push and merge approval pending.
-- [ ] Phase 8: Security testing, optimization, deployment, resume documentation. Milestone 8.1 planning PASS and committed. Milestone 8.2: **Implementation PASS — Independent Acceptance Audit BLOCKED/PENDING**. Prior independent FAIL evidence remains outstanding. Milestone 8.3 entry and production release remain blocked.
+- [ ] Phase 8: Security testing, optimization, deployment, resume documentation. Milestone 8.1 planning PASS and committed. Milestone 8.2: **Implementation PASS — Independent Acceptance Audit BLOCKED/PENDING**. Prior independent FAIL evidence remains outstanding. Independent Milestone 8.3 development is owner-authorized; 8.3 acceptance, production deployment and final production acceptance remain blocked.
 
-## Milestone 8.2 → 8.3 transition readiness (December 28, 2026)
+## Phase 8 development sequence amendment (December 28, 2026)
+
+**Documentation amendment complete; independent 8.3 development eligible.** The project owner expressly authorizes technically independent backend/database development while 8.2 remediation and acceptance remain pending. Original 8.3 dependency on 8.2 and a disposable replica set is retained for acceptance. See [amended roadmap](PHASE_8_PLAN.md), [contracts](PHASE_8_CONTRACTS.md) and [8.3 execution plan](MILESTONE_8_3_EXECUTION_PLAN.md).
+
+Repository entry verified read-only: `feature/phase-8-production-readiness`, HEAD `4d30bda` (`wip: preserve milestone 8.2 implementation pending remediation and acceptance`), clean tree, zero staged and unstaged changes. The checkpoint preserves the 8.2 implementation and audit history.
+
+8.2 implementation acceptance 30/30 PASS and historical independent 25/30 PASS (overall FAIL) are unchanged. High findings `8.2-A-01` and `8.2-A-02` remain outstanding; independent acceptance is BLOCKED/PENDING. Separate approval is required for their remediation and re-evaluation. Overall 8.3 acceptance requires successful 8.2 acceptance and evidence for all existing applicable gates. Production deployment and final production acceptance remain BLOCKED. See [8.2 audit](MILESTONE_8_2_AUDIT.md).
+
+Independent scope includes disposable fixtures and repeatable HTTP/service/worker benchmarks, query and index analysis, evidence-backed backend changes, concurrent correctness tests, affected API/frontend verification and performance documentation. Release-specific transport/TLS remediation and validation, production testing and later milestones remain deferred. This entry records documentation work only. No benchmark, test, database operation or application implementation occurred; 8.3 measurements and implementation remain unstarted. Earlier transition and audit entries below retain their historical decisions.
+
+## Milestone 8.2 → 8.3 transition readiness (December 28, 2026; before sequence amendment)
 
 **Implementation PASS — Independent Acceptance Audit BLOCKED/PENDING.** The implementation audit records 30/30 criteria, four local corrections, backend 730/730 and frontend 111/111. Both retained backend logs corroborate the recorded count. The user reports that independent acceptance could not be completed because of an automated Codex cybersecurity restriction, reported to OpenAI Support as a suspected false positive. This is a reported workflow blocker; resolution by Support and a successful independent acceptance remain pending.
 

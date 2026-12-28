@@ -1,6 +1,6 @@
 # Phase 8 — Production readiness roadmap
 
-**Proposed December 28, 2026.** Milestone 8.1 approved. Milestones 8.2–8.8 await approval. The existing scope is security testing, optimization, deployment and resume documentation (PROGRESS.md). Retain previous phase features, MERN modular architecture, interfaces, JDoodle policies and visual theme. See [baseline and prioritized gaps](MILESTONE_8_1_BASELINE.md), [architecture](ARCHITECTURE.md), [schema](DATABASE_SCHEMA.md), [API](API_SPEC.md), [Phase 6 plan](PHASE_6_PLAN.md), [Phase 7 plan](PHASE_7_PLAN.md), [Phase 7 contracts](PHASE_7_CONTRACTS.md) and [proposed release contracts](PHASE_8_CONTRACTS.md).
+**Originally proposed December 28, 2026.** Milestone 8.1 planning accepted. Milestone 8.2 implementation PASS; independent acceptance BLOCKED/PENDING. The project owner has approved independent Milestone 8.3 development under the sequence amendment below. Milestones 8.4–8.8 await separate approval. The existing scope is security testing, optimization, deployment and resume documentation (PROGRESS.md). Retain previous phase features, MERN modular architecture, interfaces, JDoodle policies and visual theme. See [baseline and prioritized gaps](MILESTONE_8_1_BASELINE.md), [architecture](ARCHITECTURE.md), [schema](DATABASE_SCHEMA.md), [API](API_SPEC.md), [Phase 6 plan](PHASE_6_PLAN.md), [Phase 7 plan](PHASE_7_PLAN.md), [Phase 7 contracts](PHASE_7_CONTRACTS.md) and [release contracts](PHASE_8_CONTRACTS.md).
 
 ## Sequence and effort
 
@@ -10,12 +10,25 @@ Estimates are focused engineer-days, excluding external approval, provider delay
 |---|---|---|---|---|---|
 | 8.1 | Establish repository, baseline, architecture and readiness plan | Phase 7 accepted tree | Three planning docs, progress, fresh required checks, historical evidence, no production edits or external operations | 1 | docs: establish phase 8 production readiness plan and baseline (milestone 8.1) |
 | 8.2 | Harden authentication, input, scope, configuration, headers and abuse controls | Approved plan/contracts | Threat/control matrix, confirmed defects remediated, dependency review, security regression and browser cookie/CSP evidence | 2–4 | fix: harden production security (milestone 8.2) |
-| 8.3 | Measure and optimize backend and database | 8.2, disposable replica set | Before/after reproducible benchmark, explain plans, index/resource review, correctness and concurrency gates | 2–4 | perf: optimize backend and database (milestone 8.3) |
+| 8.3 | Measure and optimize backend and database | Original: 8.2, disposable replica set. Independent development exception below; original acceptance dependency retained. | Before/after reproducible benchmark, explain plans, index/resource review, correctness and concurrency gates | 2–4 | perf: optimize backend and database (milestone 8.3) |
 | 8.4 | Optimize and polish existing frontend | 8.2–8.3 | Bundle report, measured improvements, accessible and responsive workflows, browser regression | 2–3 | perf: optimize and polish frontend (milestone 8.4) |
 | 8.5 | Reproducible production configuration and CI | 8.2–8.4, proposed hosting | Env templates, CI workflow, startup and shutdown tests, deployment/rollback runbook, secret isolation | 2–3 | chore: prepare production configuration and CI (milestone 8.5) |
 | 8.6 | Deploy approved architecture | 8.5, hosting/credentials/cost approvals | Actual HTTPS URLs, separate production DB, smoke evidence, backup and rollback verification | 1–3 | chore: document verified deployment (milestone 8.6) |
 | 8.7 | Portfolio and documentation | 8.1–8.6 evidence | README, diagrams, screenshots, demo and resume assets with factual claims | 1–2 | docs: prepare project portfolio (milestone 8.7) |
 | 8.8 | Whole-project final acceptance | All prior accepted; deployed environment | Independent audit with PASS/FAIL/BLOCKED, zero mandatory blockers for release | 2–3 | docs: complete final production acceptance audit (milestone 8.8) |
+
+## Owner-authorized development sequence amendment — December 28, 2026
+
+The project owner explicitly authorizes independent Milestone 8.3 development while 8.2 remediation and independent acceptance remain pending. The verified checkpoint is `4d30bda` on `feature/phase-8-production-readiness` (clean at amendment entry). The original 8.3 dependency on 8.2 and a disposable replica set is retained for acceptance. This amendment supersedes the earlier blanket prohibition on starting independent 8.3 work and applies only to development sequencing.
+
+| Decision | Current disposition |
+| --- | --- |
+| 8.3 development eligibility | Authorized for technically independent tasks in the [execution plan](MILESTONE_8_3_EXECUTION_PLAN.md). Actual runtime work requires a verified disposable writable replica set and synthetic fixtures. The amendment task itself is documentation-only. |
+| 8.2 acceptance eligibility | BLOCKED/PENDING. Historical implementation 30/30 PASS and independent 25/30 PASS (overall FAIL) remain recorded; High findings 8.2-A-01 and 8.2-A-02 remain unresolved. Their remediation and independent re-evaluation require separate authorization. |
+| 8.3 acceptance eligibility | BLOCKED pending completion of the original 8.2 acceptance prerequisite and actual evidence for every applicable 8.3 mandatory gate. Local implementation verification may record individual results before that prerequisite is satisfied. |
+| Production deployment and final production acceptance | BLOCKED pending all original security, operational, hosting, milestone and release gates, including separately authorized deployment and final acceptance. |
+
+Independent work uses loopback test/development infrastructure and existing mock execution paths. Any task requiring a change to the outstanding production TLS or release frontend transport controls, or verification of those controls for acceptance, remains deferred. Preserve all previous audit evidence, the stop condition for new release-blocking findings requiring remediation outside this scope, and the original mandatory acceptance criteria. No 8.2 remediation, 8.4 or later implementation, deployment or Git commit/push/merge is authorized by this amendment. See the [8.2 audit](MILESTONE_8_2_AUDIT.md) and [contract amendment](PHASE_8_CONTRACTS.md#development-sequence-amendment).
 
 ## 8.2 Security hardening
 
@@ -24,6 +37,8 @@ Use the proposed security controls and gap matrix. Inspect `auth.service.js`, `t
 ## 8.3 Backend and database
 
 Replay historical Phase 5–7 query shapes and benchmark actual HTTP catalog filter/page, student dashboard/revisions/plan, coordinator overview/practice/readiness, roster/results/leaderboard, queue admission/status and concurrent finish/finalize. Vary owned history, 600 foreign decoys, 200 cohort/201 rejection and 1,960 attempts. Explain executionStats, inspect N+1, aggregate projections and pagination, response sizes, request and memory/CPU bounds, connection pool, worker polling and lease, transaction contention and shutdown under load. Preserve indexes and unique constraints, document any migration/rollback, avoid speculative cache. Use contracts' repeated measurement protocol; target measured bottleneck, with no scope leak, scoring or accounting regression. Full backend with real replica set, affected Newman, client integration and browser workflows for dashboard, queue, assessment and analytics. Deliver benchmark fixture/runbook and report. Stop if throughput or capacity cannot be established or a new store would be needed.
+
+Use the [Milestone 8.3 execution plan](MILESTONE_8_3_EXECUTION_PLAN.md) for the independent/deferred task review, proposed workload manifest, implementation order, verification commands and traceability to the existing acceptance requirements.
 
 ## 8.4 Frontend
 

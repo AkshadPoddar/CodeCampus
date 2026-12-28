@@ -1,6 +1,14 @@
 # Phase 8 proposed production contracts
 
-**December 28, 2026 — awaiting user approval.** Milestone 8.1 authorizes planning only. All Phase 1–7 contracts retain precedence. These requirements are proposed release gates. Implementation and any contract change require explicit approval.
+**Originally proposed December 28, 2026.** Milestone 8.1 authorized planning. All Phase 1–7 contracts retain precedence. The project owner subsequently authorized 8.2 implementation and independent 8.3 development as described below. Existing release gates retain their original requirements. Further implementation and any substantive contract change require explicit approval.
+
+## Development sequence amendment
+
+December 28, 2026. The project owner expressly approves independent 8.3 backend/database development before completion of Milestone 8.2 remediation and independent acceptance. See the [roadmap amendment](PHASE_8_PLAN.md#owner-authorized-development-sequence-amendment--december-28-2026) and [execution plan](MILESTONE_8_3_EXECUTION_PLAN.md).
+
+- Development eligibility is limited to work that can be implemented and verified locally with synthetic data, a disposable writable replica set and simulated execution, independently of the two unresolved High findings, 8.2-A-01 (production database TLS verification) and 8.2-A-02 (release frontend API transport).
+- Acceptance eligibility retains the original 8.2 prerequisite and every applicable mandatory 8.3 performance, correctness, concurrency and regression gate. Individual local checks may earn evidence-backed decisions before that prerequisite is complete. Overall 8.3 acceptance remains BLOCKED pending successful independent 8.2 acceptance and complete 8.3 evidence. Unverified/deferred checks cannot receive PASS.
+- Production deployment and final production acceptance remain BLOCKED. All earlier security, privacy, operational, hosting, deployment and final acceptance requirements remain mandatory. The existing 8.2 independent FAIL evidence (25/30) and current BLOCKED/PENDING transition disposition remain in force alongside the historical 30/30 implementation PASS. This amendment authorizes neither outstanding 8.2 remediation nor production operations.
 
 ## Security and privacy
 
