@@ -40,12 +40,12 @@ Health controllers do not need a service or model. Add those layers when actual 
 5. Blank development URI produces a warning. A failed connection leaves HTTP alive and readiness unavailable. Correct an initial connection failure and restart. Mongoose can reconnect after losing a previously established connection.
 6. After MongoDB connects, enabled judge modes start the worker if its configuration permits. On shutdown, the server stops accepting requests, cancels judge polling and outbound calls, then closes MongoDB. Shutdown has a ten-second upper bound. Port conflicts produce a useful error.
 
-Production requires `MONGODB_URI`, but HTTP liveness still does not imply database readiness. A future deployment must use readiness for database-dependent traffic and monitor failures.
+Production requires `MONGODB_URI` with validated TLS and an explicit HTTPS frontend origin. A production deployment must use readiness for database-dependent traffic and monitor failures. HTTP liveness is independent of database readiness.
 
 In development only, connection failures include a sanitized `{ name, message, code }` summary and selected nested cause summaries when present. URI text, encoded/decoded credentials, hosts, database names, query values, and recognized environment secrets are masked. No raw Error, stack, or topology object is logged. Production and test modes retain generic messages. The validated startup mode is passed explicitly so the development default works even when `NODE_ENV` is absent from the file.
 
 ## Request and error flow
-Helmet sets security headers → CORS sets the permitted browser origin → Express parses JSON up to 100kb → route → controller → JSON response.
+Helmet sets security headers → untrusted forwarding headers are discarded → versioned API no-store and exact-origin CORS → production HTTPS check (except health probes) → Express parses JSON up to 100kb → route → controller → JSON response. Explicit `TRUSTED_PROXY_IPS` permits only the directly connected trusted ingress to supply client IP and unambiguous HTTPS scheme; keep blank until the topology is verified. [Security guidance](SECURITY.md).
 
 Unknown routes become JSON 404 errors. Failed async handlers call `next(error)` through `asyncHandler`. The central handler maps safe errors to HTTP statuses and response bodies; unexpected exceptions become generic 500 errors. HTTP errors never return or print raw exception contents or stacks. The separate database logger provides only the selected sanitized development fields described above.
 

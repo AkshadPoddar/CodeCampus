@@ -1,0 +1,283 @@
+# Milestone 8.2 — Security hardening implementation verification
+
+December 28, 2026. This is the implementation audit, not the separately authorized independent final acceptance audit. Production release remains BLOCKED pending subsequent milestones.
+
+## Current transition disposition — December 28, 2026
+
+**Implementation PASS — Independent Acceptance Audit BLOCKED/PENDING.** The implementation evidence below records 30/30 applicable criteria, four local corrections, 730/730 backend and 111/111 frontend tests. The user reports the independent acceptance workflow could not be completed due to an automated Codex cybersecurity restriction and that the suspected false positive was reported to OpenAI Support. Support resolution and completion of the independent acceptance remain pending.
+
+The historical independent FAIL decision (25/30 criteria, 3/5 plan acceptance elements, two High findings A-01 and A-02) and subsequent standard regression review are retained in full below. The current status reflects the reported inability to complete acceptance. Those previously demonstrated unmet criteria remain outstanding until verified remediation and independent re-evaluation. No mandatory criterion is waived and no independent PASS is recorded. The four original local implementation corrections remain documented at their implementation scope.
+
+Repository evidence reviewed: branch `feature/phase-8-production-readiness`, HEAD `1a5349119b12c30881eb12ca4e6a6e58e39ad1c9`, 12 existing candidate paths and zero staged. The retained implementation and independent backend logs each report 730/730 across 36 files. Current affected source/test hashes match the retained independent audit snapshot; lockfiles are unchanged from HEAD. No new execution or security investigation was performed for this handoff.
+
+**Milestone 8.3 entry remains BLOCKED.** The plan requires 8.2 and a disposable replica set, and mandates stopping when release-blocking findings remain unresolved. The acceptance contracts require actual evidence for all applicable mandatory gates. Completion of 8.2 acceptance and explicit authorization for 8.3 remain prerequisites. Production deployment and final production acceptance remain BLOCKED until all mandatory outstanding requirements are satisfied. [Phase 8 plan](PHASE_8_PLAN.md) · [Acceptance contracts](PHASE_8_CONTRACTS.md).
+
+## Baseline, scope and methodology
+
+Repository `C:\Users\aksha\CodeCampus`, branch `feature/phase-8-production-readiness`, starting HEAD `1a5349119b12c30881eb12ca4e6a6e58e39ad1c9` (`docs: establish phase 8 production readiness plan and baseline (milestone 8.1)`). Its parent is Phase 7 merge `2065005`, with accepted Phase 7 parent `1ea62df`. 8.1 changed only four documents. Clean initial worktree, zero staged, whitespace checks clean. Real `server/.env`, both package dependency trees, frontend build and QA cache ignored. No secret values inspected from real environment. Existing project instructions, Phase 8 plan/contracts and existing auth, judge, Phase 6–7 API/lifecycle/privacy contracts were reviewed; the user's explicit authorization approves 8.2 only. Earlier API behavior remains authoritative (including short-lived issued access tokens surviving logout and duplicate-registration 409).
+
+Reviewed route/validator/service/DTO boundaries, JWT/password/session handling, proxy/CORS/headers/CSRF, input limits, Mongo filters, React rendering and storage, judge adapter/queue, assessment eligibility/settlement/scoring, analytics and sensitive logging. Mapped representative controls to [OWASP Top 10:2025](https://top10.owasp.org/), [API Top 10:2023](https://api-security.owasp.org/editions/2023/en/0x11-t10/) and applicable [ASVS](https://owasp.org/www-project-application-security-verification-standard/). Used local isolated synthetic replica set and loopback API/browser only. No external penetration or provider execution testing. See [security model](SECURITY.md) and [threat model](THREAT_MODEL.md).
+
+## Findings, remediation and evidence
+
+| ID / severity / category | Reproduction, cause and impact | Implemented remedy / expected behavior | Regression and disposition |
+| --- | --- | --- | --- |
+| 8.2-F-01 High, confirmed production configuration weakness (transport) | In accepted HEAD, `config/env.js` defaults to HTTP localhost with production mode; synthetic URI and keys accepted. Direct HTTP login reached validation (400). `app.js` had no transport gate, allowing credentials/bearer requests over cleartext if exposed without TLS ingress. Preconditions: production started with insecure origin/HTTP listener accessible. | Production requires exact HTTPS origin; versioned API requires TLS socket or trusted ingress HTTPS, otherwise 403 before auth/body processing. Health probes remain available. | Before output `before.log`; 26 new tests include insecure origin, direct spoofed scheme, ambiguous forwarded scheme, trusted TLS behavior; extended auth cookie rotation test and HTTPS real browser. Resolved locally. |
+| 8.2-F-02 High, confirmed production DB TLS configuration weakness | Accepted `readConfig` with synthetic `mongodb+srv://…?tlsInsecure=true`; URI regex did not validate driver TLS options. Production connection configured with TLS disabled or verification bypass could expose data/credentials to an intermediary. No actual external connection attempted. | Parse existing driver's options without contacting DB; require TLS and normal certificate/hostname verification; reject unsafe/malformed options with only field names. | Before log, new tests for missing TLS, aliases, conflicting settings and verification bypass, valid SRV and explicit standard TLS URI; full integration unchanged in test mode. Resolved locally; actual deployed DB TLS still required. |
+| 8.2-F-03 Medium, proxy configuration gap | `app.js` previously used Express default false only; behind a proxy IP limits would share ingress address, with no approved way to distinguish clients. No direct rate-limit bypass demonstrated with previous default. | `TRUSTED_PROXY_IPS` accepts exact immediate peer IPs only; single-hop trust, discard headers from untrusted sockets, reject ambiguous forwarded schemes; use rightmost client IP. No broad trust. | New direct-spoof 11-login boundary, trusted one-hop left-prefix spoof/other client, invalid configuration and scheme cases. Resolved application configuration; verify ingress sanitization and reach restrictions in deployment. |
+| 8.2-F-04 Low, response cache defense-in-depth | Before: malformed JSON returned 400 with no Cache-Control because parser precedes route-local no-store. Most protected routes already emit no-store; no actual private cache disclosure demonstrated. | Apply no-store to versioned API before parser and route handling, including rejection/404. | Before log; focused test for malformed JSON and unknown route; 260/260 authorization checks also assert no-store. Resolved. |
+
+Totals: Critical 0, High 2, Medium 1, Low 1, Informational 0 in the remediation register. Two High items are confirmed configuration weaknesses, one Medium is a proxy configuration gap, one Low is defense-in-depth. No confirmed exploit of authentication, role/ownership, hidden-case, scoring or analytics privacy was found in local evidence. The separate operational risks below are not confirmed vulnerabilities. No auth service/token/grade/analytics/front-end production source or dependency changes.
+
+## Security verification matrix
+
+| Area | Evidence and disposition |
+| --- | --- |
+| Authentication/passwords | PASS — full `auth.test.js` and scoped database regressions; strict registration roles, bcrypt bounds/hash and public projections, generic failure, dummy comparison and existing 10/IP login limit. Duplicate registration 409 is approved residual enumeration behavior. |
+| JWT/sessions | PASS — explicit HS256/issuer/audience/type/secret/expiry, malformed, missing, wrong roles, account disable and current role change, refresh replay/rotation, logout and independent sessions. Access JWT remains valid for active account until expiry per contract. |
+| Cookies/CSRF | PASS locally — exact Origin for login/refresh/logout, Secure/HttpOnly/Lax host-only auth path, expiry and clearing; extended auth test and actual HTTPS login/refresh/logout. HTTPS browser untrusted API-origin logout 403 with cookie present. Actual host/domain proof deferred. |
+| RBAC and object scope | PASS — fresh 260/260 across 65 Phase 7 method/routes, anonymous/wrong role/inactive with no data and no-store; full real database integration and six Newman suites cover ownership, cross-account/institution/batch, revoked and historical scope. |
+| Input and injection | PASS — Zod strict bodies and bounded types, explicit query/update construction, escaped title/search patterns, date/page/ID limits, malformed/oversized JSON; new NoSQL operator-shaped and mass-assignment attempts rejected before DB. Existing `prototype`/unknown fields cannot enter explicit persistence projections. |
+| Browser XSS and headers | PASS locally — source scan no raw HTML/eval sinks, actual injected markup displayed as text, no hidden fixture text, Monaco loaded and app worker factory loaded actual bundled worker under candidate enforced frontend CSP with zero violations; Helmet API HSTS/CSP/nosniff, no-store and tested real HTTPS. Host document header enforcement deferred (see SECURITY.md). |
+| CORS/proxy/rate | PASS locally — explicit origin/preflight including null, spoofed host and HTTP scheme, untrusted header removal, one-hop forwarding, login 400×10 then 429 despite spoof prefix; actual per-account/queue caps and full mock regression. Existing process-local limiters require single instance initially; measure broader load in 8.3 and verify actual ingress. |
+| Judge and hidden cases | PASS — fixed REST endpoints/redirect rejection, bounded provider output and error handling, source/input/lang bounds, durable queue quotas/idempotency/leases and ownership, output-based practice with injected adapter, assessment simulation via mock; no actual provider requests. Hidden fixture values absent in actual browser; owner-only output/official DTO tests and provider failure regression. |
+| Assessment and analytics | PASS — real replica set integration, frozen roster/snapshot, deadlines, holds/releases, immutable scoring and rankings, historical owner results and privacy scope/complementary suppression; all 16 earlier findings addressed below. |
+| Frontend protected data | PASS — fresh full frontend, HTTPS auth browser, Phase 6/7 workflows and focused membership/draft/timer probes, historical separate evidence for unchanged client mechanism if applicable. |
+| Sensitive logs/error | PASS — centralized sanitized 4xx/5xx and database redaction tests, production URI parse failure returns field name only; no raw provider diagnostics for hidden evaluation; private audit rows retained. |
+| Environment/credentials | PASS locally — new config controls, mock prohibited production, independent bounded JWT secrets; real env ignored, pattern scans tracked tree and build, Postman token/password values blank. Actual production DB/host secrets and network remain deferred. |
+| Dependencies | PASS — current npm advisory checks for client and server with and without dev dependencies returned zero known advisories (see below). |
+
+## Dependency assessment
+
+Commands `npm.cmd --prefix {server,client} audit --json` and `npm.cmd --prefix {server,client} audit --omit=dev --json` run December 28, 2026 with existing lockfiles and workspace cache on retries. Client all and production-only exit 0, zero info/low/moderate/high/critical advisories, metadata 77 prod/190 dev/267 total. Server initial registry request error, retry and omit-dev also failed in sandbox; escalated authorized registry queries succeeded both all and production-only, exit 0, zero advisories, metadata 110 prod/82 dev/191 total. No direct/transitive advisories to triage, no changes to dependencies or locks. Registry checks are time-specific, not certification against unknown weaknesses.
+
+## Fresh automated / runtime evidence
+
+Node 24.14.0. Focused `npm.cmd --prefix server test -- tests/productionSecurity.test.js tests/auth.test.js tests/config.test.js tests/health.test.js --maxWorkers=1` 110/110 PASS (4 files). New permanent `productionSecurity.test.js` 26 tests, plus extended existing production cookie test. Full `CODECAMPUS_TEST_MONGO_PORT=27982 npm.cmd --prefix server test -- --maxWorkers=1` (PowerShell process-scoped variable) **730/730 PASS, 36 files, zero skipped, 251.38s**. One added assertion for malformed/404 cache headers after full run was refreshed with 26/26 focused tests; production source unchanged since full suite. Client 111/111, lint/build sequential PASS; Vite existing Monaco 2,733.11kB/700.07kB gzip warning, no dependency/frontend source changes. Postman export 397 requests and all script syntax PASS. Independent authorization matrix refreshed 260/260, 65 routes, zero failures. Before and after sources and logs retained in `.cache/phase82-security/`.
+
+| Newman suite | Requests | Assertions | Test scripts | Pre-request scripts | Fail/pending |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Phase 6 | 73 | 267 | 73 | 74 | 0 |
+| 7.2 | 68 | 331 | 68 | 73 | 0 |
+| 7.3 | 42 | 196 | 42 | 46 | 0 |
+| 7.4 | 44 | 229 | 44 | 70 | 0 |
+| 7.5 | 35 | 195 | 35 | 76 | 0 |
+| 7.6 | 29 | 166 | 29 | 30 | 0 |
+| Total | 291 | 1,384 | 291 | 369 | 0 |
+
+All six repo runner exits 0 on writable replica; DB invariants and mock calls recorded, no live provider use. Existing Phase 1–5 authentication, problem, judge and analytics integration verified by fresh backend suite and legacy browser workflows. Postman Desktop remains optional manual verification.
+
+### Browser and responsive evidence
+
+Fresh production builds and real local API: Phase 7 permanent workflow copied to owned ignored directory with isolated replica/ports and candidate frontend CSP. Eight page groups × five widths (40 checks), institution and batch, assessment authoring, workspace, authoritative closed configuration, leaderboard and analytics; all three roles, 3 mock case calls, zero uncaught page errors. Expected 401/403/404/409 console records and one aborted obsolete request, no CSP violations reported in console; prior full 18-route/90-check matrix applies to unchanged frontend routes, with affected security workflows repeated. Phase 6 browser seven groups × five widths (35 checks), revision/conceptual/official review, track lifecycle, planner and goals, auth switch, old response abort, keyboard/mobile, zero exceptions or judge usage. Legacy practice browser with injected provider fetch passed sample/custom/official output-based and verification distinctions, 19 injected case requests and quota, no live provider connection. HTTPS actual Node TLS API and Vite preview with test-only self-signed cert, production config parsed using synthetic placeholder TLS URI; real DB connected separately to disposable loopback for test. Browser ignored only local synthetic certificate verification; real cert and deployed DB TLS deferred. Six HTTPS checks including origin rejection, cookie rotate/clear, XSS text and private fixture concealment, editor worker factory and responsive five widths, no page exceptions or CSP violations, expected initial unauthenticated 401/favicon observation. Initial workspace mounted without worker (lazy); refreshed probe explicitly invoked actual application worker factory and asserted bundled editor worker was loaded. All source/logs and screenshots retained. Focused prior-finding probes used original archived assertions with only imports/owned ports and replica name adjusted.
+
+## Preservation of 16 Phase 7 findings
+
+The exact previous IDs and regression anchors are from [Milestone 7.8 audit](MILESTONE_7_8_AUDIT.md#all-15-previous-findings--fresh-decisions).
+
+| ID | Required regression | Evidence |
+| --- | --- | --- |
+| 7.3-F-01 | Inactive future-window hold recovery, valid hold/retry/race/rollback | Fresh `assessmentIntegration.test.js`, 7.3 Newman |
+| 7.4-F-01 | Stored historical participant classification, active withdrawal | Fresh `assessmentAttemptIntegration.test.js`, 7.4 Newman |
+| 7.5-F-01 | Contradictory accepted job evidence | Fresh `assessmentResultIntegration.test.js`, `assessmentScoring.test.js` |
+| 7.5-F-02 | Corrupt terminal reservation flags/accounting | Fresh `assessmentResultIntegration.test.js` |
+| 7.5-F-03 | Historical own result, board denied | Fresh `assessmentResultIntegration.test.js` and phase 7 browser |
+| 7.5-F-04 | Original replay version after finalize/release/archive | Fresh `assessmentResultIntegration.test.js`, 7.5 Newman |
+| 7.6-F-01 | Suppressed accuracy numerator/denominator | Fresh `coordinatorAnalyticsIntegration.test.js` |
+| 7.6-F-02 | Complementary suppression, overlapping batch and aggregate totals | Fresh same integration and 7.6 Newman |
+| 7.6-F-03 | Provisional participant classification | Fresh `assessmentResultIntegration.test.js` and scoring |
+| 7.6-F-04 | Duplicate/corrupt/missing/foreign persisted evidence | Fresh `coordinatorAnalyticsIntegration.test.js` |
+| 7.7-F-01 | Rejected/revoked membership reapproval | Fresh unit, membership probe and privacy probe |
+| 7.7-F-02 | Stale open leaderboard/individual analytics, definitive denial | Fresh client tests, assignment revocation and targeted privacy probe |
+| 7.7-F-03 | Draft survives transient refresh failure | Fresh draft-retry probe, client auth/draft tests |
+| 7.7-F-04 | Terminal detail draft cleanup | Fresh draft-retry and timer-final probes |
+| 7.7-F-05 | Participant monitoring lifecycle sync | Fresh draft-retry phase 7/authoritative timer probes |
+| 7.8-F-01 | Open published configuration reconciles closure and stale dialog | Fresh Phase 7 workflow across five widths |
+
+## Readiness gap reconciliation (8.1 G1–G14)
+
+| Gap | Status at 8.2 | Remaining work |
+| --- | --- | --- |
+| G1 HTTPS/cookie/proxy | Partially resolved | Local controls pass; actual origin, immediate ingress, cookie topology and TLS in 8.5/8.6 |
+| G2 authorization/privacy/security | Resolved for local 8.2 scope | Independent acceptance and final production audit; formal penetration scope if approved |
+| G3 dependency advisories | Resolved for current advisory evidence | Repeat at release and CI |
+| G4 worker readiness/startup | Deferred 8.5–8.6 | Actual startup/restart/shutdown and worker/index readiness |
+| G5 judge entitlement/quotas | Partially resolved | Local mock/injected bounds verified, disabled prod demo; any live activation requires approval |
+| G6 CI/backup/rollback | Deferred 8.5–8.6 | Implement and rehearse |
+| G7 process-local limits/logging | Partially resolved | Proxy controls local; single-instance restriction and operational telemetry/scale checks 8.3/8.5 |
+| G8 database performance | Deferred 8.3 | Repeat benchmarks and resource review |
+| G9 bundle and loading | Deferred 8.4 | Optimize measured bottlenecks |
+| G10 frontend CSP/accessibility | Partially resolved | Local candidate compatible with Monaco and actual pages; actual static host headers and formal accessibility 8.4–8.6 |
+| G11 favicon | Deferred 8.4 | UI polish |
+| G12 cloud deployment | Deferred 8.6; requires approval | Plan, cost, credentials and smoke |
+| G13 portfolio | Deferred 8.7 | Accurate documentation and assets |
+| G14 historical manual limitations | Deferred/credential-dependent | Atlas, optional Desktop, live provider, formal security/assistive checks and deployment per approval |
+
+## Final targeted browser results and cleanup
+
+Membership probe 5/5, privacy probe 24/24, draft retry probe 11/11 and timer-final 4/4 passed (44 named checks). Initial privacy probe failed on a transient 320px readiness view overflow measurement (document 1163px). No assertion, application code or probe logic was changed; the exact rerun after other verification finished passed all nine five-width page groups and all 24 security/lifecycle checks, including both open scope-loss views, reapproval, suppression, own historical results and stale polling. The initial log/screenshots and successful rerun are retained. This isolated measurement is a responsive observation for 8.4, not a confirmed security finding; no frontend optimization performed. Fresh responsive verification totals 28 page groups × five widths (140 checks including repeated surfaces across different probes and HTTPS workspace). Earlier 18-route/90-check matrix remains relevant to unchanged routes. All 16 listed historical findings PASS, with fresh affected backend and focused frontend regression. Known favicon and Vite chunk-size warnings persist; actual browser HTTP errors associated with expected denial/conflict paths, obsolete request cancellation and initial unauthenticated refresh are documented in JSON.
+
+Owned MongoDB Community 8.0.38 replica `phase82security`, `127.0.0.1:27982`, PID 23484, cached executable `.cache/phase4/mongo/mongodb-win32-x86_64-windows-8.0.38/bin/mongod.exe`, data `.cache/phase82-security/mongo`. Initiated and verified writable primary with exact loopback member. Final actual server hello/status/options and database listing confirmed only admin/config/local, exact port/bind/data path and PID. Initial cleanup helper used the wrong driver listing method; corrected to admin `listDatabases` command, then verified executable using Get-Process and listener via netstat (CIM access denied). Stopped only owned process. Closed all owned ports 27982/5091/5191/5092/5192/5093/5193/5095/5195/5096/5196. Checked resolved paths and reparse points, removed exact Mongo data and nine temporary browser build directories plus synthetic local TLS key/certificate. Standard ignored `client/dist` retained. Test/Newman/browser synthetic DBs were removed by runners; no other `.cache` paths touched beyond existing npm cache for registry queries. Probe sources, screenshots, reports, failures, exit codes and `cleanup.log` retained under `.cache/phase82-security/`. Process-scoped port variables gone. Zero live JDoodle requests, zero Atlas operations, no real institutional/student data, no production deployment/purchase/secret creation.
+
+## Acceptance decisions
+
+| Criteria (user's numbered list) | Decision and evidence |
+| --- | --- |
+| 1–4 repository, approved scope, threat model, relevant gaps | PASS — baseline and G1–G14 reconciliation |
+| 5–7 password, JWT/session, cookie/CSRF | PASS — fresh auth tests and actual HTTPS browser |
+| 8–10 RBAC, object/institution scope, input/injection | PASS — full DB suite, 260/260 matrix, malicious payload regression |
+| 11–14 XSS, HTTP headers, CORS/proxy, abuse | PASS locally — escaped browser text, candidate CSP and worker, fail-closed scheme, one-hop and rate-limit tests; hosted enforcement and load deferred |
+| 15–19 judge, hidden cases, assessment, analytics, protected frontend | PASS — real isolated regression, six Newman, Phase 6/7 and focused browser evidence |
+| 20–22 logging, environment/secrets, dependency checks | PASS locally — redaction, config/env, credential scan and four successful npm audit reports |
+| 23–24 confirmed corrections and permanent tests | PASS — F-01–F-04, 26 new tests, extended production auth test |
+| 25 all 16 previous resolved findings | PASS — exact matrix above |
+| 26–28 full backend/database, client/lint/build, API/Newman/browser | PASS — 730/730, 111/111, 397 export, 291/1,384 Newman, browser successful reruns |
+| 29–30 documentation and resource cleanup/safety | PASS — audit, SECURITY, THREAT_MODEL and progress, zero external operations |
+
+**Milestone 8.2 implementation verification PASS — 30/30 applicable criteria, four local corrections verified, all 16 prior findings preserved, zero mandatory local blockers. Production release remains BLOCKED** until actual host security/DB TLS/topology, deployment, resource/worker, backup, performance and final release verification. Ready for the separately approved independent Milestone 8.2 acceptance audit. No commit/staging/push/merge/PR or subsequent milestone. Suggested eventual manual commit `feat: harden application security and production safeguards (milestone 8.2)`.
+
+## Independent final acceptance audit — December 28, 2026
+
+**FAIL — 25/30 mandatory criteria; 3/5 plan acceptance elements; 2/4 original findings fully verified; 16/16 Phase 7 findings preserved. Two new High-severity production configuration weaknesses block local security acceptance and Git commit readiness. Production release remains BLOCKED.** This independent decision supersedes the implementation verdict while preserving its evidence above. No remediation performed.
+
+### Baseline and methodology
+
+Branch `feature/phase-8-production-readiness`, HEAD `1a5349119b12c30881eb12ca4e6a6e58e39ad1c9`, prior merge `2065005` includes `1ea62df`. At audit entry 8 modified tracked and 4 untracked paths, zero staged. The complete changed production source is `server/src/config/env.js` and `server/src/app.js`; test changes `auth.test.js` and new `productionSecurity.test.js`; one server env example and documentation, no frontend source, model, judge, scoring, dependency or lockfile changes. Compared actual diff against 8.1, previous accepted source and project/Phase 8/Phase 7 contracts. Source/test/lockfile SHA-256 snapshots at entry and exit match. Reviewed `SECURITY.md`, `THREAT_MODEL.md`, API and architecture, auth/JWT, cookie/CSRF, validation, judge/assessment/analytics and frontend state boundaries. Existing registration enumeration visibility and short-lived access JWT survival after logout are expressly approved behavior. No original security tests removed. Prior implementation full logs and cleanup evidence inspected; independently reran full database regression because working tree was uncommitted, additional configuration and actual network scenarios were needed, and exact historical source identities were not independently archived. Fresh probes used loopback, unique synthetic data, disabled/mock judge, bounded browser and driver requests. Evidence in `.cache/phase82-independent/`, implementation evidence untouched.
+
+### Original finding verification
+
+| ID | Severity | Independent evidence | Decision |
+| --- | --- | --- | --- |
+| 8.2-F-01 | High | Default/HTTP/malformed origins rejected, direct insecure production routes denied 403 even with forged forwarding, legitimate HTTPS direct reached auth, actual HTTPS browser secure cookie/refresh/logout succeeded. However a production frontend build can still issue cleartext credential requests (8.2-A-02). | FAIL — backend gate passes; end-to-end production transport incomplete |
+| 8.2-F-02 | High | URI disable, conflicting/duplicate alias, encoded/case variants, invalid cert/hostname/insecure URI options either rejected or effective parsed URI options secure; default verified self-signed rejection. Real driver sent application data to untrusted certificate when process global TLS verification disabled (8.2-A-01). | FAIL — effective production TLS incomplete |
+| 8.2-F-03 | Medium | Unsafe/wildcard/CIDR/numeric config rejected, direct forged scheme denied, actual TLS ingress with verified single peer overwrote headers; changing spoofed IP gave 10×400 then 429 with Retry-After 900, exact CORS preflight 204, unauthorized logout 403. 26 permanent tests passed. | PASS local; actual hosting network/proxy topology deferred |
+| 8.2-F-04 | Low | Actual missing/invalid/expired/wrong-type JWT, unknown route, unsupported method, health/readiness, malformed/oversize JSON, production rejection and rate-limit response had no-store. Fresh authorization matrix 260/260 checks no-store and no data; successful protected routes and error responses exercised by integration/Newman. Vite static preview unaffected by API middleware. | PASS |
+
+Independent boundary probe 67/68 expectations passed, including actual driver TLS failure below. Existing 26 permanent regression tests pass but do not cover both new bypasses. No assumption of security correctness based merely on green tests.
+
+### 8.2-A-01 — High — Process-wide TLS verification override bypasses production DB safeguards
+
+- **Precondition:** deployment/inherited process environment sets `NODE_TLS_REJECT_UNAUTHORIZED=0` (e.g. misguided TLS troubleshooting) with otherwise valid production configuration and TLS-enabled database URI. A network intermediary or untrusted database endpoint can present an untrusted certificate. This is a confirmed local configuration weakness, not evidence of an actual external attack.
+- **Source:** `server/src/config/env.js:54–71,81` validates URI-derived MongoClient options only, accepts undefined `rejectUnauthorized`, and strips the global env flag. `server/src/config/database.js:32` connects using only timeout option; `server/src/index.js:11,18` uses validated config and then connection. Installed driver `mongodb/lib/cmap/connect.js` forwards defined TLS options to Node; undefined delegates to runtime default. [Node CLI documentation](https://nodejs.org/api/cli.html#node_tls_reject_unauthorizedvalue), [MongoDB TLS guide](https://www.mongodb.com/docs/drivers/node/current/security/tls/).
+- **Reproduction:** `.cache/phase82-independent/independent-boundaries.mjs` builds synthetic production config with `mongodb://127.0.0.1:<owned ephemeral port>/audit?tls=true&directConnection=true`, starts local TLS listener with synthetic self-signed certificate and no MongoDB protocol implementation, tests actual `connectDatabase` path with global override absent and with override `0` (set only within audit process, restored in finally). Both configurations accepted, effective driver `rejectUnauthorized` unspecified. Without override: 0 secure handshakes/0 application bytes. With override: 10 secure handshakes/3,230 application protocol bytes delivered to self-signed listener. Both connection calls eventually returned false because the test listener deliberately never replies as MongoDB. This demonstrates bypass of certificate authentication even though no database login or actual query completed. Node also emitted its explicit insecure-TLS warning. No credentials in URI and no real data.
+- **Expected/impact:** production must fail closed before outbound connection when runtime disables certificate verification and always verify peer identity. Intercepted DB authentication/data and other HTTPS clients could be at risk if the process override is used; observed DB hello traffic proves the effective boundary failure, not actual leaked credentials or external traffic.
+- **Remediation recommendation:** reject unsafe runtime TLS overrides at production startup, explicitly require verification in production DB connection options, preserve approved local test/development behavior, verify other outgoing HTTPS paths are not affected. Add permanent regression for runtime flag and actual local certificate failure with synthetics, valid TLS, and sanitized config error. Re-run F-02 and full affected regression. **Blocks criteria 21, 23, 24 and local security acceptance.**
+
+### 8.2-A-02 — High — Insecure frontend API endpoint can transmit login credentials over HTTP
+
+- **Precondition:** release frontend built with absent or insecure `VITE_API_BASE_URL` and served over HTTPS. The supported browser treats loopback origins as potentially trustworthy. Default client URL is `http://localhost:5000/api/v1`; an insecure explicit loopback URL can target an untrusted local process. Host CSP enforcement has not yet occurred. No actual external production deployment was tested.
+- **Source:** `client/src/services/api.js:3–8` builds Axios clients from any env value or HTTP localhost fallback. `client/src/services/authService.js` sends credential JSON through that client. `client/vite.config.js` has no production deployment API URL validation. Backend `server/src/app.js:58–63` denies cleartext requests once received by the real API, which cannot prevent sending the password to a different endpoint. Plan requires HTTPS and user specifically requires independent validation of insecure production frontend API URLs/build-time configuration. Local HTTP preview needs to remain possible as an explicit development/test workflow.
+- **Reproduction:** `.cache/phase82-independent/frontend-transport.mjs` builds actual Vite production assets using synthetic `VITE_API_BASE_URL=http://127.0.0.1:5086/api/v1`, serves build at HTTPS loopback 5186 using only synthetic cert, opens Edge, enters synthetic email/password, and clicks Sign in. Separate audit-owned plain HTTP listener returns a permitted preflight and records flags only. Build succeeds; listener received both synthetic email and password with `encrypted=false` and matching site Origin; zero page exceptions or failed requests. Evidence `frontend-transport.json` and log. Neither actual CodeCampus login nor external service was contacted by this probe.
+- **Expected/impact:** a release client should refuse cleartext or missing/unapproved API configuration before transmitting credentials, even when the browser permits loopback HTTP. A misconfigured release can expose credentials to the wrong local endpoint despite the production API gate. Source is unchanged from the previous phase; this is a newly confirmed production security gap, separate from actual hosted CSP enforcement.
+- **Remediation recommendation:** define explicit deployment vs local-preview build/runtime mode, require canonical HTTPS (or explicitly supported same-origin relative API path) for release, fail closed before credential transmission from HTTPS production pages, preserve local HTTP dev and synthetic test workflows. Validate missing/malformed/HTTP URLs and unapproved origin, and demonstrate on actual release build that an insecure listener receives zero credential requests; retain successful HTTPS login, refresh, logout and CSP worker tests. Do not rely solely on browser mixed-content behavior or future hosting headers. **Blocks criteria 5, 21, 23, 24, 28 and local security acceptance.**
+
+New confirmed security findings: Critical 0, High 2, Medium 0, Low 0. Both require explicit focused remediation approval. No new authorization, scoring, hidden-test or analytics privacy defect confirmed. Dependencies clean for known advisories at audit time; actual provider, CI, hosting CSP and topology are deferred, not new findings.
+
+### Fresh automated/security evidence
+
+Node 24.14.0, `npm.cmd --prefix server test -- tests/productionSecurity.test.js tests/auth.test.js tests/config.test.js tests/health.test.js tests/database.test.js tests/errors.test.js tests/sanitizeDatabaseError.test.js --maxWorkers=1`: 134/134 (7 files, including all 26 new tests). Full `npm.cmd --prefix server test -- --maxWorkers=1` with audit-owned `CODECAMPUS_TEST_MONGO_PORT=27983`: 730/730 in 36 files, zero skipped, 217.15s. Fresh client 111/111, lint/build exit 0, export 397 scripts PASS. Existing Vite Monaco 2,733.11kB warning persists. New 68 independent boundary expectations (67 passes, 1 failed effective TLS condition); actual HTTPS ingress 11 throttling requests and preflight/Origin checks passed. Independent matrix 65 methods/routes × 4 role/anonymous/inactive scenarios 260/260 PASS, no data/no-store; initial audit-only probe failed because derived DB name exceeded MongoDB's 63-character limit; corrected synthetic name only and reran. Full six Newman runs fresh, zero failures/skips: 6 73/267, 7.2 68/331, 7.3 42/196, 7.4 44/229, 7.5 35/195, 7.6 29/166; total 291 requests, 1,384 assertions, 291 test scripts and 369 pre-request scripts. Database invariants and mock-only judge accounting verified. No source changes between runs. Full previous 730/730 evidence corroborated, not used in lieu of fresh tests.
+
+### Independent production browser evidence and 320px investigation
+
+Real local HTTPS production API and preview with test-only cert, fresh Vite build, production URI config parsed using a synthetic placeholder and separate isolated test DB, exact Origin. Six HTTPS browser checks passed: Secure/HttpOnly/Lax auth, rotation, untrusted Origin logout 403, escaped synthetic content, actual Monaco worker factory/bundled worker under candidate enforced CSP, five widths and logout/route denial; zero CSP violations or page exceptions. Expected 401/404 console records and existing build warning. Separate deliberately insecure frontend build confirmed 8.2-A-02. Hosting CSP/HTTPS and actual DB certificate remain external release requirements.
+
+Fresh targeted membership 5/5, privacy 24/24, draft-retry 11/11: rejected/revoked reapproval, open individual and leaderboard denial, historical own result, old-account polling and scope switch, transient refresh draft survives, terminal cleanup, exact closure and current participant monitoring. Privacy includes mock attempt, scoring/rank, all analytics, suppression and filter workflow, representative 9 groups × five widths. Phase 7 workflow with candidate CSP completed institution, batch, authoring, sample/official assessment and Monaco, published configuration closure and stale cancellation, leaderboard, release, expiry/cancel. First run timed initial text before hydration; failure screenshot already shows correct `00:29:59`. Observed and waited for same original regex with 3s bound on second audit-only run; original assertion then passed (`00:30:00`). Second run subsequently failed on instantaneous approved-student metric assertion after scope switching; failure screenshot shows correct approved count 1 in requested institution. Both logs and screenshots kept. No full workflow PASS claimed for those runs; successful independent focused privacy/membership/draft tests independently verify overlapping affected authorization and lifecycle, plus fresh full backend and Newman and implementation successful complete Phase 7 candidate-CSP workflow (same frontend/application source) for remaining unaffected coverage. Fresh published-configuration closure and five widths PASS before second failure. Fresh mock-only cases; historical legacy practice injected-adapter and Phase 6 UI runs reused because no client, judge, Phase 6 domain or workflow changes and fresh backend/Phase 6 Newman/client coverage and affected authentication/security paths complete.
+
+**8.2-O-01 Informational (responsive observation, deferred to 8.4):** inspected original failure screenshot `focused-browser-1fbe06a99c/failure-1.png` and successful `focused-browser-69ca8750ac/coordinator-analytics-readiness-320.png` from implementation; both display settled 320px charts without document overflow. Independent first privacy probe recorded 320/1163 on Overview after resize, proving the transient is not exclusive to readiness. Instrumented second probe captures immediate and fixed-delay geometry (25, 75, 150, 250ms intervals; no unlimited retry), records overflowing elements then asserts settled same width under original 2px tolerance. At 320 on coordinator analytics, immediate scrollWidth=1163 and `.recharts-wrapper`/`svg.recharts-surface` right=1163; 25ms later scrollWidth=320, remained 320 across later samples. At settled 320/375, some table cells extend inside their explicitly scrolling table container; document widths equal viewport. Source `client/src/components/analytics/AnalyticsCharts.jsx:39–44` uses responsive Recharts container; this evidence identifies asynchronous chart resizing after viewport change, with no persistent page overflow or protected-data exposure. All nine targeted page groups ultimately passed original width bounds. Original failures and measurement traces retained. Treat as transient layout behavior requiring polish in 8.4, no security blocker. Existing Vite lazy Monaco warning also remains 8.4 observation. Browser initial failures were investigated, not discarded or counted as PASS.
+
+### Dependency and credential review
+
+Fresh four successful npm advisory checks: client all and omit=dev both exit 0 (77 prod,190 dev metadata, zero advisories); server initial registry calls failed, approved escalated retry both all and omit=dev exit 0 (110 prod,82 dev metadata, zero advisories). Lockfile hashes unchanged since audit entry and no differences from 8.1; no dependency install/fix. Date December 28, 2026. Zero known advisories is time-specific. Tracked tree and client release assets checked for recognizable secret/private key/token and real credential URI patterns; known synthetic test URI fixtures only. Postman credential-like environment fields blank; only `.env.example` tracked, real env ignored. No secret values printed. Audit test certificates removed.
+
+### Previous Phase 7 findings (individual independent decisions)
+
+| ID | Evidence | Status |
+| --- | --- | --- |
+| 7.3-F-01 | Fresh assessment integration and 7.3 Newman: inactive future-window hold recovery, valid hold/rollback | PASS |
+| 7.4-F-01 | Fresh attempt integration and 7.4 Newman historical participant and withdrawal | PASS |
+| 7.5-F-01 | Fresh scoring/result integration, contradictory job evidence | PASS |
+| 7.5-F-02 | Fresh result integration, corrupt reservations/terminal flags | PASS |
+| 7.5-F-03 | Fresh result integration and privacy browser own historical result/denied leaderboard | PASS |
+| 7.5-F-04 | Fresh result integration and 7.5 Newman replay version/idempotency | PASS |
+| 7.6-F-01 | Fresh coordinator integration and 7.6 Newman suppressed numerator/denominator | PASS |
+| 7.6-F-02 | Fresh coordinator integration suppression/complementary cells, privacy browser display | PASS |
+| 7.6-F-03 | Fresh result/scoring integration provisional classification | PASS |
+| 7.6-F-04 | Fresh coordinator integration duplicate/corrupted evidence | PASS |
+| 7.7-F-01 | Fresh membership and privacy browser both reapproval workflows | PASS |
+| 7.7-F-02 | Fresh privacy/membership actual API 403/404, open protected view cleared, historical own result preserved | PASS |
+| 7.7-F-03 | Fresh draft-retry browser transient auth failure with source retained, client tests | PASS |
+| 7.7-F-04 | Fresh draft-retry terminal-attempt cleanup and stopped polling; unchanged timer-final implementation evidence | PASS |
+| 7.7-F-05 | Fresh draft-retry participant monitoring updates at deadline | PASS |
+| 7.8-F-01 | Fresh Phase 7 candidate-CSP workflow authoritative closure and stale cancellation, five widths, before unrelated later timing assertion | PASS |
+
+### Readiness gap reconciliation
+
+| Gap | Original severity | Current status/evidence and responsible milestone | Local block | Release block |
+| --- | --- | --- | --- | --- |
+| G1 | High | Partial — backend HTTPS/proxy/secure cookie passes, 8.2-A-02 frontend and 8.2-A-01 DB runtime override need focused 8.2 remediation; actual ingress/host/cookie/DB TLS 8.5–8.6 | Yes | Yes |
+| G2 | High | Partial — authorization/privacy/XSS tests pass; confirmed transport/config weaknesses prevent full local security closure, 8.2 remediation and final 8.8 | Yes | Yes |
+| G3 | High | Current advisory assessment resolved, repeat at CI/8.8 | No | If new serious unresolved advisories |
+| G4 | High | Deferred — worker recovery, health/index readiness, actual shutdown/startup and deployment 8.5–8.6 | No | Yes |
+| G5 | High | Partial — mock/disabled/injected budget evidence fresh or unchanged; live entitlement and activation separately approved 8.6 | No | Judge-enabled release only |
+| G6 | High | Deferred — CI, isolation, backup/restore, rollback 8.5–8.6 | No | Yes |
+| G7 | Medium | Partial — local single-hop limiter works; actual topology/abuse load and redacted operations 8.3/8.5 | No | If mandatory abuse controls fail |
+| G8 | Medium | Deferred — performance and resource measurement 8.3 | No | If mandatory bounds fail |
+| G9 | Medium | Deferred — bundle and loading 8.4 | No | Conditional usability |
+| G10 | Medium | Partial — local candidate CSP/worker passes, actual host CSP/headers and accessibility 8.4–8.6 | No | Yes |
+| G11 | Low | Deferred — existing favicon 8.4 | No | No |
+| G12 | Medium | Deferred — hosting cost/region/entitlement/production smoke 8.6 needs approval | No | Yes |
+| G13 | Low | Deferred — portfolio/README/verified URLs 8.7 | No | For final portfolio |
+| G14 | Informational | Deferred/credential-dependent — Atlas/manual Desktop, live provider, formal security/accessibility and hosted validation 8.8 | No | Conditional release scope |
+
+1 resolved, 5 partial, 8 deferred. Hosted HTTPS/network restrictions, actual proxy sanitization, DB TLS and secrets, environment isolation, frontend CSP enforcement, continual worker behavior, CI/CD, backup/restore, rollback and production smoke remain required later. No deployment performed.
+
+### Mandatory independent acceptance matrix (30 criteria)
+
+| # | Area | Decision/evidence |
+| ---: | --- | --- |
+| 1 | Repository baseline | PASS — verified HEAD, diff and hashes |
+| 2 | Approved security scope | PASS — contracts and boundaries reviewed |
+| 3 | Threat model | PASS — current model reviewed; new configuration threats recorded |
+| 4 | Readiness gaps assessed | PASS — all 14 independently reconciled |
+| 5 | Authentication/password security | FAIL — 8.2-A-02 cleartext login credential transmission in misconfigured release build despite backend auth tests |
+| 6 | JWT and sessions | PASS — 134 focused plus full suite and HTTPS browser |
+| 7 | Cookies and CSRF | PASS — secure cookie rotation/clear/Origin rejection on valid HTTPS topology |
+| 8 | RBAC | PASS — 260/260 actual matrix |
+| 9 | Object/institution scope | PASS — integration, Newman, focused UI denial |
+| 10 | Input and injection | PASS — strict validation guards, malicious payloads, size and malformed requests |
+| 11 | Rendering/XSS | PASS — escaped untrusted text, source scan |
+| 12 | Applicable HTTP headers | PASS locally — no-store, Helmet, candidate CSP and worker; hosted headers deferred |
+| 13 | CORS and proxy | PASS local — actual TLS ingress and direct rejection/preflight/Origin |
+| 14 | Rate/resource protection | PASS local — rate boundary, input size, queue/concurrency policies |
+| 15 | Online judge | PASS — fresh judge integration and assessment mock; prior injected practice browser applicable |
+| 16 | Hidden tests | PASS — DTO/ownership and browser hidden sentinel absent |
+| 17 | Assessment lifecycle | PASS — fresh integration, Newman, focused browser |
+| 18 | Analytics privacy | PASS — fresh integration/Newman and protected-data/suppression browser |
+| 19 | Frontend protected state | PASS — fresh privacy, membership, draft retry, HTTPS and client tests |
+| 20 | Sensitive logging/error | PASS — generic/redacted error cases; no observed real sensitive logs |
+| 21 | Environment/credential security | FAIL — both 8.2-A-01 and A-02 accepted unsafe effective release config |
+| 22 | Dependency security | PASS — four fresh registry successes, zero known advisories |
+| 23 | Confirmed defects remediated | FAIL — two blocking alternate transport/TLS paths |
+| 24 | Permanent regression coverage | FAIL — original 26 pass but missing regressions for the two confirmed alternate security paths |
+| 25 | Prior 16 findings | PASS — individual evidence matrix |
+| 26 | Backend/database | PASS — 730/730 actual isolated writable replica, no skips |
+| 27 | Client/lint/build | PASS — 111/111, lint/build exit zero |
+| 28 | Required API/Newman/browser security | FAIL — positive suites pass; production browser negative transport case fails, main workflow initial timing/metric observations preserved |
+| 29 | Documentation/audit evidence | PASS — appended independent report, preserved logs and proof |
+| 30 | Cleanup/zero live operations | PASS — verified below |
+
+25/30 PASS, 5 FAIL, 0 BLOCKED local criteria; no N/A. Plan table 8.2 has five acceptance elements: threat/control matrix PASS; confirmed defects remediated FAIL; dependency review PASS; security regression FAIL; browser cookie/CSP evidence PASS on valid local HTTPS. 3/5 PASS. Full tests alone cannot establish independent acceptance. Two High new findings and two original findings remain incompletely resolved. No local production source or permanent test correction performed.
+
+### Cleanup and handoff
+
+Owned MongoDB Community 8.0.38 `phase82independent` 127.0.0.1:27983 PID 19596 verified writable, exact member, server status, options/data path and final admin/config/local only. Stopped exact cached executable process and closed fixed audit ports 27983, 5086/5186, 5087/5187, 5088/5188, 5089/5189, 5090/5190; ephemeral proxy/TLS test listeners closed in finally. Resolved and verified paths/parent/root/descendant reparse points, removed owned MongoDB data and eight audit-only build directories plus test TLS key/cert. All synthetic DBs removed, no real data modified, existing `.cache/phase82-security/` and normal ignored client build preserved. Process-scoped test ports and override cleared. Audit stdout/JSON, browser screenshots, exact temporary scripts, exit files, original failures and `cleanup.log` retained in `.cache/phase82-independent/`. Zero actual JDoodle requests, zero Atlas operations, zero production deployment/secret/account changes, no Git operation beyond inspection. Starting and ending code/test/lock hashes identical. Final docs-only audit append and progress update keep original 12 candidate paths, zero staged.
+
+**Milestone 8.2 — FINAL ACCEPTANCE FAIL. Focused remediation required before Git commit.** Prioritize A-01 runtime TLS and A-02 release frontend transport; add permanent tests, repeat affected security and independent final acceptance under explicit approval. Do not begin 8.3. Production release remains BLOCKED. No commit, push, merge or PR.
+
+### Standard regression and acceptance review — December 28, 2026
+
+The user narrowed the remaining work to source review, existing automated regression tests, configuration correctness and documentation verification. The completed implementation's historical 30/30 PASS remains recorded above. The independent audit evidence and FAIL decision also remain applicable to the same unchanged source. No additional vulnerability reproduction, security probes, production changes, tests modification, dependency changes or deployment performed after the scope clarification.
+
+Standard regression result **PASS**: current branch and 8.1 commit verified, 12 changed paths (8 tracked modifications and 4 untracked files), zero staged, implementation scope appropriate; existing 26 regression tests and relevant 134-test suite PASS, full fresh 730/730 database-backed suite PASS with zero skipped, client 111/111/lint/build PASS, Postman export 397 PASS, six Newcastle/Newman suites 291 requests/1,384 assertions PASS, 260/260 authorization and 16/16 historical finding regressions verified. Existing and fresh successful dependency reports reviewed, zero known advisories; no lockfile differences. Four original findings reviewed: F-03 and F-04 fully verified, F-01 backend transport and F-02 URI validation are covered by passing permanent regressions but their effective production behavior remains incomplete as documented in A-01/A-02. The 320px observation is a transient responsive rendering issue supported by existing geometry traces and screenshot evidence, deferred to 8.4. The 14-gap register and all 30 acceptance decisions above are the current verified disposition. Previously confirmed failures are not superseded by a narrower standard regression review; subsequent specialized verification of remediated controls is pending explicit remediation and re-audit authorization. Hosted TLS/HTTPS/proxy/CSP, deployment and later operational gates remain pending.
+
+**Acceptance readiness remains FAIL (25/30, two High blockers), despite passing standard regression checks. Git commit readiness remains blocked.** No further audit-specific resources were created for this scope clarification. Existing owned resources were safely cleaned as documented above. Zero Atlas operations, live JDoodle requests, real data modifications or source/dependency changes in the independent review. No Git staging or commit. Production release remains BLOCKED and 8.3 unstarted.

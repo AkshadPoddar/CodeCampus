@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { isIP } from 'node:net';
+import mongoose from 'mongoose';
 import { judgeEnvironment, readJudgeConfig, validateJudgeEnvironment } from './judge.js';
 
 const jwtSecret = z.string().trim().regex(/^[a-f0-9]{64}$/i)
@@ -29,6 +30,10 @@ const environmentSchema = z.object({
     }
   }, 'Must be one HTTP(S) origin without a path or trailing slash'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  TRUSTED_PROXY_IPS: z.string().trim().default('')
+    .transform((value) => value === '' ? [] : value.split(',').map((address) => address.trim()))
+    .refine((addresses) => addresses.every((address) => isIP(address) !== 0
+      && !['0.0.0.0', '::'].includes(address)), 'Use exact proxy IP addresses'),
   DNS_SERVERS: z.string().trim().default('')
     .transform((value) => value === '' ? [] : value.split(',').map((server) => server.trim()))
     .refine((servers) => servers.every((server) => isIP(server) !== 0), 'Must be a comma-separated list of IP addresses'),
@@ -45,6 +50,25 @@ const environmentSchema = z.object({
       path: ['MONGODB_URI'],
       message: 'Required in production',
     });
+  }
+  if (value.NODE_ENV === 'production') {
+    if (!value.CORS_ORIGIN.startsWith('https://')) {
+      context.addIssue({ code: 'custom', path: ['CORS_ORIGIN'], message: 'HTTPS origin required in production' });
+    }
+    if (value.MONGODB_URI) {
+      let secureConnection = false;
+      try {
+        // Parsing driver options also covers URI aliases and conflicting options without connecting.
+        const options = new mongoose.mongo.MongoClient(value.MONGODB_URI).options;
+        secureConnection = options.tls === true && options.rejectUnauthorized !== false
+          && !options.checkServerIdentity && !options.tlsInsecure;
+      } catch {
+        // Do not expose driver parsing errors, which may include connection details.
+      }
+      if (!secureConnection) {
+        context.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'Validated TLS required in production' });
+      }
+    }
   }
   if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {
     context.addIssue({ code: 'custom', path: ['JWT_REFRESH_SECRET'], message: 'Use independent secrets' });
@@ -68,6 +92,7 @@ export function readConfig(environment = process.env) {
     mongodbUri: result.data.MONGODB_URI,
     corsOrigin: result.data.CORS_ORIGIN,
     nodeEnv: result.data.NODE_ENV,
+    trustedProxyIps: result.data.TRUSTED_PROXY_IPS,
     dnsServers: result.data.DNS_SERVERS,
     jwtAccessSecret: Buffer.from(result.data.JWT_ACCESS_SECRET, 'hex'),
     jwtRefreshSecret: Buffer.from(result.data.JWT_REFRESH_SECRET, 'hex'),

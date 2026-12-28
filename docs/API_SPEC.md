@@ -100,6 +100,8 @@ Send `POST /auth/refresh` and `POST /auth/logout` with the browser or Postman co
 
 Authentication responses use `Cache-Control: no-store`. Auth POST requests have a shared limit of 60 per IP per 15 minutes. Login has a separate limit of 10 per IP per 15 minutes. The API returns `429` and `Retry-After` at the limit. Valid requests that require unavailable persistence receive `503`.
 
+Milestone 8.2 applies `Cache-Control: no-store` to all versioned API responses, including parser errors. In production, requests to versioned API routes other than health probes require HTTPS (actual TLS or the explicitly trusted immediate ingress's HTTPS scheme). Insecure requests receive `403` with `HTTPS is required`. The existing exact Origin check, refresh cookie and authentication response contracts remain unchanged. [Production security configuration](SECURITY.md#production-configuration-82).
+
 ## Implemented in Phase 3
 
 Paths are relative to `/api/v1`. All require `Authorization: Bearer <access JWT>` and use `Cache-Control: no-store`. **Reader** means an active student, coordinator, or administrator. The reader routes expose only published material to every role.

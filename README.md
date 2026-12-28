@@ -89,6 +89,9 @@ BCRYPT_SALT_ROUNDS=12
 | `JWT_ACCESS_EXPIRES_IN` | Defaults to `15m`. Accepts positive integer values with `s`, `m`, `h`, or `d` and caps the lifetime at one hour |
 | `JWT_REFRESH_EXPIRES_IN` | Defaults to `7d`. Uses the same units, must outlast the access token, and is capped at 30 days |
 | `BCRYPT_SALT_ROUNDS` | bcrypt cost from 10 through 15. Defaults to `12` |
+| `TRUSTED_PROXY_IPS` | Blank by default. Comma-separated exact IP addresses of a verified immediate reverse proxy. Production requires HTTPS on versioned API requests, except health probes. |
+
+For production, use an explicit HTTPS frontend origin, a MongoDB URI with validated TLS, independent JWT secrets and a verified HTTPS listener or trusted ingress. The local-development configuration remains supported. See [security configuration and deployment requirements](docs/SECURITY.md) and the [threat model](docs/THREAT_MODEL.md).
 
 `client/.env` contains public configuration only:
 

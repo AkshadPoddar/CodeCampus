@@ -170,11 +170,23 @@ describe('login and request boundaries', () => {
   });
 
   it('sets Secure on both the production refresh and clearing cookies', async () => {
-    app = createApp({ config: { ...config, nodeEnv: 'production' }, databaseReady: () => true });
+    const origin = 'https://app.example.test';
+    app = createApp({ config: { ...config, nodeEnv: 'production', corsOrigin: origin,
+      trustedProxyIps: ['127.0.0.1'] }, databaseReady: () => true });
     seedUser();
-    const loginResponse = await post('login', { email, password });
+    const loginResponse = await request(app).post('/api/v1/auth/login').set('Origin', origin)
+      .set('X-Forwarded-Proto', 'https').send({ email, password });
+    expect(loginResponse.status).toBe(200);
     expect(loginResponse.headers['set-cookie'][0]).toContain('; Secure');
-    const logoutResponse = await post('logout', undefined, cookieFrom(loginResponse));
+    expect(loginResponse.headers['set-cookie'][0]).toContain('HttpOnly');
+    expect(loginResponse.headers['set-cookie'][0]).toContain('SameSite=Lax');
+    const refreshResponse = await request(app).post('/api/v1/auth/refresh').set('Origin', origin)
+      .set('X-Forwarded-Proto', 'https').set('Cookie', cookieFrom(loginResponse));
+    expect(refreshResponse.status).toBe(200);
+    expect(refreshResponse.headers['set-cookie'][0]).toContain('; Secure');
+    const logoutResponse = await request(app).post('/api/v1/auth/logout').set('Origin', origin)
+      .set('X-Forwarded-Proto', 'https').set('Cookie', cookieFrom(refreshResponse));
+    expect(logoutResponse.status).toBe(200);
     expect(logoutResponse.headers['set-cookie'][0]).toContain('; Secure');
   });
 
