@@ -52,10 +52,29 @@ export function AssessmentEditor({ create = false }) {
     <ScopeNav institutionId={institutionId} /><Link to={`${base}/assessments`} className="problem-title-link">← Assessments</Link>
     {create ? <DraftForm base={base} /> : <DataState resource={resource}>{({ assessment }) => assessment.status === 'draft'
       ? <SavedDraft key={assessment.version} base={base} assessment={assessment} refresh={resource.retry} />
-      : <><PageHeading title={assessment.title} description="Published assessment details" /><AssessmentDetails assessment={assessment} />
-        <LifecycleActions base={base} assessment={assessment} refresh={resource.retry} />
-        <Link className="button-primary" to={`${base}/assessments/${assessment.id}/results`}>Participants and results</Link></>}</DataState>}
+      : <PublishedConfiguration base={base} assessmentId={assessment.id} />}</DataState>}
   </div>;
+}
+
+function PublishedConfiguration({ base, assessmentId }) {
+  const url = `${base}/assessments/${assessmentId}`;
+  const resource = usePhase7Resource(url);
+  const assessment = resource.data?.assessment;
+  const needsSettlement = assessment?.publishedVersion != null && !assessment.finalizedAt &&
+    (assessment.status === 'cancelled' || Date.parse(assessment.serverTime) >= Date.parse(assessment.endAt));
+  const settlement = usePhase7Resource(needsSettlement ? `${url}/results?limit=1` : null);
+  const refresh = () => { resource.retry(); settlement.retry(); };
+  if ([401, 403, 404].includes(settlement.error?.response?.status)) {
+    return <Phase6Error error={settlement.error} localized retry={refresh} />;
+  }
+  return <DataState resource={resource}>{({ assessment: current }) => <>
+    <PageHeading title={current.title} description="Published assessment details" /><AssessmentDetails assessment={current} />
+    <Phase6Error error={settlement.error} localized retry={settlement.retry} />
+    <LifecycleActions base={base} assessment={current} refresh={refresh} serverTime={settlement.data?.serverTime}
+      pendingSubmissionCount={settlement.data?.pendingSubmissionCount}
+      finalizeBlocked={needsSettlement && settlement.data?.pendingSubmissionCount !== 0} />
+    <Link className="button-primary" to={`${base}/assessments/${current.id}/results`}>Participants and results</Link>
+  </>}</DataState>;
 }
 
 function SavedDraft({ base, assessment, refresh }) {
@@ -174,7 +193,7 @@ function AssessmentDetails({ assessment }) {
     ]} />
   </section>;
 }
-function LifecycleActions({ base, assessment, refresh, serverTime, pendingSubmissionCount }) {
+function LifecycleActions({ base, assessment, refresh, serverTime, pendingSubmissionCount, finalizeBlocked = false }) {
   const [action, setAction] = useState(null);
   const url = `${base}/assessments/${assessment.id}`;
   const ended = Math.max(Date.parse(assessment.serverTime), Date.parse(serverTime ?? assessment.serverTime)) >= Date.parse(assessment.endAt);
@@ -184,7 +203,7 @@ function LifecycleActions({ base, assessment, refresh, serverTime, pendingSubmis
     setAction({ title: label(name), description, url: `${url}/${name}`, body: { version: assessment.version }, reason });
   }
   const canCancel = assessment.status === 'published' && !ended;
-  const canFinalize = published && !finalized && (ended || assessment.status === 'cancelled') && !(pendingSubmissionCount > 0);
+  const canFinalize = published && !finalized && (ended || assessment.status === 'cancelled') && !finalizeBlocked && !(pendingSubmissionCount > 0);
   const canArchive = assessment.status === 'draft' || (published && finalized && assessment.status !== 'archived' && (ended || assessment.status === 'cancelled'));
   const canRelease = finalized && (assessment.resultVisibility === 'manual-release' || assessment.leaderboardVisibility === 'after-release') && !assessment.releasedAt;
   const permitted = { cancel: canCancel, finalize: canFinalize, archive: canArchive, 'release-results': canRelease };
@@ -192,7 +211,7 @@ function LifecycleActions({ base, assessment, refresh, serverTime, pendingSubmis
     {assessment.status === 'published' && !ended && <button className="problem-button" onClick={() => open('cancel', 'Cancel this published assessment and end participation.', true)}>Cancel assessment</button>}
     {(assessment.status === 'draft' || (published && finalized && assessment.status !== 'archived' && (ended || assessment.status === 'cancelled'))) &&
       <button className="problem-button" onClick={() => open('archive', 'Archive this assessment record.', true)}>Archive assessment</button>}
-    {published && !finalized && (ended || assessment.status === 'cancelled') && <button className="button-primary" disabled={pendingSubmissionCount > 0} onClick={() => open('finalize', 'Finalize immutable results after all admitted submissions settle.')}>Finalize results</button>}
+    {published && !finalized && (ended || assessment.status === 'cancelled') && <button className="button-primary" disabled={!canFinalize} onClick={() => open('finalize', 'Finalize immutable results after all admitted submissions settle.')}>Finalize results</button>}
     {finalized && (assessment.resultVisibility === 'manual-release' || assessment.leaderboardVisibility === 'after-release') && !assessment.releasedAt &&
       <button className="button-primary" onClick={() => open('release-results', 'Release finalized results according to the assessment policy.')}>Release results</button>}
   </div>{action && permitted[action.url.split('/').at(-1)] && action.body.version === assessment.version && <ConfirmAction action={action} onClose={() => setAction(null)} onReload={() => { setAction(null); refresh(); }} onDone={() => { setAction(null); refresh(); }} />}</div>;

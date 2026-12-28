@@ -191,6 +191,14 @@ try {
   await click(coordinator, 'Save draft');
   await coordinator.getByRole('heading', { name: 'Publication capacity' }).waitFor();
   await coordinator.getByText('The saved draft can be published.', { exact: true }).waitFor();
+  await coordinator.getByLabel(/^Description/).fill('Unsaved lifecycle regression draft');
+  const capacityRefresh = coordinator.waitForResponse((response) => response.url().endsWith('/capacity') && response.status() === 200, { timeout: 20000 });
+  await coordinator.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await capacityRefresh;
+  assert.equal(await coordinator.getByLabel(/^Description/).inputValue(), 'Unsaved lifecycle regression draft');
+  assert.equal(await coordinator.getByRole('button', { name: 'Publish assessment', exact: true }).isEnabled(), false);
+  await click(coordinator, 'Save draft');
+  await coordinator.getByText('The saved draft can be published.', { exact: true }).waitFor();
   await click(coordinator, 'Publish assessment');
   await confirm(coordinator, 'Publish assessment');
   await coordinator.getByRole('heading', { name: 'Browser assessment' }).waitFor();
@@ -247,7 +255,25 @@ try {
   await student.getByText('Results are not available yet.', { exact: true }).waitFor();
   assert.equal(await student.evaluate(() => Object.keys(localStorage).filter((key) => key.startsWith('codecampus:assessment-draft:')).length), 0);
   record('Student discovery, deadline, editor, navigation, reload, sample, submission, finish and unreleased result');
+  await go(coordinator, `${scope}/assessments/${event.id}/edit`);
+  await coordinator.getByRole('button', { name: 'Cancel assessment', exact: true }).waitFor();
+  await click(coordinator, 'Cancel assessment');
+  await coordinator.getByRole('dialog').waitFor();
+  const monitoring = await newPage();
+  await signedIn(monitoring, 'coordinator', 'coordinator');
+  await go(monitoring, `${scope}/assessments/${event.id}/results`);
+  await monitoring.getByText('Browser student', { exact: true }).waitFor();
   now = end;
+  await monitoring.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await monitoring.getByRole('button', { name: 'Finalize results', exact: true }).waitFor({ timeout: 20000 });
+  await monitoring.close();
+  await coordinator.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await coordinator.getByRole('button', { name: 'Finalize results', exact: true }).waitFor({ timeout: 20000 });
+  await coordinator.waitForFunction(() => [...document.querySelectorAll('button')].some((button) => button.textContent === 'Finalize results' && !button.disabled));
+  assert.equal(await coordinator.getByRole('button', { name: 'Cancel assessment', exact: true }).count(), 0);
+  assert.equal(await coordinator.getByRole('dialog').count(), 0);
+  await responsive(coordinator, 'published-configuration-closed');
+  record('Published configuration reconciles closure and invalidates stale cancellation without reload');
   await go(coordinator, `${scope}/assessments/${event.id}/results`);
   await click(coordinator, 'Results');
   await click(coordinator, 'Finalize results');
@@ -292,6 +318,10 @@ try {
   await student.getByText('Cancelled', { exact: true }).first().waitFor();
   assert.equal(await student.getByRole('button', { name: 'Start assessment' }).count(), 0);
   record('Late-start deadline, exact server expiry and administrative cancellation');
+  // The preceding multi-tab lifecycle checks share the coordinator's real per-minute read budget.
+  // Leave protected polling before starting the independent analytics workflow.
+  await go(coordinator, '/problems');
+  await coordinator.waitForTimeout(60000);
   await go(coordinator, `/coordinator/dashboard?institutionId=${institution.id}`);
   for (const tab of ['Overview', 'Topics', 'Difficulty', 'Readiness', 'Assessments', 'Batches']) {
     await coordinator.getByRole('navigation', { name: 'Analytics views' }).getByRole('button', { name: tab, exact: true }).click();

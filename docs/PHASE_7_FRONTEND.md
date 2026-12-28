@@ -93,3 +93,7 @@ A temporary authentication refresh network or server failure leaves account-scop
 Staff result monitoring refreshes assessment metadata and current server time alongside its selected tab. Lifecycle confirmation uses current status/version and can reload after a conflict. The staff detail clock uses the same server-controlled clock seam as the existing attempt/result services. The production default remains real server time.
 
 See [focused final re-audit](MILESTONE_7_7_AUDIT.md#focused-remediation-and-final-re-audit--december-28-2026) for the 47 fresh browser checks and the acceptance matrix.
+
+## Published configuration lifecycle synchronization (Milestone 7.8)
+
+A published read-only assessment configuration uses the protected metadata resource with the existing 15-second visible reconciliation and focus/reconnect/visibility triggers. Authoritative server time and version update lifecycle controls and invalidate obsolete confirmations. A closed or cancelled, unfinalized published assessment also reads the bounded results summary to enable Finalize only after the server reports zero pending submissions. Draft editing keeps its saved version and unsaved fields protected from periodic replacement; existing version conflict recovery and the coordinator scope gate remain in effect. Result monitoring continues its existing reconciliation. See the [final Phase 7 audit](MILESTONE_7_8_AUDIT.md) for before/after browser evidence and final acceptance.
