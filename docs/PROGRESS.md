@@ -8,7 +8,15 @@
 - [x] Phase 5: Student dashboard, practice analytics, DSA weakness analysis, readiness evidence, and problem recommendations. Final acceptance audit passed with isolated MongoDB and production browser checks. Merged into local `main` at `1dae869`.
 - [x] Phase 6: Spaced revision, placement tracks, daily goals, and a unified study planner. Milestones 6.1–6.8 passed the isolated final acceptance audit on December 22, 2026. Phase 7 branch starts at Phase 6 merge 5eff71f.
 - [ ] Phase 7: Private college contests, timed assessments and coordinator dashboard. Milestones 7.1–7.7 implemented, independently accepted and committed (7.7 commit a6f48b4). Milestone 7.8 final independent audit initially FAIL (13/17 areas, 3/4 plan clauses), followed by approved focused remediation and final re-audit PASS (17/17 areas, 4/4 clauses, 18/18 routes, 15/15 prior findings verified, 8/8 milestones accepted). Phase 7 implementation acceptance complete; Git commit, push and merge approval pending.
-- [ ] Phase 8: Security testing, optimization, deployment, resume documentation.
+- [ ] Phase 8: Security testing, optimization, deployment, resume documentation. Milestone 8.1 planning and baseline PASS; implementation milestones 8.2–8.8 await explicit approval.
+
+## Milestone 8.1 — Phase 8 planning and baseline (December 28, 2026)
+
+**Planning PASS — 20/20 criteria upon consolidated handoff; production release remains BLOCKED pending later approved milestones.** Phase 7 final acceptance tree `1ea62df` merged into `main` at `2065005eb91ae5d903da5f57055d437e281da823`, current Phase 8 branch at same HEAD. Complete tree comparison empty; local main and available origin/main ref 0/0, no fresh remote fetch. Clean initial tree, zero staged, whitespace and limited credential exclusion checks passed. This supersedes the historical Phase 7 Git handoff pending status below; earlier acceptance records preserved.
+
+Fresh targeted backend 87/87 across configuration, health, errors and auth; frontend 111/111, lint/build PASS, export 397 requests PASS. Reuse identical accepted Phase 7 backend 704/704, real replica set, authorization 260/260, Newman 291 requests/1,384 assertions, five-width browser matrix and lifecycle/edge evidence. Monaco lazy chunk 2,733.11 kB (700.07 kB gzip), existing 500 kB warning; entry 419.48 kB, charts 435.80 kB. Fresh production load, dependency security, actual hosting and deployment checks deferred. No live JDoodle calls or Atlas operations, no disposable databases/listeners created, standard ignored build retained, no application source or dependency changes or Git staging/commit/deployment.
+
+Deliverables: [Phase 8 plan](PHASE_8_PLAN.md), [proposed contracts](PHASE_8_CONTRACTS.md), [baseline and prioritized gaps](MILESTONE_8_1_BASELINE.md). Preferred provisional architecture static frontend, continuously running Express/worker backend and separate Atlas database; judge disabled for initial public demo, live entitlement and activation separate approval. Remaining next action: review/approve plan and contracts and explicitly authorize 8.2 security hardening. No 8.2–8.8 implementation started. Suggested manual commit `docs: establish phase 8 production readiness plan and baseline (milestone 8.1)`.
 
 ## Milestone 7.8 — Final Phase 7 acceptance audit (December 28, 2026)
 
