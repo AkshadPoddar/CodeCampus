@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { installAuthInterceptors } from '../services/api.js';
 import { logIn, logOut, refreshSession, registerStudent } from '../services/authService.js';
 import { AuthContext } from './authContext.js';
+import { clearAssessmentDrafts } from '../utils/phase7.js';
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(null);
@@ -12,7 +13,9 @@ export function AuthProvider({ children }) {
   const [authError, setAuthError] = useState(null);
   const [logoutFailed, setLogoutFailed] = useState(false);
 
-  const storeSession = useCallback((nextSession) => {
+  const storeSession = useCallback((nextSession, { preserveDrafts = false } = {}) => {
+    if (!nextSession && !preserveDrafts) clearAssessmentDrafts();
+    else if (nextSession && sessionRef.current?.user.id !== nextSession.user.id) clearAssessmentDrafts({ preserveUserId: nextSession.user.id });
     sessionRef.current = nextSession;
     setSession(nextSession);
   }, []);
@@ -30,9 +33,10 @@ export function AuthProvider({ children }) {
         }
       } catch (error) {
         if (active && startedAt === generation.current) {
-          const expired = error.response?.status === 401;
+          const expired = [401, 403].includes(error.response?.status);
           const hadSession = Boolean(sessionRef.current);
-          storeSession(null);
+          generation.current += 1;
+          storeSession(null, { preserveDrafts: !expired });
           setAuthError(expired ? (hadSession ? 'Your session ended. Please sign in again.' : null)
             : 'The session could not be restored. Please sign in again.');
         }

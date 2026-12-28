@@ -21,7 +21,7 @@ export function errorHandler(error, request, response, next) {
   if (error instanceof ApiError) {
     statusCode = error.statusCode;
     message = statusCode === 503
-      ? error.publicCode === 'judge_disabled' ? error.message : 'Database is unavailable'
+      ? ['judge_disabled', 'assessment_content_unavailable'].includes(error.publicCode) ? error.message : 'Database is unavailable'
       : statusCode >= 500 ? 'Internal server error' : error.message;
     errors = error.statusCode >= 500 ? [] : error.errors;
   } else if (databaseUnavailableErrors.has(error.name)) {
@@ -47,7 +47,8 @@ export function errorHandler(error, request, response, next) {
 
   if (statusCode >= 500) {
     // Do not log the exception: database/provider messages can contain secrets.
-    request.app.locals.logger.error(`[api] Request failed with status ${statusCode}.`);
+    request.app.locals.logger.error(error instanceof ApiError && error.publicCode === 'assessment_content_unavailable'
+      ? '[api] Assessment content integrity incident (503).' : `[api] Request failed with status ${statusCode}.`);
   }
 
   const body = { success: false, message };

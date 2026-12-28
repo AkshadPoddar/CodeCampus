@@ -78,30 +78,36 @@ export async function updateUsage(id, update, session) {
   return JudgeUsage.updateOne({ _id: id }, update, { upsert: true, session });
 }
 
-export async function reserveCredits(config, userId, operation, count, now, session) {
-  const window = budgetWindow(config.provider, now);
+export async function reserveExecutionRate(config, userId, operation, now, session) {
   const minute = Math.floor(now.getTime() / 60000);
   const rateKey = `rate:${userId}:${operation}:${minute}`;
   const minuteEnd = new Date((minute + 1) * 60000);
-  const userKey = `${window.key}:${userId}`;
   const rate = await JudgeUsage.findById(rateKey).session(session).lean();
   const rateLimit = operation === 'submission' ? config.submissionsPerMinute : config.runsPerMinute;
   if ((rate?.requests ?? 0) >= rateLimit) {
     throw judgeError(429, 'execution_rate_limit', 'Too many execution requests. Try again shortly.', minuteEnd);
   }
+  await updateUsage(rateKey, { $inc: { requests: 1 }, $setOnInsert: { expiresAt: minuteEnd } }, session);
+}
+
+export async function reserveCredits(config, userId, operation, count, now, session) {
+  const window = budgetWindow(config.provider, now);
+  const userKey = `${window.key}:${userId}`;
+  await reserveExecutionRate(config, userId, operation, now, session);
   const global = await JudgeUsage.findById(window.key).session(session).lean();
   const user = await JudgeUsage.findById(userKey).session(session).lean();
   checkCreditReservation(config, global, user, operation, count, window);
   for (const key of [window.key, userKey]) {
     await updateUsage(key, { $inc: { reserved: count } }, session);
   }
-  await updateUsage(rateKey, { $inc: { requests: 1 }, $setOnInsert: { expiresAt: minuteEnd } }, session);
   return window;
 }
 
 export async function moveJobCredits(job, increments, session) {
   for (const key of [job.budgetKey, `${job.budgetKey}:${job.userId}`]) {
-    const updated = await JudgeUsage.updateOne({ _id: key }, { $inc: increments }, { session });
+    const floor = Object.fromEntries(Object.entries(increments).filter(([, amount]) => amount < 0)
+      .map(([field, amount]) => [field, { $gte: -amount }]));
+    const updated = await JudgeUsage.updateOne({ _id: key, ...floor }, { $inc: increments }, { session });
     if (!updated.matchedCount) throw new Error('judge_ledger_missing');
   }
 }

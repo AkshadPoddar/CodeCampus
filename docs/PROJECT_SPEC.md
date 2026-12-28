@@ -64,9 +64,17 @@ Phase 6 covers requirements 9 and 10, private enrollment progress, configurable 
 - Responsive dark React shell, landing page, honest future-module navigation, and a real API status indicator.
 - Importable Postman files and automated health/security-boundary tests.
 
+## Milestone 7.2 institutional foundation
+
+The backend supports verified institutional organizations, admin-controlled coordinator assignments and student membership requests/decisions, coordinator-managed batches, soft removal and rejoining, historical membership audit and institution-scoped reads and writes. A student's optional registration college string carries no institutional authority. The verified relationship is a separate record. Subsequent backend assessment authoring, participation, scoring, leaderboards and coordinator analytics are implemented through 7.6. Frontend integration remains planned. [Institution management guide](INSTITUTION_MANAGEMENT.md) · [Phase 7 contracts](PHASE_7_CONTRACTS.md)
+
+## Milestone 7.3 assessment authoring
+
+Authorized coordinators can create, edit and publish institution-scoped timed assessments and private contests; administrators can inspect and cancel/archive according to the approved lifecycle. Publication validates schedule, current institutional eligibility, published Java problem revisions and capacity in one transaction, freezes immutable problem snapshots and roster generations, and reserves simulated execution credits through the existing shared judge ledger. Cancellation, suspension and eligibility loss release unallocated holds while preserving historical records. Live assessment grading remains disabled pending separate provider-capacity approval. [Assessment management](ASSESSMENT_MANAGEMENT.md)
+
 ## Scope boundary
 
-The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Contests, verified college membership, and college-scoped assessment authoring belong to later phases.
+The library and authoring tools cover global problems. Phase 4 judges against stored snapshots of published revisions. Phase 5 analytics are private to each student. Milestone 7.2 adds institutional membership and scoped batch management alongside independent practice. Milestone 7.3 adds scoped assessment authoring and reservations. Milestone 7.4 adds student discovery and owned attempts, server-enforced deadline and simulated immutable-snapshot execution using the shared ledger. Staff can read scoped participant status and assessment jobs remain separate from ordinary practice evidence. [Assessment participation](ASSESSMENT_PARTICIPATION.md). Milestone 7.5 adds deterministic score and rank calculation, immutable results, explicit transactional finalization and controlled result release with scoped student and staff APIs. [Assessment results](ASSESSMENT_RESULTS.md). Milestone 7.6 implements read-only authorized coordinator analytics with current practice membership scope, frozen assessment denominators, mode separation and small-sample suppression. [Coordinator analytics](COORDINATOR_ANALYTICS.md). Frontend integration belongs to 7.7.
 
 ## Acceptance and evidence
 - Frontend lint/build and development startup pass.
@@ -80,4 +88,4 @@ The library and authoring tools cover global problems. Phase 4 judges against st
 Record local replica-set evidence separately from Atlas sign-off. The user controls when to seed their development database.
 
 ## Delivery process
-Follow the eight phases in `PROGRESS.md`. Phase 6 implementation and its final isolated acceptance audit are complete. Obtain approval before starting Phase 7 or any later milestone. Keep project context and verification evidence in the repository.
+Follow the eight phases in `PROGRESS.md`. Phase 6 and Milestones 7.2–7.5 final acceptance audits are complete and committed. The user authorized Milestone 7.6 backend coordinator analytics, covering institutional overview, topics, difficulty, readiness, assessments, individual students and batch comparison with frozen historical facts and current institutional authorization. [Analytics guide](COORDINATOR_ANALYTICS.md). Its independent final acceptance audit and later milestones require explicit approval. Keep project context and verification evidence in the repository.

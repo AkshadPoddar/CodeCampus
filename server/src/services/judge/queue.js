@@ -3,6 +3,9 @@ import { Execution, JudgeGate, JudgeUsage } from '../../models/execution.model.j
 import { Problem } from '../../models/problem.model.js';
 import { TestCase } from '../../models/testCase.model.js';
 import { dayMs, budgetWindow, judgeError, moveJobCredits, remainingCredits, reserveCredits, sharedQuotaCode, updateUsage } from './budget.js';
+import { findRecoverableHolds, recoverDueHolds, recoverWindowHolds, restoreUnusedHold } from '../assessments/holds.js';
+import { Assessment } from '../../models/assessment.model.js';
+import { configFingerprint } from '../assessments/capacity.js';
 
 const activeStatuses = ['queued', 'running'];
 const jobAccounting = '+budgetKey +reserved +inFlight +leaseToken +leaseExpiresAt +windowEnd';
@@ -22,7 +25,7 @@ export function initializeJudge() {
 }
 
 // Every capacity or budget decision writes this document before taking any other reads.
-async function queueTransaction(callback) {
+export async function queueTransaction(callback) {
   await initializeJudge();
   return Execution.db.transaction(async (session) => {
     const gate = await JudgeGate.findOneAndUpdate({ _id: 'queue' }, { $inc: { sequence: 1 } }, { session }).lean();
@@ -66,7 +69,7 @@ export async function enqueue({ config, userId, slug, type, key, body }) {
     const previous = await Execution.findOne({ userId, operation, idempotencyKey: key })
       .select('+fingerprint').session(session).lean();
     if (previous) {
-      if (previous.fingerprint !== fingerprint) {
+      if (previous.assessmentContext || previous.fingerprint !== fingerprint) {
         throw judgeError(409, 'idempotency_conflict', 'This request key already belongs to a different execution.');
       }
       return previous;
@@ -77,10 +80,15 @@ export async function enqueue({ config, userId, slug, type, key, body }) {
       throw judgeError(413, 'execution_size', 'The source code or standard input exceeds the byte limit.');
     }
     const window = budgetWindow(config.provider, now);
+    if (config.provider === 'mock') await recoverWindowHolds(window.key, now, session);
     if (window.end.getTime() - now.getTime() <= config.requestMs + resetBufferMs) {
       throw judgeError(429, 'budget_reset', 'Daily execution credits are about to reset. Try again after the reset.', window.end);
     }
-    if (await Execution.countDocuments({ userId, status: { $in: activeStatuses } }).session(session) >= config.userActive) {
+    const activeFilter = { userId, status: { $in: activeStatuses } };
+    const activeCount = await Execution.countDocuments(activeFilter).session(session);
+    if (activeCount >= config.userActive || (activeCount > 0 && await Execution.exists({
+      ...activeFilter, assessmentContext: { $ne: null },
+    }).session(session))) {
       throw judgeError(409, 'active_execution', 'Wait for your current execution to finish.');
     }
     if (await Execution.countDocuments({ status: 'queued' }).session(session) >= config.pending) {
@@ -108,7 +116,7 @@ export async function enqueue({ config, userId, slug, type, key, body }) {
 }
 
 async function complete(job, values, now, session) {
-  await moveJobCredits(job, { reserved: -job.reserved }, session);
+  if (!await restoreUnusedHold(job, job.reserved, now, session)) await moveJobCredits(job, { reserved: -job.reserved }, session);
   const set = {
     ...values, completedAt: now, reserved: 0, inFlight: false,
     durationMs: job.startedAt ? now.getTime() - job.startedAt.getTime() : null,
@@ -121,23 +129,40 @@ async function complete(job, values, now, session) {
   await Execution.updateOne({ _id: job._id }, { $set: set, $unset: unset }, { session, runValidators: true });
 }
 
-export async function claimExecution(config) {
+// Call only inside an existing JudgeGate transaction. Scope finalization to its own event.
+export async function settleExpiredExecutions(now, session, filter = {}, limit = 20) {
+  const expired = await Execution.find({ ...filter, $or: [
+    { status: 'queued', queueDeadline: { $lte: now } },
+    { status: 'running', leaseExpiresAt: { $lte: now } },
+  ] }).select(jobAccounting).limit(limit).session(session).lean();
+  for (const job of expired) await complete(job, { status: 'failed', verdict: 'judge_error' }, now, session);
+}
+
+async function approvedJobMode(job, config, session) {
+  if (!job.assessmentContext) return true;
+  if (job.provider !== 'mock' || config.provider !== 'mock' || job.assessmentContext.gradingMode !== 'simulated' || !config.worker) return false;
+  const event = await Assessment.findOne({ _id: job.assessmentContext.assessmentId,
+    publishedVersion: job.assessmentContext.assessmentVersion, gradingMode: 'simulated' }).select('+budget').session(session).lean();
+  return event?.budget?.configurationFingerprint === configFingerprint(config);
+}
+
+export async function claimExecution(config, { clock = () => new Date() } = {}) {
   // Avoid writing the gate during idle ticks.
-  if (!await Execution.exists({ status: { $in: activeStatuses } })) return null;
+  const recover = config.provider === 'mock' ? await findRecoverableHolds(clock()) : [];
+  if (!recover.length && !await Execution.exists({ status: { $in: activeStatuses } })) return null;
   return queueTransaction(async (session, gate) => {
-    const now = new Date();
-    const expired = await Execution.find({ $or: [
-      { status: 'queued', queueDeadline: { $lte: now } },
-      { status: 'running', leaseExpiresAt: { $lte: now } },
-    ] }).select(jobAccounting).limit(20).session(session).lean();
-    for (const job of expired) {
-      await complete(job, { status: 'failed', verdict: 'judge_error' }, now, session);
-    }
+    const now = clock();
+    if (recover.length) await recoverDueHolds(recover, now, session);
+    await settleExpiredExecutions(now, session);
     if (gate.smokeUntil > now || await Execution.countDocuments({ status: 'running' }).session(session) >= config.concurrent) return null;
     const job = await Execution.findOne({ status: 'queued', provider: config.provider, queueDeadline: { $gt: now } })
       .sort({ createdAt: 1, _id: 1 }).select(`${jobAccounting} +snapshot +sourceCode +timeLimitMs +memoryLimitMb`)
       .session(session).lean();
     if (!job) return null;
+    if (!await approvedJobMode(job, config, session)) {
+      await complete(job, { status: 'failed', verdict: 'judge_error' }, now, session);
+      return null;
+    }
     const usage = await JudgeUsage.findById(job.budgetKey).session(session).lean();
     const quotaCode = sharedQuotaCode(config, usage);
     if (quotaCode) {
@@ -159,11 +184,12 @@ function ownedLease(job, now) {
   return { _id: job._id, status: 'running', leaseToken: job.leaseToken, leaseExpiresAt: { $gt: now } };
 }
 
-export async function beginCase(job, config) {
+export async function beginCase(job, config, { clock = () => new Date() } = {}) {
   return queueTransaction(async (session) => {
-    const now = new Date();
+    const now = clock();
     const record = await Execution.findOne(ownedLease(job, now)).select(jobAccounting).session(session).lean();
     if (!record) return 'lost';
+    if (!await approvedJobMode(record, config, session)) return 'judge_error';
     if (record.leaseExpiresAt.getTime() - now.getTime() < config.requestMs || record.inFlight || !record.reserved) {
       return 'judge_error';
     }
@@ -177,13 +203,16 @@ export async function beginCase(job, config) {
   });
 }
 
-export async function recordCase(job, result, values, final) {
+export async function recordCase(job, result, values, final, { clock = () => new Date() } = {}) {
   return queueTransaction(async (session) => {
-    const now = new Date();
+    const now = clock();
     const record = await Execution.findOne(ownedLease(job, now)).select(jobAccounting).session(session).lean();
     if (!record?.inFlight) return false;
     if (result.credit === 'consumed') await moveJobCredits(record, { uncertain: -1, consumed: 1 }, session);
-    if (result.credit === 'none') await moveJobCredits(record, { uncertain: -1 }, session);
+    if (result.credit === 'none') {
+      const returned = await restoreUnusedHold(record, 1, now, session);
+      await moveJobCredits(record, { uncertain: -1, ...(returned && { reserved: 1 }) }, session);
+    }
     if (result.status === 'quota_exceeded') await updateUsage(job.budgetKey, { $set: { blocked: true } }, session);
     if (final) await complete(record, values, now, session);
     else await Execution.updateOne({ _id: job._id }, { $set: { ...values, inFlight: false } }, { session, runValidators: true });
@@ -191,9 +220,9 @@ export async function recordCase(job, result, values, final) {
   });
 }
 
-export async function stopExecution(job, verdict, quotaCode) {
+export async function stopExecution(job, verdict, quotaCode, { clock = () => new Date() } = {}) {
   return queueTransaction(async (session) => {
-    const now = new Date();
+    const now = clock();
     const record = await Execution.findOne(ownedLease(job, now)).select(jobAccounting).session(session).lean();
     if (!record) return false;
     await complete(record, { status: 'failed', verdict, ...(quotaCode && { quotaCode }) }, now, session);

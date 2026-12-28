@@ -19,6 +19,15 @@ const publicCase = new mongoose.Schema({
   runtimeMs: Number, memoryKb: Number,
   reportedMetrics, executionVerified: Boolean,
 }, { _id: false });
+const assessmentContext = new mongoose.Schema({
+  institutionId: { type: ObjectId, required: true }, assessmentId: { type: ObjectId, required: true },
+  assessmentVersion: { type: Number, min: 1, required: true, validate: Number.isSafeInteger },
+  attemptId: { type: ObjectId, required: true }, rosterId: { type: ObjectId, required: true },
+  snapshotId: { type: ObjectId, required: true },
+  receivedAt: { type: Date, required: true }, admittedAt: { type: Date, required: true },
+  gradingMode: { type: String, enum: ['simulated', 'output-based-practice', 'verified'], required: true },
+  eligibleAtAdmission: { type: Boolean, required: true, validate: (value) => value === true },
+}, { _id: false });
 
 // Official submissions and temporary runs share the same state machine and store source once.
 const executionSchema = new mongoose.Schema({
@@ -32,6 +41,7 @@ const executionSchema = new mongoose.Schema({
   difficulty: { type: String, enum: ['easy', 'medium', 'hard'], required: true },
   revision: { type: Number, required: true },
   provider,
+  assessmentContext: { type: assessmentContext, immutable: true, default: undefined },
   language: { type: String, enum: ['java'], required: true },
   sourceCode: { type: String, maxlength: 32768, select: false, required() { return this.isNew; } },
   snapshot: { type: [snapshotCase], select: false, default: undefined },
@@ -76,6 +86,10 @@ executionSchema.index({ userId: 1, countsForProgress: 1, problemId: 1 });
 executionSchema.index({ status: 1, provider: 1, createdAt: 1, _id: 1 });
 executionSchema.index({ status: 1, userId: 1 });
 executionSchema.index({ expiresAt: 1 }, { expireAfterSeconds: 0 });
+executionSchema.index({ 'assessmentContext.attemptId': 1, type: 1, 'assessmentContext.snapshotId': 1, 'assessmentContext.receivedAt': 1, _id: 1 },
+  { partialFilterExpression: { 'assessmentContext.attemptId': { $exists: true } } });
+executionSchema.index({ 'assessmentContext.assessmentId': 1, type: 1, status: 1, 'assessmentContext.attemptId': 1 },
+  { partialFilterExpression: { 'assessmentContext.assessmentId': { $exists: true } } });
 
 const usageSchema = new mongoose.Schema({
   _id: String,

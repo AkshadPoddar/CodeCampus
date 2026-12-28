@@ -127,6 +127,8 @@ Paths are relative to `/api/v1`. All require `Authorization: Bearer <access JWT>
 
 `GET /problems?page=1&limit=20&search=two&difficulty=easy&topic=arrays&sort=problemNumber&order=asc`
 
+As of Milestone 7.7, the authenticated coordinator's published library items include the stable problem `id` (ObjectId string) required by assessment draft `problems[].problemId`. The existing student library DTO is unchanged. This reference grants no additional problem management or hidden-case permissions.
+
 Pages start at 1, default to 1, and accept a maximum of 100,000. `limit` defaults to 20 and accepts at most 50. Search matches a literal case-insensitive fragment of the title up to 100 characters. Difficulty and topic use exact catalog values. Public sorting fields are `problemNumber`, `title`, `difficulty`, and `publishedAt`. The admin query also accepts `status` as both a filter and sort field, and `updatedAt` as a sort field. Number and ascending order are the defaults. Number breaks ties in the chosen direction. Unknown parameters and repeated scalar query parameters return `400`.
 
 ```json
@@ -400,13 +402,8 @@ For official practice, use `reviewType: "official-practice"` and supply the link
 [Exact response fields, schema and error examples](PHASE_6_CONTRACTS.md#revision-schedules-completion-history-and-planner) · [Implementation and manual test sequence](REVISION_REVIEWS.md)
 
 ## Planned endpoints
-The endpoints below are proposals. Validate detailed inputs, pagination, token transport, and role policy at each milestone.
 
-| Phase | Proposed endpoints | Access boundary |
-| --- | --- | --- |
-| Later | `GET /assessments`, `POST /assessments/:id/attempts`, `GET /me/assessment-attempts/:id` | Eligibility, own attempts, server-controlled time |
-| 7 | `GET /contests`, `POST /contests/:id/join`, `GET /contests/:id/standings` | College membership, contest timing, standings visibility |
-| 7 | `/coordinator/assessments`, `/coordinator/contests`, `GET /coordinator/students`, `/coordinator/analytics` | Coordinator role plus authorized college scope on every query |
+Timed online assessments, private contests, attempts, results, leaderboards and scoped coordinator analytics share the planned Phase 7 assessment domain. The approved [Phase 7 contracts](PHASE_7_CONTRACTS.md) provide proposed routes and role policies for subsequent milestones.
 
 Any future provider callbacks are internal. The server grades against its own expected answers. Ownership and college checks must precede access to records with those scopes.
 ## Milestone 6.4 placement track APIs
@@ -440,3 +437,46 @@ React uses these existing contracts through the protected Axios client. The stud
 ## Milestone 6.8 API acceptance
 
 The Postman collection's `Phase 6` folder exercises all 25 implemented routes with 73 fixture requests. Run the export validator and `node server/tests/manual/phase6Postman.js` with the isolated replica-set port configured. This runner supplies ephemeral tokens and resource IDs, exercises success contracts and failure responses, waits for the persisted planner cooldown, and checks that no execution or judge usage is created. [Complete verification and reproduction commands](PHASE_6_AUDIT.md).
+
+## Milestone 7.2 institutional foundation
+
+All 23 routes are under `/api/v1`. Every route authenticates the current active account and global role. Coordinator scope requires a current approved coordinator relationship to an active institution. The student routes expose only the authenticated student's relationship and effective batch memberships.
+
+| Role | Relative path and methods |
+| --- | --- |
+| Administrator | GET, POST `/admin/institutions`; GET, PATCH `/admin/institutions/:institutionId` |
+| Administrator | GET, POST `/admin/institutions/:institutionId/coordinators`; PATCH `/admin/institutions/:institutionId/coordinators/:coordinatorId` |
+| Administrator | GET `/admin/institutions/:institutionId/memberships`; PATCH `/admin/institutions/:institutionId/memberships/:membershipId`; GET `/admin/institutions/:institutionId/audit` and `/admin/institutions/:institutionId/activity` |
+| Coordinator | GET `/coordinator/institutions`; GET, POST `/coordinator/institutions/:institutionId/batches`; GET, PATCH `/coordinator/institutions/:institutionId/batches/:batchId` |
+| Coordinator | GET `/coordinator/institutions/:institutionId/students`; GET, POST `/coordinator/institutions/:institutionId/batches/:batchId/students`; PATCH `/coordinator/institutions/:institutionId/batches/:batchId/students/:studentId` |
+| Student | GET `/student/institutions`; POST `/student/institutions/membership-requests`; GET `/student/institutions/:institutionId/batches` |
+
+Requests use strict Zod schemas, literal search, 1–25 items per page (default 20) and pages 1–1,000. Response envelopes and no-store handling follow existing conventions. Create returns 201; duplicate relationship request/assignment or explicit rejoin returns 200 when allowed. Mutations require expected version where specified. Conflicting duplicate references, state transitions and stale versions return 409. Missing, foreign or unavailable resources return generic 404. A known nonapproved student membership yields 403 on own batch reads. Rejected or revoked coordinator tokens lose scoped access immediately.
+
+[Exact request/response DTOs and permission matrix](PHASE_7_CONTRACTS.md#5-rest-conventions-and-response-dtos) · [Complete Postman request sequence and examples](INSTITUTION_MANAGEMENT.md#manual-postman-verification-sequence)
+
+## Milestone 7.3 assessment authoring
+
+Coordinator routes under `/api/v1/coordinator/institutions/:institutionId/assessments` support GET list, POST create (201), GET/PATCH `/:assessmentId`, GET `/:assessmentId/capacity`, and POST `/:assessmentId/publish`, `/cancel`, `/archive` (200). Administrator routes under the equivalent `/admin/institutions/:institutionId/assessments` prefix permit GET list/detail and POST cancel/archive. The conditional POST `/admin/institutions/:institutionId/capacity-confirmations` checks scope and returns 409 grading_mode_unavailable until the separate live gate is approved.
+
+Draft configuration is strict with optional fields, and publication requires complete valid schedule/eligibility/problems and simulated capacity. Expected version governs mutation, identical lifecycle replay returns the original committed state, and stale versions return 409. Scope failures use generic 404; malformed input returns 400, and invalid configuration/capacity/mode at publication returns 409 with the applicable safe code. Published snapshots and roster identities are frozen. The admin activity endpoint includes assessment counts by stored state.
+
+[Assessment authoring request/response contracts](PHASE_7_CONTRACTS.md#assessment-authoring-and-capacity-73) · [Full endpoint inventory, examples and exact Postman sequence](ASSESSMENT_MANAGEMENT.md)
+
+## Milestone 7.4 assessment participation and execution
+
+The student assessment routes under `/api/v1` implement roster-scoped GET /student/assessments and /student/assessments/:assessmentId, POST /student/assessments/:assessmentId/start (201 or replay 200), GET /student/assessment-attempts/:attemptId and nested GET /problems/:problemId, POST /run and /submit (202 or replay 200), GET /executions and /executions/:executionId, and POST /finish (200). Coordinator and administrator GET /{role}/institutions/:institutionId/assessments/:assessmentId/participants provide scoped participant status.
+
+Strict bodies, per-account limits, no-store, owned live eligibility, immutable snapshots and server deadlines govern execution; start/finish accept an empty JSON object, run/submit require Idempotency-Key. The response omits sample/problem content after terminal state and any private hidden-case or ledger fields. Only simulated mock mode is enabled. [Exact contract](PHASE_7_CONTRACTS.md#student-discovery-attempts-and-execution-74) · [API inventory and reproducible verification](ASSESSMENT_PARTICIPATION.md)
+
+## Milestone 7.5 assessment results and leaderboard
+
+Under `/api/v1/{coordinator|admin}/institutions/:institutionId/assessments/:assessmentId`, both staff roles have GET `/results` and `/leaderboard` and POST `/finalize` and `/release-results` with `{version}`. Results filter by evidenceStatus/attemptStatus and both lists accept page/limit. Finalize requires closed/cancelled event and settled admitted jobs, returning resultStatus, finalizedAt, resultCount and version. Explicit release follows configured visibility and returns resultStatus, releasedAt and version. The existing archive endpoint now accepts finalized closed or cancelled assessments. Mutations and repeat operations return 200, with 409 for conflicting versions, premature transitions or pending evidence.
+
+GET `/api/v1/student/assessment-attempts/:attemptId/result` returns own availability and released result only. GET `/api/v1/student/assessments/:assessmentId/leaderboard` requires satisfied release gates and current eligible completed participation. Hidden boards return 403 and unreleased boards 409. Staff can read provisional and final facts within their institution. Student board entries expose display name, rank, score and own marker without other student identifiers. Both endpoint families use no-store, strict request validation, authorization and safe projections. [Exact contracts](PHASE_7_CONTRACTS.md#6-execution-evidence-and-results-75) · [Verification and examples](ASSESSMENT_RESULTS.md)
+
+## Milestone 7.6 coordinator analytics
+
+Under `/api/v1/coordinator/institutions/:institutionId` all seven routes are GET: `/dashboard/overview` (batchId, from, to), `/analytics/topics`, `/analytics/difficulty`, `/analytics/readiness` (batchId), `/analytics/assessments` (batchId, from, to, gradingMode, page, limit), `/students/:studentId/analytics` (from, to), and `/analytics/batches` (from, to, page, limit). All query fields are optional. Reads return 200 with current scope and methodology metadata, use no-store, and require an active assigned coordinator of an active institution. Invalid input returns 400, unauthenticated/inactive accounts 401, wrong role 403, out-of-scope institution/batch/student 404, excessive bounded work 409. The current cohort is at most 200 effective approved active students; the assessment window is inclusive-from/exclusive-to (default 30 days, maximum 90 days). Practice facts remain lifetime except for the specified recent activity. Assessment analysis preserves frozen roster tags, immutable results and independent grading modes, and suppresses comparative measures with fewer than three assessed students. [Exact DTOs, formulas, limits and verification](COORDINATOR_ANALYTICS.md).
+
+Suppressed practice accuracy with nonempty evidence has null success and submission inputs as well as a null ratio. Assessment score means, bins and topic point comparisons use complementary suppression for protected historical batch cells, former-member complements and mode totals containing a withheld event. Exact permitted counts and frozen denominators remain available for all valid filters. Closed provisional event counts reuse the existing assessment evidence classification; score means always use finalized rows only. Persisted result/snapshot inconsistency returns 409 `invalid_transition` without modifying evidence. [Disclosure rules, bounds and verified scenarios](COORDINATOR_ANALYTICS.md#complementary-disclosure-control-focused-remediation).

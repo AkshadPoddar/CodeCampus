@@ -9,7 +9,7 @@ describe('analytics eligibility policy', () => {
   it('scopes the first aggregation stage to the authenticated owner and genuine official submissions', () => {
     const userId = '507f1f77bcf86cd799439011';
     const now = new Date('2026-12-17T08:00:00Z');
-    expect(officialSubmissionMatch).toEqual({ type: 'submission', operation: 'submission', provider: 'jdoodle' });
+    expect(officialSubmissionMatch).toEqual({ type: 'submission', operation: 'submission', provider: 'jdoodle', assessmentContext: null });
     const [{ $match }] = problemFactsPipeline(userId, now, '2026-11-18');
     expect($match.userId.toHexString()).toBe(userId);
     expect($match).toMatchObject({

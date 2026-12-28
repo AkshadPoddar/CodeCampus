@@ -7,7 +7,9 @@ import { ApiResponse } from '../utils/ApiResponse.js';
 
 export async function showLibrary(request, response) {
   const studentId = request.user.role === 'student' ? request.user.id : undefined;
-  response.json(new ApiResponse('Published problems', await listProblems(request.validatedQuery, false, studentId)));
+  response.json(new ApiResponse('Published problems', await listProblems(request.validatedQuery, false, studentId, {
+    includeAssessmentReference: request.user.role === 'coordinator',
+  })));
 }
 
 export function showTopics(request, response) {

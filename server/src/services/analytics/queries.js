@@ -36,16 +36,28 @@ function aggregate(pipeline) {
 }
 
 export function problemFactsPipeline(userId, now, recentStart) {
+  return factsPipeline(eligibleSubmissions(userId, now), recentStart);
+}
+
+// Partition by both owner and problem for cohort reads; keep the existing student grouping unchanged.
+export function cohortProblemFactsPipeline(userIds, now, recentStart) {
+  const match = { userId: { $in: userIds }, ...officialSubmissionMatch,
+    createdAt: { $type: 'date', $lte: now }, ...eligibleExecution };
+  return factsPipeline({ $match: match }, recentStart, true);
+}
+
+function factsPipeline(match, recentStart, cohort = false) {
+  const key = cohort ? { userId: '$userId', problemId: '$problemId' } : '$problemId';
   return [
-    eligibleSubmissions(userId, now),
-    { $project: { problemId: 1, difficulty: 1, createdAt: 1, verdict: 1, day: practiceDate, successful } },
+    match,
+    { $project: { ...(cohort && { userId: 1 }), problemId: 1, difficulty: 1, createdAt: 1, verdict: 1, day: practiceDate, successful } },
     { $set: { recent: { $gte: ['$day', recentStart] } } },
     { $setWindowFields: {
-      partitionBy: '$problemId', sortBy: { createdAt: 1, _id: 1 },
+      partitionBy: key, sortBy: { createdAt: 1, _id: 1 },
       output: { attemptNumber: { $sum: 1, window: { documents: ['unbounded', 'current'] } } },
     } },
     { $group: {
-      _id: '$problemId',
+      _id: key,
       attempts: { $sum: 1 },
       successes: { $sum: { $cond: ['$successful', 1, 0] } },
       outputBasedSuccesses: { $sum: { $cond: [{ $eq: ['$verdict', successfulVerdicts[0]] }, 1, 0] } },
@@ -60,7 +72,7 @@ export function problemFactsPipeline(userId, now, recentStart) {
       recentDays: { $addToSet: { $cond: ['$recent', '$day', null] } },
     } },
     { $lookup: {
-      from: Problem.collection.name, localField: '_id', foreignField: '_id', as: 'problem',
+      from: Problem.collection.name, localField: cohort ? '_id.problemId' : '_id', foreignField: '_id', as: 'problem',
       pipeline: [{ $project: { topics: 1 } }],
     } },
     { $project: {
