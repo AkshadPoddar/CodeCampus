@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { isIP } from 'node:net';
-import mongoose from 'mongoose';
+import { hasSecureDatabaseTls } from './databaseTls.js';
 import { judgeEnvironment, readJudgeConfig, validateJudgeEnvironment } from './judge.js';
 
 const jwtSecret = z.string().trim().regex(/^[a-f0-9]{64}$/i)
@@ -30,6 +30,7 @@ const environmentSchema = z.object({
     }
   }, 'Must be one HTTP(S) origin without a path or trailing slash'),
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  NODE_TLS_REJECT_UNAUTHORIZED: z.string().optional(),
   TRUSTED_PROXY_IPS: z.string().trim().default('')
     .transform((value) => value === '' ? [] : value.split(',').map((address) => address.trim()))
     .refine((addresses) => addresses.every((address) => isIP(address) !== 0
@@ -52,22 +53,14 @@ const environmentSchema = z.object({
     });
   }
   if (value.NODE_ENV === 'production') {
+    if (value.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
+      context.addIssue({ code: 'custom', path: ['NODE_TLS_REJECT_UNAUTHORIZED'], message: 'TLS verification required in production' });
+    }
     if (!value.CORS_ORIGIN.startsWith('https://')) {
       context.addIssue({ code: 'custom', path: ['CORS_ORIGIN'], message: 'HTTPS origin required in production' });
     }
-    if (value.MONGODB_URI) {
-      let secureConnection = false;
-      try {
-        // Parsing driver options also covers URI aliases and conflicting options without connecting.
-        const options = new mongoose.mongo.MongoClient(value.MONGODB_URI).options;
-        secureConnection = options.tls === true && options.rejectUnauthorized !== false
-          && !options.checkServerIdentity && !options.tlsInsecure;
-      } catch {
-        // Do not expose driver parsing errors, which may include connection details.
-      }
-      if (!secureConnection) {
-        context.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'Validated TLS required in production' });
-      }
+    if (value.MONGODB_URI && !hasSecureDatabaseTls(value.MONGODB_URI)) {
+      context.addIssue({ code: 'custom', path: ['MONGODB_URI'], message: 'Validated TLS required in production' });
     }
   }
   if (value.JWT_ACCESS_SECRET === value.JWT_REFRESH_SECRET) {

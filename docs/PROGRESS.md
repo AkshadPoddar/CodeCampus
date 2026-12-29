@@ -1,5 +1,13 @@
 # CodeCampus progress
 
+## Milestone 8.2 A-01 focused remediation (December 28, 2026)
+
+**A-01 local remediation verification PASS. Independent Milestone 8.2 acceptance remains BLOCKED/PENDING.** At clean entry on `feature/phase-8-production-readiness`, HEAD `0703b67`, the independent audit's process-wide TLS verification bypass was addressed in environment validation and the production MongoDB connection boundary. Production rejects `NODE_TLS_REJECT_UNAUTHORIZED=0` before startup, rejects unsafe TLS URI options before connecting, and explicitly supplies certificate and standard hostname verification to the driver. F-02 was reverified with conflicting/encoded/case-variant options, actual loopback TLS rejection, a trusted matching-hostname positive control and sanitized errors. Local development/test connections remain available.
+
+Automated checks: 104/104 targeted tests (28 A-01/F-02 cases and 76 existing cases), full backend 758/758 across 37 files with no skips, client lint and JavaScript syntax checks PASS. Runtime evidence used synthetic inputs, ephemeral certificate/listener and separately owned `phase82a01` replica set on 127.0.0.1:27985. Final database inventory was system-only and the instance was shut down. Zero Atlas operations or live JDoodle requests. Actual hosted TLS and independent re-acceptance remain pending. See [focused remediation evidence](MILESTONE_8_2_AUDIT.md#focused-a-01-remediation--december-28-2026).
+
+Stage A/B scripts, fixtures, baseline reports, snapshots and raw evidence were left intact. The benchmark uses `NODE_ENV=test` with direct local Mongoose connections, so the production TLS controls do not change the measured workload or connection settings. Historical baseline comparability is retained for the same local configuration. Source fingerprints differ for the authorized remediation and no new performance measurement was made. A-02, subsequent benchmark implementation and production acceptance await separate approval.
+
 ## Phase status
 - [x] Phase 1: Project Foundation — finalized December 8, 2026; all acceptance criteria satisfied with automated, live, and user-confirmed manual evidence below.
 - [ ] Phase 2: Authentication and role-based authorization — implemented and verified against an isolated real MongoDB and Edge browser. Local Atlas and Postman Desktop sign-off is pending.

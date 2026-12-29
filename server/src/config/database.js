@@ -1,4 +1,5 @@
 import mongoose from 'mongoose';
+import { hasSecureDatabaseTls, productionTlsOptions } from './databaseTls.js';
 import { sanitizeDatabaseError } from '../utils/sanitizeDatabaseError.js';
 
 mongoose.set('bufferCommands', false);
@@ -8,6 +9,16 @@ export function isDatabaseReady() {
 }
 
 export async function connectDatabase(uri, logger = console, { nodeEnv = process.env.NODE_ENV } = {}) {
+  if (nodeEnv === 'production') {
+    if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {
+      logger.error('[database] TLS verification required. Check NODE_TLS_REJECT_UNAUTHORIZED.');
+      return false;
+    }
+    if (!hasSecureDatabaseTls(uri)) {
+      logger.error('[database] Validated TLS required in production. Check MONGODB_URI.');
+      return false;
+    }
+  }
   if (!uri) {
     logger.warn('[database] MONGODB_URI is empty. API health is available; database readiness is unavailable.');
     return false;
@@ -32,7 +43,10 @@ export async function connectDatabase(uri, logger = console, { nodeEnv = process
   });
 
   try {
-    await mongoose.connect(uri, { serverSelectionTimeoutMS: 5000 });
+    await mongoose.connect(uri, {
+      serverSelectionTimeoutMS: 5000,
+      ...(nodeEnv === 'production' ? productionTlsOptions : {}),
+    });
     logger.info('[database] Connected successfully.');
     return true;
   } catch (error) {

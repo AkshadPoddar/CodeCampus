@@ -1,7 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-vi.mock('mongoose', () => ({
+vi.mock('mongoose', async (importOriginal) => ({
   default: {
+    mongo: (await importOriginal()).default.mongo,
     set: vi.fn(),
     connect: vi.fn(),
     disconnect: vi.fn(),
@@ -10,6 +11,7 @@ vi.mock('mongoose', () => ({
 }));
 
 import mongoose from 'mongoose';
+import { checkServerIdentity } from 'node:tls';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from '../src/config/database.js';
 
 describe('database lifecycle (mocked, not Atlas integration)', () => {
@@ -66,14 +68,17 @@ describe('database lifecycle (mocked, not Atlas integration)', () => {
 
   it.each(['production', 'test', undefined])('keeps detailed diagnostics disabled in %s mode', async (nodeEnv) => {
     mongoose.connect.mockRejectedValueOnce(new Error('private-password'));
-    await connectDatabase('mongodb://host.invalid/test', logger, { nodeEnv });
+    await connectDatabase('mongodb://host.invalid/test?tls=true', logger, { nodeEnv });
     expect(logger.error.mock.calls[0]).toHaveLength(1);
     expect(JSON.stringify(logger.error.mock.calls)).not.toContain('private-password');
   });
 
   it('keeps connection error events generic in production', async () => {
     mongoose.connect.mockResolvedValueOnce(mongoose);
-    await connectDatabase('mongodb://host.invalid/test', logger, { nodeEnv: 'production' });
+    await connectDatabase('mongodb://host.invalid/test?tls=true', logger, { nodeEnv: 'production' });
+    expect(mongoose.connect).toHaveBeenCalledWith('mongodb://host.invalid/test?tls=true', {
+      serverSelectionTimeoutMS: 5000, tls: true, rejectUnauthorized: true, checkServerIdentity,
+    });
     const listener = mongoose.connection.on.mock.calls.find(([event]) => event === 'error')[1];
     listener(Object.assign(new Error('private-password'), { code: 'PRIVATE_CODE' }));
     expect(logger.error.mock.calls[0]).toHaveLength(1);
