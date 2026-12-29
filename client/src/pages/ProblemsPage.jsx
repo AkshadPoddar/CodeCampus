@@ -1,6 +1,7 @@
 import { useCallback } from 'react';
-import { ArrowLeft, ArrowRight, Plus } from 'lucide-react';
+import { ArrowRight, Plus } from 'lucide-react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
+import { Pagination } from '../components/problems/Pagination.jsx';
 import { ProblemFilters } from '../components/problems/ProblemFilters.jsx';
 import { ProblemBadge, ProblemError, ProblemRequestState, TopicTags } from '../components/problems/ProblemUi.jsx';
 import { useProblemMutation, useProblemResource } from '../hooks/useProblemRequest.js';
@@ -17,20 +18,6 @@ const progressBadges = {
 function ProgressBadge({ value }) {
   const { label, style } = progressBadges[value] ?? progressBadges.not_attempted;
   return <span className={`problem-badge judge-verdict--${style}`}>{label}</span>;
-}
-
-export function Pagination({ metadata, setPage, label = 'Problem pages' }) {
-  const { hasPreviousPage, hasNextPage, page, totalPages } = metadata;
-  if (totalPages <= 1 && page <= 1) return null;
-  return <nav className="problem-pagination" aria-label={label}>
-    <button className="problem-button" type="button" disabled={!hasPreviousPage} onClick={() => setPage(page - 1)}>
-      <ArrowLeft size={15} aria-hidden="true" /> Previous
-    </button>
-    <span>Page {page} of {Math.max(totalPages, 1)}</span>
-    <button className="problem-button" type="button" disabled={!hasNextPage} onClick={() => setPage(page + 1)}>
-      Next <ArrowRight size={15} aria-hidden="true" />
-    </button>
-  </nav>;
 }
 
 export function ProblemTable({ items, topics, administrator, onUpdated }) {

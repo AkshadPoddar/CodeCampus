@@ -82,7 +82,7 @@ describe('problem interface rendering', () => {
     const modules = [
       '/src/components/problems/ProblemUi.jsx', '/src/components/problems/ProblemContent.jsx',
       '/src/components/problems/AdminProblemForms.jsx', '/src/components/problems/ProblemFilters.jsx',
-      '/src/pages/ProblemsPage.jsx', '/src/components/AuthRoutes.jsx', '/src/context/authContext.js',
+      '/src/pages/ProblemsPage.jsx', '/src/components/problems/Pagination.jsx', '/src/components/AuthRoutes.jsx', '/src/context/authContext.js',
     ];
     components = Object.assign({}, ...await Promise.all(modules.map((path) => vite.ssrLoadModule(path))));
   });

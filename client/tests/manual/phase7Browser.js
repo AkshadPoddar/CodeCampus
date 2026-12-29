@@ -76,6 +76,29 @@ async function responsive(page, name) {
   }
   record(`${name}: widths ${widths.join(', ')}`);
 }
+async function readinessResize(page) {
+  await page.locator('.recharts-wrapper').first().waitFor();
+  for (const width of [1440, 320, 375, 768, 1024, 1440, 320]) {
+    await page.setViewportSize({ width, height: 850 });
+    const samples = await page.evaluate(async () => {
+      const measure = () => ({
+        width: document.documentElement.clientWidth,
+        scroll: document.documentElement.scrollWidth,
+      });
+      const result = [measure()];
+      for (let frame = 0; frame < 8; frame++) {
+        await new Promise(requestAnimationFrame);
+        result.push(measure());
+      }
+      return result;
+    });
+    assert.ok(samples.every(({ width: client, scroll }) => client === width && scroll <= client + 2),
+      `Readiness chart overflow at ${width}: ${JSON.stringify(samples)}`);
+    record(`Readiness resize ${width}: ${JSON.stringify(samples)}`);
+  }
+  await page.screenshot({ path: `${output}/readiness-320.png`, fullPage: true });
+  await page.setViewportSize({ width: 1440, height: 850 });
+}
 async function settle(type) {
   let job;
   for (let index = 0; index < 30 && !job; index++) {
@@ -135,6 +158,9 @@ try {
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });
   const admin = await newPage(), coordinator = await newPage(), student = await newPage();
   await signedIn(admin, 'admin', 'admin');
+  const favicon = await admin.request.get(`${site}/favicon.svg`);
+  assert.equal(favicon.status(), 200);
+  assert.match(favicon.headers()['content-type'], /image\/svg\+xml/);
   await admin.getByRole('link', { name: 'Institutions', exact: true }).click();
   await click(admin, 'Create institution');
   await admin.getByLabel('Institution name').fill('Browser institution');
@@ -326,6 +352,10 @@ try {
   for (const tab of ['Overview', 'Topics', 'Difficulty', 'Readiness', 'Assessments', 'Batches']) {
     await coordinator.getByRole('navigation', { name: 'Analytics views' }).getByRole('button', { name: tab, exact: true }).click();
     await coordinator.getByText('As of', { exact: false }).first().waitFor();
+    if (tab === 'Readiness') {
+      await coordinator.getByRole('table', { name: 'Readiness bands' }).waitFor();
+      await readinessResize(coordinator);
+    }
   }
   await go(coordinator, `${scope}/students/${actors.student.id}`);
   await coordinator.getByRole('heading', { name: 'Browser student' }).waitFor();

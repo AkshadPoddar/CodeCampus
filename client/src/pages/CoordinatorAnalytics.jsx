@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { PageHeading, PaginationControls, Phase6Error } from '../components/phase6/Phase6Ui.jsx';
-import { VerdictChart } from '../components/analytics/AnalyticsCharts.jsx';
+import { LazyVerdictChart } from '../components/analytics/LazyAnalyticsCharts.jsx';
 import { DataState, Field, SelectField, Table } from '../components/phase7/Phase7Ui.jsx';
 import { usePhase7Resource } from '../hooks/usePhase7.js';
 import { istDate, istInstant, metric, scopePath, withQuery } from '../utils/phase7.js';
@@ -17,7 +17,7 @@ function ReadinessDistribution({ rows, chart = true }) {
   const colors = ['#91d3a3', '#6fa989', '#e6c582', '#8da9a0', '#829086'];
   return <section className="p7-section"><h3>Readiness distribution</h3>
     <p>This indicator reflects CodeCampus practice evidence. It does not predict hiring outcomes.</p>
-    {chart && rows?.some((row) => row.count > 0) && <VerdictChart distribution={rows.map((row, index) => ({
+    {chart && rows?.some((row) => row.count > 0) && <LazyVerdictChart distribution={rows.map((row, index) => ({
       verdict: row.band, label: label(row.band), count: row.count, color: colors[index % colors.length],
     }))} />}
     <Table caption="Readiness bands" rows={rows ?? []} columns={[

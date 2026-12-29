@@ -65,15 +65,11 @@
 .analytics-select { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; color: var(--analytics-muted); font-size: 12px; }
 .analytics-select select { max-width: 100%; min-height: 34px; padding: 4px 8px; color: #e1ece2; background: #101a14; border: 1px solid var(--analytics-border); border-radius: 6px; }
 .analytics-trend-summary { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; color: var(--analytics-muted); font-size: 12px; }
-.analytics-chart { min-width: 0; }
-.analytics-chart .recharts-surface { font-size: 11px; }
-.analytics-chart-empty { min-height: 115px; display: grid; place-content: center; padding: 12px; color: var(--analytics-muted); border: 1px dashed var(--analytics-border); border-radius: 8px; text-align: center; font-size: 13px; }
 .analytics-trend-data { margin-top: 11px; color: #d3e7d5; font-size: 12px; }
 .analytics-trend-data summary, .analytics-topic summary { cursor: pointer; }
 .analytics-trend-table { overflow: auto; max-height: 260px; margin-top: 9px; }
 .analytics-trend-table table { min-width: 520px; width: 100%; text-align: left; }
 .analytics-trend-table th, .analytics-trend-table td { border-bottom: 1px solid var(--analytics-border); padding: 5px 6px; }
-.analytics-verdict-chart { width: 100%; }
 .analytics-verdict-layout { display: grid; grid-template-columns: minmax(100px, .7fr) minmax(0, 1.3fr); align-items: center; gap: 12px; }
 .analytics-verdict-legend { display: grid; gap: 6px; }
 .analytics-verdict-legend li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 6px; font-size: 12px; }

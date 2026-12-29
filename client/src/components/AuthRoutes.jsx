@@ -1,9 +1,10 @@
 import { Navigate, Outlet } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth.js';
 import { dashboardPath } from '../utils/auth.js';
+import { RouteLoading } from './RouteBoundary.jsx';
 
 function SessionStatus() {
-  return <div className="page-container account-page"><p role="status">Checking your session…</p></div>;
+  return <RouteLoading message="Checking your session…" />;
 }
 
 export function ProtectedRoute({ role }) {

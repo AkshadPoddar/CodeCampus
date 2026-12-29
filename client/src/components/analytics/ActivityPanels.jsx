@@ -1,19 +1,11 @@
-import { lazy, Suspense, useId, useState } from 'react';
+import { useId, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ChartNoAxesCombined, ChartPie, History } from 'lucide-react';
 import { VerdictBadge } from '../judge/ExecutionResult.jsx';
 import { gradingMethodLabel, submissionUrl } from '../../services/judgeService.js';
 import { calendarLabel, percent, summarizeTrend, verdictLabel } from '../../utils/analytics.js';
 import { ProblemBadge } from '../problems/ProblemUi.jsx';
-
-function ChartFallback() {
-  return <p className="analytics-chart-empty" role="status">Chart unavailable. The data summary is still available.</p>;
-}
-
-const TrendChart = lazy(() => import('./AnalyticsCharts.jsx').then(({ TrendChart }) => ({ default: TrendChart }))
-  .catch(() => ({ default: ChartFallback })));
-const VerdictChart = lazy(() => import('./AnalyticsCharts.jsx').then(({ VerdictChart }) => ({ default: VerdictChart }))
-  .catch(() => ({ default: ChartFallback })));
+import { LazyTrendChart, LazyVerdictChart } from './LazyAnalyticsCharts.jsx';
 const verdictColors = {
   accepted: '#75b3a3', accepted_output_based: '#a5dda9', wrong_answer: '#dd8077',
   wrong_answer_output_based: '#eea39a', compilation_error: '#e6c582', inferred_compilation_error: '#cf9d67',
@@ -47,9 +39,8 @@ export function PerformanceTrends({ days }) {
         </select>
       </label>
     </div>
-    {showChart ? <Suspense fallback={<p className="analytics-chart-empty" role="status">Loading chart…</p>}>
-      <TrendChart data={visible} mode={mode} />
-    </Suspense> : <p className="analytics-chart-empty">No {mode === 'cumulative' ? 'completed problems' : 'eligible submissions'} in this period.</p>}
+    {showChart ? <LazyTrendChart data={visible} mode={mode} />
+      : <p className="analytics-chart-empty">No {mode === 'cumulative' ? 'completed problems' : 'eligible submissions'} in this period.</p>}
     {showChart && <details className="analytics-trend-data"><summary>View daily data</summary>
       <div className="analytics-trend-table"><table aria-describedby={rangeLabel}>
         <thead><tr><th scope="col">Date</th><th scope="col">Attempts</th><th scope="col">Successful</th><th scope="col">Unsuccessful</th>
@@ -70,9 +61,7 @@ export function VerdictDistribution({ verdicts }) {
     <div className="analytics-section-header"><div><h2 id="verdicts-title"><ChartPie aria-hidden="true" size={19} /> Submission verdicts</h2>
       <p>{verdicts.total} lifetime eligible submissions</p></div></div>
     {distribution.length ? <div className="analytics-verdict-layout">
-      <Suspense fallback={<p className="analytics-chart-empty" role="status">Loading chart…</p>}>
-        <VerdictChart distribution={distribution} />
-      </Suspense>
+      <LazyVerdictChart distribution={distribution} />
       <ul className="analytics-verdict-legend">
         {distribution.map(({ verdict, label, count, percentage, color }) => <li key={verdict}>
           <i aria-hidden="true" style={{ backgroundColor: color }} /><span>{label}</span><strong>{count} · {percent(percentage)}</strong>

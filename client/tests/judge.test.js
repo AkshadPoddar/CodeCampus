@@ -184,7 +184,7 @@ describe('judge interface rendering', () => {
     });
     components = Object.assign({}, ...await Promise.all([
       '/src/components/judge/CodingWorkspace.jsx', '/src/components/judge/ExecutionResult.jsx',
-      '/src/pages/JudgePages.jsx', '/src/pages/ProblemsPage.jsx',
+      '/src/pages/JudgePages.jsx', '/src/pages/JudgeUsagePage.jsx', '/src/pages/ProblemsPage.jsx',
     ].map((path) => vite.ssrLoadModule(path))));
   });
 

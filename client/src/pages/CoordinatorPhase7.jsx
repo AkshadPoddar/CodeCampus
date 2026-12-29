@@ -4,16 +4,8 @@ import { PageHeading, Phase6Error, StatusBadge } from '../components/phase6/Phas
 import { ConfirmAction, DataState, Field, ListPage, ScopeNav, SearchField, SelectField, Table } from '../components/phase7/Phase7Ui.jsx';
 import { usePhase7Mutation, usePhase7Resource } from '../hooks/usePhase7.js';
 import { scopePath } from '../utils/phase7.js';
+import { CoordinatorScopeGate } from '../components/phase7/CoordinatorScopeGate.jsx';
 import { CoordinatorAnalytics } from './CoordinatorAnalytics.jsx';
-
-export function CoordinatorScopeGate({ children, institutionId: supplied }) {
-  const { institutionId: param } = useParams();
-  const institutionId = supplied ?? param;
-  const institutions = usePhase7Resource('/coordinator/institutions?limit=25', { reconcile: true, interval: 15000 });
-  return <DataState resource={institutions}>{({ items }) => items.some((item) => item.id === institutionId)
-    ? children : <section className="page-container phase6-page p7-page"><PageHeading title="Institution unavailable" description="Check your current coordinator assignments." /><p className="auth-message auth-error" role="alert">This institution is unavailable to your account.</p>
-      <Link className="problem-button" to="/coordinator/dashboard">Choose an institution</Link></section>}</DataState>;
-}
 
 export function CoordinatorDashboard() {
   const [params, setParams] = useSearchParams();

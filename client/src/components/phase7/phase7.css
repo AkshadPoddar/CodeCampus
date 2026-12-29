@@ -1,5 +1,5 @@
 .p7-page { display: grid; gap: 1.25rem; min-width: 0; padding-block: clamp(28px, 5vw, 64px); }
-.p7-section, .p7-form { display: grid; gap: 1rem; min-width: 0; align-content: start; }
+.p7-section, .p7-form { display: grid; grid-template-columns: minmax(0, 1fr); gap: 1rem; min-width: 0; align-content: start; }
 .p7-page .problem-panel:not(.problem-state) { padding: clamp(12px, 2vw, 22px); overflow-wrap: anywhere; }
 .p7-section h2, .p7-section h3 { margin: 0; }
 .p7-section h2 { font-size: 1.2rem; font-weight: 600; }

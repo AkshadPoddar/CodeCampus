@@ -15,8 +15,9 @@ button:not(:disabled), a { cursor: pointer; }
 button:disabled { cursor: not-allowed; }
 :focus-visible { outline: 2px solid #b5e5bb; outline-offset: 5px; }
 ::selection { background: #b5e5bb; color: #101714; }
-.app-shell { min-height: 100vh; display: flex; flex-direction: column; }
-main { flex: 1; }
+.app-shell { --header-min-height: 78px; min-height: 100vh; display: flex; flex-direction: column; }
+.app-shell > main { flex: 1; min-height: calc(100svh - var(--header-min-height)); min-width: 0; }
+.route-status { padding-block: clamp(28px, 5vw, 64px); color: #c0d0c4; }
 .skip-link { position: fixed; left: 16px; top: -100px; padding: 12px 18px; z-index: 10; background: #b5e5bb; color: #101714; border-radius: 6px; }
 .skip-link:focus { top: 12px; }
 .site-header { border-bottom: 1px solid #28332c; background: #111915; }
@@ -102,11 +103,13 @@ h1, h2, h3, p { margin: 0; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition: none !important; } }
 
 .account-nav { display: flex; align-items: center; gap: 16px; }
-@media (min-width: 971px) {
-  .header-inner.phase6-navigation { flex-wrap: wrap; gap: 6px 24px; padding-top: 14px; padding-bottom: 10px; }
-  .phase6-navigation .header-status { margin-left: auto; }
-  .phase6-navigation .navigation { flex: 1 1 100%; order: 3; flex-wrap: wrap; gap: 8px clamp(12px, 1.7vw, 24px); }
-  .phase6-navigation .account-nav { margin-left: auto; gap: 13px; }
+@media (min-width: 1280px) {
+  /* Reserve the same two rows before and after session restoration. */
+  .app-shell { --header-min-height: 110px; }
+  .header-inner { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: 36px minmax(44px, auto); min-height: 109px; gap: 6px 24px; padding-top: 14px; padding-bottom: 10px; }
+  .header-inner .header-status { grid-column: 2; grid-row: 1; justify-self: end; }
+  .header-inner .navigation { grid-column: 1 / -1; grid-row: 2; min-width: 0; flex-wrap: wrap; gap: 8px clamp(12px, 1.7vw, 24px); }
+  .header-inner .account-nav { margin-left: auto; gap: 13px; flex-wrap: wrap; }
 }
 .account-name { max-width: 128px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d9e5db; }
 .account-link { border: 0; padding: 10px 0; background: transparent; color: inherit; white-space: nowrap; }
@@ -148,7 +151,7 @@ h1, h2, h3, p { margin: 0; }
 .dashboard-profile dd { overflow-wrap: anywhere; }
 .signout-notice { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 15px; padding-top: 14px; color: #f3c4ad; font-size: 13px; }
 
-@media (max-width: 970px) {
+@media (max-width: 1279px) {
   .header-inner { flex-wrap: wrap; gap: 0; min-height: 78px; padding-top: 20px; padding-bottom: 20px; }
   .menu-toggle { display: grid; margin-left: auto; order: 2; }
   .header-status { margin-left: auto; order: 1; }

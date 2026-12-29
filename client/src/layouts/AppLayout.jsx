@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router-dom';
 import { ArrowUpRight, Code2, Menu, X } from 'lucide-react';
 import { ApiStatus } from '../components/ApiStatus.jsx';
+import { RouteBoundary } from '../components/RouteBoundary.jsx';
 import { useAuth } from '../hooks/useAuth.js';
 import { dashboardPath } from '../utils/auth.js';
 
@@ -19,7 +20,7 @@ export function AppLayout() {
     <div className="app-shell">
       <a href="#main-content" className="skip-link">Skip to content</a>
       <header className="site-header">
-        <div className={`header-inner${['student', 'admin'].includes(user?.role) ? ' phase6-navigation' : ''}`}>
+        <div className="header-inner">
           <Link to="/" className="brand" aria-label="CodeCampus home" onClick={closeMenu}>
             <span className="brand-icon"><Code2 size={23} strokeWidth={2.3} aria-hidden="true" /></span>
             <span>Code<span className="brand-light">Campus</span></span>
@@ -61,7 +62,7 @@ export function AppLayout() {
           <p role="alert">The server could not end your session. Try signing out again.</p>
           <button type="button" className="account-link" onClick={signOut}>Retry sign out</button>
         </div>}
-        <Outlet />
+        <RouteBoundary><Outlet /></RouteBoundary>
       </main>
       <footer className="site-footer">
         <span><Code2 size={16} aria-hidden="true" /> CodeCampus</span>

@@ -5,7 +5,7 @@ import { ConfirmAction, DataState, Field, ListPage, ScopeNav, SearchField, Selec
 import { usePhase7Mutation, usePhase7Resource } from '../hooks/usePhase7.js';
 import { istDate, istInstant, membershipActions, scopePath, withQuery } from '../utils/phase7.js';
 import { label } from '../utils/phase6.js';
-import { StaffAssessmentList } from './StaffAssessments.jsx';
+import { StaffAssessmentList } from './StaffAssessmentList.jsx';
 
 export function AdminInstitutions() {
   const [search, setSearch] = useState('');
