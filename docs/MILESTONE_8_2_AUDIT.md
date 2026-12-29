@@ -334,3 +334,143 @@ The user narrowed the remaining work to source review, existing automated regres
 Standard regression result **PASS**: current branch and 8.1 commit verified, 12 changed paths (8 tracked modifications and 4 untracked files), zero staged, implementation scope appropriate; existing 26 regression tests and relevant 134-test suite PASS, full fresh 730/730 database-backed suite PASS with zero skipped, client 111/111/lint/build PASS, Postman export 397 PASS, six Newcastle/Newman suites 291 requests/1,384 assertions PASS, 260/260 authorization and 16/16 historical finding regressions verified. Existing and fresh successful dependency reports reviewed, zero known advisories; no lockfile differences. Four original findings reviewed: F-03 and F-04 fully verified, F-01 backend transport and F-02 URI validation are covered by passing permanent regressions but their effective production behavior remains incomplete as documented in A-01/A-02. The 320px observation is a transient responsive rendering issue supported by existing geometry traces and screenshot evidence, deferred to 8.4. The 14-gap register and all 30 acceptance decisions above are the current verified disposition. Previously confirmed failures are not superseded by a narrower standard regression review; subsequent specialized verification of remediated controls is pending explicit remediation and re-audit authorization. Hosted TLS/HTTPS/proxy/CSP, deployment and later operational gates remain pending.
 
 **Acceptance readiness remains FAIL (25/30, two High blockers), despite passing standard regression checks. Git commit readiness remains blocked.** No further audit-specific resources were created for this scope clarification. Existing owned resources were safely cleaned as documented above. Zero Atlas operations, live JDoodle requests, real data modifications or source/dependency changes in the independent review. No Git staging or commit. Production release remains BLOCKED and 8.3 unstarted.
+
+## Independent final re-acceptance audit — December 29, 2026
+
+**PASS — 30/30 mandatory local criteria, 5/5 Phase 8 plan acceptance elements, all four original findings and both subsequent High findings independently verified.** The December 28 historical independent FAIL (25/30) and both focused remediation reports above remain intact. Production deployment and final production acceptance remain BLOCKED by later mandatory gates. The Milestone 8.2 prerequisite for independent 8.3 acceptance is satisfied. Stage C implementation requires separate owner approval.
+
+### Baseline, scope and methodology
+
+Working directory `C:\Users\aksha\CodeCampus`, branch `feature/phase-8-production-readiness`, clean entry HEAD `19dff4c` (`fix: enforce secure frontend API transport (8.2-A-02)`). A-01 commit `e709a0c7b7f40d94745e326c084a5108cfb0c66a`, Stage A/B checkpoint `0703b67`, previous 8.2 implementation `4d30bda`. Reviewed the Phase 8 plan and contracts, original audit/acceptance matrix, threat model and ASVS control mapping, security, progress, architecture and API/configuration documentation and 8.3 sequence/benchmark reports. Reviewed both remediation diffs, production startup/env/driver TLS options, URL and runtime validation in both Axios clients, authentication request paths, cookie queue/retry, backend trusted proxy/HTTPS/cache controls and permanent tests. Historical source identity for underlying server auth, scope, judge, scoring, analytics, models, frontend views and benchmark logic confirmed by the focused diff. No source, test, contract, dependency, benchmark or lockfile was changed for this independent audit.
+
+Fresh runs used Node 24.14.0/npm 11.9.0 and separately owned MongoDB Community 8.0.38 single writable loopback set `phase77qa` at `127.0.0.1:27988`, PID 12064, `.cache/phase82-final-acceptance/mongo`, verified exact set, bind, port, data path, process and admin/config/local-only initial inventory. All configuration and credentials were synthetic. Browser scripts used ephemeral certificates and test-browser certificate-error allowance, and mock or injected local provider responses. Prior audit procedures were copied into the new evidence folder and adapted solely for owned paths/port/set, explicit local-preview mode and the newly required rejection of the process TLS override. The existing tracked tests were executed unmodified. Historical failures, browser timing evidence and Stage A/B data were preserved.
+
+### Independent findings and regression evidence
+
+| Finding | Fresh independent verification | Verdict |
+| --- | --- | --- |
+| 8.2-A-01 (High), runtime TLS verification override | 28 permanent tests passed, including actual startup subprocesses, Atlas-style parse, URI aliases/conflicts, explicit `tls: true`, `rejectUnauthorized: true` and standard Node `checkServerIdentity`, valid local DB, sanitized errors, untrusted and trusted wrong-host certificate zero application bytes and matching trusted hostname positive control. Independent historical boundary harness rerun recorded normal config accepted and zero bytes/handshakes for the untrusted endpoint, global override config rejected and zero bytes/handshakes even when calling the connection path directly. | PASS |
+| 8.2-A-02 (High), cleartext frontend credential transport | 30 permanent tests passed, including actual config function in release/custom modes, valid canonical HTTPS and relative same-origin, unsafe/missing values, URL/origin overrides, explicit loopback preview and runtime rejection of login/register/refresh/logout before adapter. Actual Vite invalid builds rejected before emitting artifacts, actual release builds succeeded, real Edge HTTPS sessions and negative HTTP/redirect checks passed. | PASS |
+| 8.2-F-01, production HTTPS transport | Production env/HTTP focused tests and 71 independent boundary assertions, real TLS direct access, spoofed forwarded scheme denial, two real HTTPS release topologies, zero cleartext credential requests before intentional local preview. | PASS |
+| 8.2-F-02, MongoDB TLS configuration | A-01 regression and independent TLS evidence above. Driver-parsed Atlas-style SRV verified syntactically and certificate/hostname verification exercised locally. | PASS |
+| 8.2-F-03, reverse proxy trust configuration | Exact IP parser and unsafe/broad input rejection, direct forged forwarding denied, actual TLS ingress overwrote spoofed headers, first ten invalid login attempts 400 and eleventh 429 with Retry-After 900, CORS preflight 204, untrusted logout 403. | PASS |
+| 8.2-F-04, API error response cache protection | Independent malformed/oversize, invalid/missing/expired/wrong token, route, method and health/readiness responses checked. 260/260 authorization/no-store/no-data checks across 65 routes. | PASS |
+
+No new confirmed security defect or release-blocking regression was observed in this authorized local verification. The original transient 320px chart observation recurred in the fresh readiness trace (document 320px, immediate width 1163px, settled 320px by 25ms through 250ms), consistent with the documented 8.4 disposition. The fresh Phase 7 workflow completed all eight five-width groups, no page errors, three mock calls. The prior browser harness errors and initial responsive failures remain in historical evidence. Existing Monaco large-chunk warning remains deferred to 8.4.
+
+### Fresh automated and browser evidence
+
+All fresh logs and audit-only harness copies are retained in `.cache/phase82-final-acceptance/` unless otherwise noted. Counts below overlap (focused tests are included in full suites).
+
+| Check | Fresh result |
+| --- | --- |
+| `npm.cmd --prefix server test` with `CODECAMPUS_TEST_MONGO_PORT=27988` | 758/758 PASS, 37 files, zero skips/failures |
+| `npm.cmd --prefix server test -- tests/databaseTls.test.js tests/database.test.js tests/config.test.js tests/productionSecurity.test.js tests/auth.test.js tests/health.test.js tests/errors.test.js tests/sanitizeDatabaseError.test.js` | 162/162 PASS in eight files, including 28 A-01 tests and original 26 security regressions |
+| `node --test client/tests/apiConfiguration.test.js client/tests/auth.test.js` | 37/37 PASS, including 30 A-02 and seven existing auth tests |
+| `npm.cmd --prefix client test` | 141/141 PASS, zero skips/failures |
+| `npm.cmd --prefix client run lint` | PASS |
+| `VITE_API_BASE_URL=/api/v1 npm.cmd --prefix client run build` (isolated output) | PASS, same-origin release assets, existing Monaco warning |
+| Actual Vite cross-origin HTTPS and explicit loopback preview build | PASS |
+| Actual Vite release builds with blank, HTTP or userinfo URL | All three rejected with fixed sanitized error, no emitted artifact |
+| Adapted independent boundary and actual proxy procedure | 71/71 PASS (original 68 plus three A-01 acceptance/connection assertions), proxy ten 400, 429, 204, 403 verified |
+| Authorization matrix | 260/260 PASS, 65 versioned routes × four scenarios, no data/cache leakage |
+| `node scripts/validate-postman.mjs` | 397/397 requests and scripts PASS |
+| Phase 6 Newman | 73 requests, 267 assertions, zero failed/pending |
+| Phase 7.2 Newman | 68 requests, 331 assertions, zero failed/pending |
+| Phase 7.3 Newman | 42 requests, 196 assertions, zero failed/pending |
+| Phase 7.4 Newman | 44 requests, 229 assertions, zero failed/pending |
+| Phase 7.5 Newman | 35 requests, 195 assertions, zero failed/pending |
+| Phase 7.6 Newman | 29 requests, 166 assertions, zero failed/pending |
+| Total Newman | 291 requests, 1,384 assertions, all fixture invariants passed |
+| Actual Edge HTTPS same-origin/cross-origin release, negative transport and HTTP preview | 11/11 recorded groups, zero page errors/CSP violations, secure HttpOnly SameSite=Lax cookies and rotation after reload, untrusted-origin logout 403, logout cleared cookie and private route, escaped text/hidden fixture omission, actual Monaco worker, blocked HTTP-hosted release, blocked HTTPS preview with HTTP API, blocked 307 redirect even when CSP allowed destination, zero cleartext credential requests in negative groups; intentional synthetic HTTP preview login permitted |
+| Existing Phase 7 local-preview browser workflow | PASS, eight five-width groups, real lifecycle/account/scope and analytics checks, three simulated calls and no page errors; `.cache/phase77-browser-4accedf03b/verification.json` |
+| Existing Phase 6 local-preview browser workflow | PASS, 18 groups including seven five-width groups, review/reconciliation, track authoring and enrollment, planner/goal lifecycle and persisted cooldown, partial failure/retry, account switch and keyboard/storage privacy. Zero browser exceptions or judge usage rows |
+| Focused prior finding browser membership/privacy/draft-retry | 5/5 + 24/24 + 11/11 = 40/40 named assertions PASS, fresh actual membership/revocation, analytics data/filters/suppression, retry, draft and participant closure evidence |
+| Existing injected practice browser regression | PASS, seven-case output-based accept and mismatch, runtime/compilation errors, duplicate clicks, history/details, progress and quota. Nineteen injected synthetic responses, seven execution rows, one revision schedule, zero page errors. Fetch was injected locally and no live provider called |
+
+Fresh npm lockfile advisory checks were attempted for both packages with and without development dependencies. Four initial restricted-network requests failed and were retained. Four authorized registry retries completed exit 0, each reporting zero info/low/moderate/high/critical advisories (`server-audit-all-retry.json`, `server-audit-prod-retry.json`, `client-audit-all-retry.json`, `client-audit-prod-retry.json`). No lockfile changes or dependency upgrades. Tracked secret-pattern review found only three synthetic database-related test fixtures and the two tracked `.env.example` files, no tracked private keys or actual environment files. Release and preview HTML/JS scan for MongoDB credentials, private-key markers, synthetic test secrets and backend-secret variable names returned no matches. The scan is scoped to these patterns and inspected artifacts, and dependency findings are point-in-time evidence.
+
+### Previous Phase 7 findings (16/16)
+
+| Finding | Fresh evidence | Verdict |
+| --- | --- | --- |
+| 7.3-F-01 | Assessment integration and 7.3 Newman inactive future-window hold recovery/rollback | PASS |
+| 7.4-F-01 | Attempt integration and 7.4 Newman historical participation/withdrawal | PASS |
+| 7.5-F-01 | Scoring/result integration contradictory accepted evidence rejected | PASS |
+| 7.5-F-02 | Result integration corrupt reservations/terminal flags rejected | PASS |
+| 7.5-F-03 | Result integration and privacy browser preserves historical own result without board access | PASS |
+| 7.5-F-04 | Result integration and 7.5 Newman replay version/idempotency | PASS |
+| 7.6-F-01 | Coordinator integration and 7.6 Newman suppressed numerator/denominator | PASS |
+| 7.6-F-02 | Coordinator integration/policy and privacy browser complementary suppression and valid aggregates | PASS |
+| 7.6-F-03 | Result/scoring integration provisional evidence classification | PASS |
+| 7.6-F-04 | Coordinator integration duplicate/corrupt result evidence rejection | PASS |
+| 7.7-F-01 | Membership and privacy browser rejected/revoked reapproval | PASS |
+| 7.7-F-02 | Privacy/membership browser actual 403/404, stale protected view cleared and historical own result retained | PASS |
+| 7.7-F-03 | Draft retry browser transient auth failure retains draft | PASS |
+| 7.7-F-04 | Draft retry browser terminal attempt clears draft/stops polling | PASS |
+| 7.7-F-05 | Draft retry browser participant monitoring updates at authoritative deadline | PASS |
+| 7.8-F-01 | Phase 7 browser published configuration reconciles closure/stale cancellation without reload | PASS |
+
+### Mandatory independent acceptance matrix (30 criteria)
+
+Exact area names retained from the prior independent matrix. Fresh means checks executed or source/documents reviewed in this audit. Historical evidence is used for previously established requirements, threat/control mapping, gap dispositions and benchmark comparability, with applicability checked against source identity. All affected runtime security and application regression gates were freshly exercised.
+
+| # | Exact requirement | Verification method and supporting evidence | Evidence classification | Verdict | Remaining limitation |
+| ---: | --- | --- | --- | --- | --- | --- |
+| 1 | Repository baseline | Clean entry HEAD, branch, commits, diff and final source identity | Fresh | PASS | None local |
+| 2 | Approved security scope | Read authorized Phase 8 plan/contracts, inspected changes and scope | Fresh review | PASS | Later milestones separate |
+| 3 | Threat model | Existing threat/control mapping reviewed against A-01/A-02, new effective transport tests | Fresh review + historical mapping | PASS | Formal external audit later |
+| 4 | Readiness gaps assessed | Reconciled all 14 gaps below against fresh evidence | Fresh review + historical gap register | PASS | Hosted gates deferred |
+| 5 | Authentication/password security | 162 focused backend, seven auth client tests, full suites, negative HTTPS credential transport and positive browser authentication | Fresh | PASS | Actual production host later |
+| 6 | JWT and sessions | Full/focused auth and backend, actual refresh rotation, logout, account switch, revoked/suspended user denial | Fresh | PASS | Approved short-lived access-token behavior retained |
+| 7 | Cookies and CSRF | Actual same-origin and cross-origin HTTPS secure cookie/rotation/logout, untrusted origin 403 | Fresh | PASS | Hosted same-site topology later |
+| 8 | RBAC | 260/260 authorization matrix, full backend and browser role/account transitions | Fresh | PASS | None local |
+| 9 | Object/institution scope | Full role/scoped integration, six Newman, actual 403/404 and revoke UI | Fresh | PASS | None local |
+| 10 | Input and injection | Focused strict configuration/body/operator checks, malformed/oversize, full integration | Fresh | PASS | None local |
+| 11 | Rendering/XSS | Source rendering review, actual escaped synthetic fixture, hidden sentinel absent, candidate CSP | Fresh | PASS | Hosting CSP later |
+| 12 | Applicable HTTP headers | 71 boundary assertions, 260 no-store checks, Helmet/actual HTTPS and candidate CSP/worker | Fresh | PASS | Actual host headers/CSP 8.5–8.6 |
+| 13 | CORS and proxy | Actual TLS ingress 11 requests, CORS 204, exact origin/403, forged direct forwarding rejected | Fresh | PASS | Verified deployment ingress later |
+| 14 | Rate/resource protection | Actual 429 and Retry-After, body bounds and full queue/transaction tests | Fresh | PASS | Load/resource work 8.3 |
+| 15 | Online judge | Fresh full/mock Newman, Phase 7 simulated browser and injected practice legacy browser 19 responses, accounting and quota | Fresh | PASS | Live entitlement/activation separate |
+| 16 | Hidden tests | DTO/integration/Newman and escaped fixture browser absence of hidden sentinel | Fresh | PASS | None local |
+| 17 | Assessment lifecycle | Fresh full, 7.3–7.5 Newman, browser exact expiry/closure/finalization/release | Fresh | PASS | None local |
+| 18 | Analytics privacy | Fresh full, 7.6 Newman, forty focused prior-finding assertions and actual privacy browser | Fresh | PASS | Documented inference limits retained |
+| 19 | Frontend protected state | Fresh 141 tests and actual privacy/membership/draft/account-switch browser | Fresh | PASS | None local |
+| 20 | Sensitive logging/error | Sanitizer tests, fixed startup/build rejection messages, no-store, scoped tracked/build scan | Fresh | PASS | Hosted logging/secrets verification later |
+| 21 | Environment/credential security | Both independent A-01/A-02 pass, startup and connection guards, Vite build/HTTPS request gate, valid and invalid config tests | Fresh | PASS | Actual deployment DB/API topology later |
+| 22 | Dependency security | Four fresh registry advisory reports, zero advisories, matching lockfiles | Fresh | PASS | Repeat at CI/8.8 |
+| 23 | Confirmed defects remediated | A-01/A-02 and original F-01–F-04 independently passed | Fresh | PASS | No new confirmed local security finding |
+| 24 | Permanent regression coverage | Read and independently ran 58 new regression tests and original 26, real negative boundary/build/browser evidence | Fresh | PASS | None local |
+| 25 | Prior 16 findings | Individual table above, full suite/Newman and actual targeted browser | Fresh | PASS | None local |
+| 26 | Backend/database | 758/758 real isolated primary, no skips | Fresh | PASS | Deployed Atlas later |
+| 27 | Client/lint/build | 141/141, lint, actual release and local preview builds | Fresh | PASS | Existing Monaco warning 8.4 |
+| 28 | Required API/Newman/browser security | 397 export, 291 Newman/1,384 assertions, 260 authorization, 71 boundaries, 11 HTTPS transport groups, prior workflows and privacy/draft browser | Fresh | PASS | Hosted validation later, existing transient responsive observation 8.4 |
+| 29 | Documentation/audit evidence | This independent result, exact current evidence, preserved prior reports and raw logs | Fresh + historical preservation | PASS | None local |
+| 30 | Cleanup/zero live operations | Exact owned instance and listener checks, system-only database inventory, ephemeral TLS cleanup, Git checks | Fresh | PASS | No production operations authorized |
+
+**30/30 PASS, zero FAIL, zero BLOCKED (local criteria).** Previously failed 5 (authentication/password security), 21 (environment/credential security), 23 (confirmed defect remediation), 24 (permanent coverage) and 28 (required API/Newman/browser security) now pass on fresh evidence. Phase 8 plan elements: threat/control matrix, confirmed defects remediated, dependency review, security regression, and browser cookie/CSP evidence all PASS locally (5/5). This supersedes the historical independent acceptance disposition for the current committed application while retaining the original unsuccessful audit as historical evidence.
+
+### Production readiness gaps and benchmark preservation
+
+| Gap | Local independent disposition | Remaining release gate |
+| --- | --- | --- |
+| G1 High | Locally resolved A-01/A-02; original transport and local HTTPS/cookies verified | Actual TLS/certificates, proxy routing, host/DB and cookie topology 8.5–8.6 |
+| G2 High | Locally resolved, fresh scope, authorization, privacy and XSS/security controls | Whole-project final review 8.8 |
+| G3 High | Resolved at current advisory review; four fresh zero-advisory reports | Repeat CI and final review |
+| G4 High | Local startup validation and backend worker/health checks pass | Deployment shutdown/startup/index/worker readiness 8.5–8.6 |
+| G5 High | Mock and injected local provider/accounting verified | Separate entitlement and approved live provider activation if judge enabled |
+| G6 High | Deferred as approved | CI, isolation, backup/restore, rollback 8.5–8.6 |
+| G7 Medium | Actual local proxy/rate enforcement verified | Performance/abuse load and verified topology/ops 8.3/8.5 |
+| G8 Medium | Stage A and B local baseline evidence intact | Stage C optimization and remaining performance acceptance 8.3 |
+| G9 Medium | Existing bundle/lazy load and browser checks pass locally | Bundle/loading optimization 8.4 |
+| G10 Medium | Candidate CSP/Monaco and local browser widths reviewed | Actual hosted CSP/headers, accessibility and documented transient chart observation 8.4–8.6 |
+| G11 Low | Existing favicon observation deferred | 8.4 polish |
+| G12 Medium | Deferred as approved | Hosting, region/cost/entitlement, production smoke 8.6 |
+| G13 Low | Deferred as approved | Portfolio/README verified URLs 8.7 |
+| G14 Informational | Synthetic local verification completed; no real credentials used | Hosted validation, actual Atlas, approved provider/Desktop/formal external checks as applicable 8.8 |
+
+Stage A/B tracked benchmark scripts, configuration and reports are byte-identical to `0703b67` (empty scoped Git diff). All 11 fixture snapshot SHA-256 values match the retained manifest. Both Stage B raw directories exist with 70 files (39,269,907 bytes), including the effective reads and retries, explain plans, correctness and summaries. Parsed effective read evidence contains 7,110 timed samples and 1,185 warmups, matching the documented baseline. No benchmark instance connection, workload, or mutation was performed. The authorized remediation changed production-only DB TLS checks and frontend API transport. Stage B direct local backend/test-mode connection and workload logic remains comparable under the previously documented conditions. No Stage C or performance remeasurement was started. Historical evidence is reused only for this baseline and original risk/contract history, with fresh file identity and count checks. Independent 8.3 acceptance still requires every applicable performance/correctness gate.
+
+### Cleanup and handoff
+
+Final read-only verification of the owned MongoDB replica showed admin/config/local only. Exact PID 12064 and matching replica/path verified, shut down via its local admin command, and confirmed process and audit listener ports closed. Resolved absolute workspace paths and checked cleanup roots and descendants for reparse points before removing the owned MongoDB data directory, temporary npm cache and nine owned browser/release build directories. Removed only the audit-generated TLS key and certificate. Audit logs, screenshots, verification JSON, scripts and historical evidence are retained. Stage A/B raw directories confirmed present. No secrets, real accounts, Atlas or live JDoodle operations, production writes, deployments, staging, commit, push or merge. Application source, tracked regression tests, benchmark files and lockfiles match HEAD. Only this independent audit conclusion and progress status are recorded in the tracked documentation. Local Milestone 8.2 independent acceptance is complete. Await owner approval before a Git commit or resuming 8.3 Stage C.
