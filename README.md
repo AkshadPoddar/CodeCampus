@@ -99,7 +99,9 @@ For production, use an explicit HTTPS frontend origin, a MongoDB URI with valida
 VITE_API_BASE_URL=http://localhost:5000/api/v1
 ```
 
-Every `VITE_` value is visible to users. Keep Atlas credentials, JWT secrets, and JDoodle credentials in server configuration. Restart Vite after environment changes. Frontend production builds bake this URL into their assets.
+Every `VITE_` value is visible to users. Keep Atlas credentials, JWT secrets, and JDoodle credentials in server configuration. Restart Vite after environment changes. Frontend builds bake the API configuration into their assets.
+
+For a release, set `VITE_API_BASE_URL` to the canonical, approved HTTPS API URL ending in `/api/v1` (for example `https://api.example.com/api/v1`), or explicitly use `/api/v1` for HTTPS same-origin routing. The release build rejects a missing, HTTP or malformed value. The deployed frontend must itself use HTTPS. Cross-origin deployments require the approved same-site cookie topology and exact backend `CORS_ORIGIN`.
 
 ### Configure the coding judge
 
@@ -195,14 +197,20 @@ npm.cmd --prefix server start
 
 Clear that terminal override afterwards with `Remove-Item Env:NODE_ENV`. `start` does not force production; `NODE_ENV` controls it.
 
-Build and preview the client:
+Build and preview the client against the local HTTP API:
 
 ```powershell
-npm.cmd --prefix client run build
+npm.cmd --prefix client run build:preview
 npm.cmd --prefix client run preview
 ```
 
-Preview uses port 4173. To call the API from preview, set `CORS_ORIGIN=http://localhost:4173` and restart the backend. Restore 5173 for development. A future deployed frontend needs HTTPS, a same-site API, and SPA routing rewrites.
+Preview uses port 4173. To call the API from preview, set `CORS_ORIGIN=http://localhost:4173` and restart the backend. Restore 5173 for development. The explicit preview artifact is restricted to loopback and is for local testing only. For release verification, build with an explicit secure value and serve the result over HTTPS with the approved API routing.
+
+```powershell
+$env:VITE_API_BASE_URL = '/api/v1'
+npm.cmd --prefix client run build
+Remove-Item Env:VITE_API_BASE_URL
+```
 
 ### Provision privileged accounts locally
 
@@ -281,7 +289,9 @@ node scripts/validate-postman.mjs
 npm.cmd --prefix server test
 npm.cmd --prefix client test
 npm.cmd --prefix client run lint
+$env:VITE_API_BASE_URL = '/api/v1'
 npm.cmd --prefix client run build
+Remove-Item Env:VITE_API_BASE_URL
 npm.cmd --prefix server run validate:problems
 node scripts/validate-postman.mjs
 ```

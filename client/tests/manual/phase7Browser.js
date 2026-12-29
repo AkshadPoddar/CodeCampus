@@ -129,7 +129,7 @@ try {
   apiServer = app.listen(5097, '127.0.0.1'); await once(apiServer, 'listening');
   assert.equal((await fetch(`${api}/health/ready`)).status, 200);
   process.env.VITE_API_BASE_URL = api;
-  const viteConfig = { root: 'client', build: { outDir: `../${output}/dist`, emptyOutDir: true } };
+  const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: `../${output}/dist`, emptyOutDir: true } };
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: '127.0.0.1', port: 5197, strictPort: true } });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });

@@ -86,7 +86,7 @@ try {
   assert.equal((await fetch(api + '/health/ready')).status, 200);
 
   process.env.VITE_API_BASE_URL = api;
-  const viteConfig = { root: 'client', build: { outDir: '../.cache/phase4/phase68-diagnostic-dist', emptyOutDir: true } };
+  const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: '../.cache/phase4/phase68-diagnostic-dist', emptyOutDir: true } };
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: 'localhost', port: 5194, strictPort: true } });
 

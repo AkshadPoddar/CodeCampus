@@ -1,11 +1,28 @@
 import axios from 'axios';
+import { assertApiRequest, resolveApiBaseUrl } from '../config/apiConfig.js';
 
-export const api = axios.create({
-  baseURL: import.meta.env?.VITE_API_BASE_URL || 'http://localhost:5000/api/v1',
-  timeout: 5000,
-});
+/* global __CODECAMPUS_API_MODE__, __CODECAMPUS_API_BASE_URL__ */
+// Native Node tests run without Vite's build-time constants.
+const apiMode = typeof __CODECAMPUS_API_MODE__ === 'undefined' ? 'development' : __CODECAMPUS_API_MODE__;
+const configuredUrl = typeof __CODECAMPUS_API_BASE_URL__ === 'undefined' ? undefined : __CODECAMPUS_API_BASE_URL__;
 
-export const protectedApi = axios.create({ baseURL: api.defaults.baseURL, timeout: api.defaults.timeout });
+export function createApiClient(value, mode, getPageUrl = () => globalThis.location?.href) {
+  const baseURL = resolveApiBaseUrl(value, mode);
+  const client = axios.create({
+    baseURL,
+    timeout: 5000,
+    // The browser fetch adapter can refuse redirects before credentials are forwarded.
+    ...(mode === 'development' ? {} : { adapter: 'fetch', fetchOptions: { redirect: 'error' } }),
+  });
+  client.interceptors.request.use((request) => {
+    assertApiRequest(request, baseURL, mode, getPageUrl());
+    return request;
+  });
+  return client;
+}
+
+export const api = createApiClient(configuredUrl, apiMode);
+export const protectedApi = createApiClient(configuredUrl, apiMode);
 
 export function installAuthInterceptors({ getAuth, refresh }) {
   const requestId = protectedApi.interceptors.request.use((request) => {

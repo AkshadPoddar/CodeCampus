@@ -1,3 +1,5 @@
+import { ApiConfigurationError } from '../config/apiConfig.js';
+
 export function dashboardPath(role) {
   return `/${role}/dashboard`;
 }
@@ -9,6 +11,7 @@ export function passwordError(password) {
 }
 
 export function authRequestError(error, fallback) {
+  if (error instanceof ApiConfigurationError) return error.message;
   const response = error.response?.data;
   if (response?.errors?.length) {
     return response.errors.map(({ field, message }) => field ? `${field}: ${message}` : message).join('. ');
