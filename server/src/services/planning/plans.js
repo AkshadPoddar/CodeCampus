@@ -5,7 +5,7 @@ import { RevisionSchedule } from '../../models/revisionSchedule.model.js';
 import { User } from '../../models/user.model.js';
 import { ApiError } from '../../utils/ApiError.js';
 import { readAnalyticsBreakdown } from '../analytics/overview.js';
-import { dueCandidatesPipeline } from '../revisions/queue.js';
+import { dueCountPipeline } from '../revisions/queue.js';
 import { paginated } from '../revisions/dto.js';
 import { readStudentPlanningProfile, enrollmentView } from '../tracks/enrollments.js';
 import { readWindowActivities, completedItem, goalView } from './activity.js';
@@ -37,8 +37,8 @@ function checkRefresh(plan, expectedVersion, now) {
 }
 
 export async function dueRevisionCount(studentId, window) {
-  const pipeline = dueCandidatesPipeline(new mongoose.Types.ObjectId(studentId), { end: window.windowEndAt });
-  const [result] = await RevisionSchedule.collection.aggregate([...pipeline.slice(0, -1), { $count: 'count' }], { maxTimeMS: 4000, allowDiskUse: false }).toArray();
+  const pipeline = dueCountPipeline(new mongoose.Types.ObjectId(studentId), { end: window.windowEndAt });
+  const [result] = await RevisionSchedule.collection.aggregate(pipeline, { maxTimeMS: 4000, allowDiskUse: false }).toArray();
   return result?.count ?? 0;
 }
 async function readContext(studentId, now) {

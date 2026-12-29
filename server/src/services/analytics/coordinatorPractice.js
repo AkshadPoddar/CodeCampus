@@ -11,8 +11,8 @@ import { evidenceKind } from '../assessments/scoring.js';
 import { firstCompletionPipeline } from '../revisions/completions.js';
 import { progressCounts } from '../tracks/enrollments.js';
 import { trackProblems } from '../tracks/admin.js';
-import { aggregateOverview } from './overview.js';
-import { cohortProblemFactsPipeline } from './queries.js';
+import { aggregatePreparedOverview, prepareOverviewCatalog } from './overview.js';
+import { attachFactTopics, cohortProblemFactsPipeline, factTopicMap } from './queries.js';
 import { calculateReadiness, percentage } from './scoring.js';
 import { analyticsBounds, tooLarge } from './coordinatorScope.js';
 
@@ -31,21 +31,25 @@ export async function practiceProfiles(students, now, session) {
   const catalog = await Problem.find({ status: 'published', supportedLanguages: java.id })
     .select('difficulty topics').limit(analyticsBounds.catalog + 1).session(session).maxTimeMS(4000).lean();
   if (catalog.length > analyticsBounds.catalog) throw tooLarge();
+  const prepared = prepareOverviewCatalog(catalog);
+  const knownTopics = factTopicMap(catalog);
   const profiles = [];
   for (let offset = 0; offset < students.length; offset += analyticsBounds.chunk) {
     const chunk = students.slice(offset, offset + analyticsBounds.chunk);
     // At realistic fixture sizes the automatic status-led plan examined other owners' executions.
     // Use the existing owner/type/date index so each chunk starts with its authorized owners.
     const facts = await Execution.aggregate([
-      ...cohortProblemFactsPipeline(chunk.map(({ userId }) => userId), now, recentStart(now)),
+      ...cohortProblemFactsPipeline(chunk.map(({ userId }) => userId), now, recentStart(now), { includeTopics: false }),
       { $limit: analyticsBounds.factsPerChunk + 1 },
     ]).hint(cohortPracticeIndex).session(session).allowDiskUse(false).option({ maxTimeMS: 4000 });
     if (facts.length > analyticsBounds.factsPerChunk) throw tooLarge();
     const grouped = new Map(chunk.map(({ userId }) => [String(userId), []]));
-    for (const fact of facts) grouped.get(String(fact._id.userId)).push({ ...fact, _id: fact._id.problemId });
+    for (const fact of await attachFactTopics(facts, knownTopics, { cohort: true, session })) {
+      grouped.get(String(fact._id.userId)).push({ ...fact, _id: fact._id.problemId });
+    }
     for (const student of chunk) {
       const rows = grouped.get(String(student.userId));
-      const { overview, topics, difficulty, recentActiveDays } = aggregateOverview(catalog, rows);
+      const { overview, topics, difficulty, recentActiveDays } = aggregatePreparedOverview(prepared, rows);
       const verified = counts(difficulties, rows.filter((row) => row.successes > row.outputBasedSuccesses)
         .map((row) => row.firstSuccess.difficulty));
       profiles.push({ student, overview, topics, difficulty, verified,

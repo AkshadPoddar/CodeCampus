@@ -35,18 +35,18 @@ function aggregate(pipeline) {
   return Execution.aggregate(pipeline).allowDiskUse(false).option({ maxTimeMS: 4000 });
 }
 
-export function problemFactsPipeline(userId, now, recentStart) {
-  return factsPipeline(eligibleSubmissions(userId, now), recentStart);
+export function problemFactsPipeline(userId, now, recentStart, { includeTopics = true } = {}) {
+  return factsPipeline(eligibleSubmissions(userId, now), recentStart, false, includeTopics);
 }
 
 // Partition by both owner and problem for cohort reads; keep the existing student grouping unchanged.
-export function cohortProblemFactsPipeline(userIds, now, recentStart) {
+export function cohortProblemFactsPipeline(userIds, now, recentStart, { includeTopics = true } = {}) {
   const match = { userId: { $in: userIds }, ...officialSubmissionMatch,
     createdAt: { $type: 'date', $lte: now }, ...eligibleExecution };
-  return factsPipeline({ $match: match }, recentStart, true);
+  return factsPipeline({ $match: match }, recentStart, true, includeTopics);
 }
 
-function factsPipeline(match, recentStart, cohort = false) {
+function factsPipeline(match, recentStart, cohort, includeTopics) {
   const key = cohort ? { userId: '$userId', problemId: '$problemId' } : '$problemId';
   return [
     match,
@@ -71,21 +71,52 @@ function factsPipeline(match, recentStart, cohort = false) {
       recentSuccesses: { $sum: { $cond: [{ $and: ['$recent', '$successful'] }, 1, 0] } },
       recentDays: { $addToSet: { $cond: ['$recent', '$day', null] } },
     } },
-    { $lookup: {
+    ...(includeTopics ? [{ $lookup: {
       from: Problem.collection.name, localField: cohort ? '_id.problemId' : '_id', foreignField: '_id', as: 'problem',
       pipeline: [{ $project: { topics: 1 } }],
-    } },
+    } }] : []),
     { $project: {
       attempts: 1, successes: 1, outputBasedSuccesses: 1, firstResult: 1, lastDate: 1,
       firstSuccess: { $cond: [{ $gt: ['$successes', 0] }, '$firstSuccess', null] },
       recentAttempts: 1, recentSuccesses: 1, recentDays: { $setDifference: ['$recentDays', [null]] },
-      topics: { $ifNull: [{ $first: '$problem.topics' }, []] },
+      ...(includeTopics && { topics: { $ifNull: [{ $first: '$problem.topics' }, []] } }),
     } },
   ];
 }
 
-export function readProblemFacts(userId, now, recentStart) {
-  return aggregate(problemFactsPipeline(userId, now, recentStart));
+export function readProblemFacts(userId, now, recentStart, options) {
+  return aggregate(problemFactsPipeline(userId, now, recentStart, options));
+}
+
+function topicKey(id) {
+  if (id == null) return 'null';
+  return id._bsontype === 'ObjectId' ? `objectId:${id}` : `${typeof id}:${id}`;
+}
+
+export function factTopicMap(catalog) {
+  return new Map(catalog.map(({ _id, topics }) => [topicKey(_id), topics ?? []]));
+}
+
+export async function attachFactTopics(rows, knownTopics, { cohort = false, session } = {}) {
+  const problemId = (row) => cohort ? row._id.problemId : row._id;
+  const missing = new Map();
+  for (const row of rows) {
+    const id = problemId(row) ?? null;
+    const key = topicKey(id);
+    if (!knownTopics.has(key)) missing.set(key, id);
+  }
+  const unresolved = [...missing.entries()];
+  // The published catalog was already loaded. Fetch only distinct historical references,
+  // including archived problems, and keep missing references empty as with the original lookup.
+  for (let offset = 0; offset < unresolved.length; offset += 1000) {
+    const chunk = unresolved.slice(offset, offset + 1000);
+    const problems = await Problem.collection.find({ _id: { $in: chunk.map(([, id]) => id) } }, {
+      projection: { topics: 1 }, session, maxTimeMS: 4000,
+    }).toArray();
+    for (const [key] of chunk) knownTopics.set(key, []);
+    for (const problem of problems) knownTopics.set(topicKey(problem._id), problem.topics ?? []);
+  }
+  return rows.map((row) => ({ ...row, topics: knownTopics.get(topicKey(problemId(row))) ?? [] }));
 }
 
 export function readPublishedCatalog() {

@@ -123,6 +123,7 @@ describe.skipIf(!port)('Milestone 6.5 isolated enrollment and progress', () => {
     expect(await StudentTrackEnrollment.collection.indexes()).toEqual(expect.arrayContaining([
       expect.objectContaining({ key: { studentId: 1, trackId: 1 }, unique: true }),
       expect.objectContaining({ key: { studentId: 1, status: 1, enrolledAt: -1, _id: -1 } }),
+      expect.objectContaining({ key: { studentId: 1, enrolledAt: -1, _id: -1 } }),
     ]));
   });
   it('rejects archive winning between track validation and enrollment lock', async () => {

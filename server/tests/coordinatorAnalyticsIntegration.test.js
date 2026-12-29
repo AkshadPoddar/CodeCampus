@@ -88,6 +88,33 @@ describe.skipIf(!port)('Milestone 7.6 coordinator analytics with isolated MongoD
     await read('students/bad/analytics').expect(400);
   });
 
+  it('retains current topics for archived practice facts and omits unavailable problem topics without losing lifetime completions', async () => {
+    const path = `students/${id(fixture.actors.alice)}/analytics`;
+    const problem = fixture.problems[0];
+    const archivedId = problem._id;
+    const missingExecutionId = new mongoose.Types.ObjectId();
+    const before = (await data(path)).practice;
+    const getTopic = (practice, tag) => practice.topics.find((row) => row.topic === tag);
+    try {
+      await Problem.updateOne({ _id: archivedId }, { $set: { status: 'archived', topics: ['strings'] } });
+      const archived = (await data(path)).practice;
+      expect(archived.completedProblems).toBe(before.completedProblems);
+      expect(getTopic(archived, 'arrays').availableProblems).toBe(getTopic(before, 'arrays').availableProblems - 1);
+      expect(getTopic(archived, 'arrays').eligibleSubmissions).toBe(getTopic(before, 'arrays').eligibleSubmissions - 4);
+      expect(getTopic(archived, 'strings').eligibleSubmissions).toBe(getTopic(before, 'strings').eligibleSubmissions + 4);
+      expect(getTopic(archived, 'strings').publishedCompletedProblems).toBe(0);
+
+      const original = await Execution.collection.findOne({ userId: fixture.actors.alice._id, problemId: archivedId, verdict: 'accepted_output_based' });
+      await Execution.collection.insertOne({ ...original, _id: missingExecutionId, problemId: new mongoose.Types.ObjectId(), idempotencyKey: String(missingExecutionId) });
+      const missing = (await data(path)).practice;
+      expect(missing.completedProblems).toBe(archived.completedProblems + 1);
+      expect(missing.topics).toEqual(archived.topics);
+    } finally {
+      await Execution.deleteOne({ _id: missingExecutionId });
+      await Problem.updateOne({ _id: archivedId }, { $set: { status: problem.status, topics: problem.topics } });
+    }
+  });
+
   it('returns zero counts and null undefined ratios for empty institutions', async () => {
     const overview = await data('dashboard/overview', {}, fixture.emptyOrg);
     expect(overview).toMatchObject({ cohortCount: 0, approvedStudents: 0, activeStudents: 0, inactiveStudents: 0,
@@ -434,7 +461,8 @@ describe.skipIf(!port)('Milestone 7.6 coordinator analytics with isolated MongoD
       expect(populated).toMatchObject({ cohortCount: 200, assessedCount: 199, unassessedCount: 1 });
       await User.collection.insertOne(additions[196]); await InstitutionMembership.collection.insertOne(approval(additions[196]));
       await read('analytics/topics').expect(409);
-      const pipeline = cohortProblemFactsPipeline([fixture.actors.alice._id, fixture.actors.bob._id, fixture.actors.carol._id, ...additions.slice(0, 22).map(({ _id }) => _id)], analyticsNow, '2026-11-28');
+      const pipeline = cohortProblemFactsPipeline([fixture.actors.alice._id, fixture.actors.bob._id, fixture.actors.carol._id, ...additions.slice(0, 22).map(({ _id }) => _id)], analyticsNow, '2026-11-28', { includeTopics: false });
+      expect(pipeline.some((stage) => '$lookup' in stage)).toBe(false);
       const explain = await Execution.aggregate(pipeline).hint(cohortPracticeIndex).allowDiskUse(false).explain('executionStats');
       const cursor = explain.stages.find((stage) => stage.$cursor).$cursor;
       const stats = cursor.executionStats;

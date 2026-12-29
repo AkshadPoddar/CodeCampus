@@ -724,4 +724,24 @@ describe.skipIf(!port)('Phase 4 with an isolated MongoDB replica set', () => {
     expect(await getUsage()).toMatchObject({ uncertain: 1, reserved: 1, consumed: 0 });
     expect(await claimExecution(config.judge)).toBeTruthy();
   });
+
+  it('claims the next queued execution after settlement without waiting for the idle poll', async () => {
+    await run(custom, 'wake-first', 'alice').expect(202);
+    await run(custom, 'wake-second', 'bob').expect(202);
+    let notifyCompleted;
+    const completed = new Promise((resolve) => { notifyCompleted = resolve; });
+    let finished = 0;
+    const workerLogger = { ...logger, info: () => { if (++finished === 2) notifyCompleted(); } };
+    // The timeout verifies a settlement-triggered wake rather than a latency target.
+    const judge = { ...config.judge, pollMs: 60000 };
+    const stop = startJudgeWorker(judge, { databaseReady: () => true, provider: createMockProvider(() => success()), logger: workerLogger });
+    try {
+      await Promise.race([completed, sleep(5000, null, { ref: false }).then(() => { throw new Error('Queued execution did not wake after settlement'); })]);
+    } finally {
+      await stop();
+    }
+    expect(await Execution.countDocuments({ status: 'completed' })).toBe(2);
+    expect(await Execution.countDocuments({ status: { $in: ['queued', 'running'] } })).toBe(0);
+    expect(await getUsage()).toMatchObject({ consumed: 2, reserved: 0, uncertain: 0 });
+  }, 12000);
 });

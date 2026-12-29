@@ -1,44 +1,59 @@
 import { analyticsPolicy as policy } from '../../constants/analyticsPolicy.js';
 import { difficulties, problemTopics } from '../../constants/problemTopics.js';
 import { practiceDay, shiftCalendarDay } from '../../utils/analyticsDates.js';
-import { countExcludedInfrastructure, readProblemFacts, readPublishedCatalog } from './queries.js';
+import { attachFactTopics, countExcludedInfrastructure, factTopicMap, readProblemFacts, readPublishedCatalog } from './queries.js';
 import { recommendProblems } from './recommendations.js';
 import { assessTopic, calculateReadiness, percentage, summarizeTopics } from './scoring.js';
 
 const difficultyCounts = () => Object.fromEntries(difficulties.map((difficulty) => [difficulty, 0]));
 
+export function prepareOverviewCatalog(catalog) {
+  const byId = new Map();
+  const availableDifficulty = new Map(difficulties.map((value) => [value, { count: 0 }]));
+  const availableTopics = new Map(problemTopics.map(({ id }) => [id, 0]));
+  for (const problem of catalog) {
+    byId.set(String(problem._id), problem);
+    availableDifficulty.get(problem.difficulty).count += 1;
+    for (const tag of problem.topics) {
+      if (availableTopics.has(tag)) availableTopics.set(tag, availableTopics.get(tag) + 1);
+    }
+  }
+  return { byId, availableDifficulty, availableTopics };
+}
+
 export function aggregateOverview(catalog, rows) {
+  return aggregatePreparedOverview(prepareOverviewCatalog(catalog), rows);
+}
+
+export function aggregatePreparedOverview({ byId, availableDifficulty, availableTopics }, rows) {
   const overview = {
     completedProblems: 0, attemptedProblems: rows.length, eligibleSubmissions: 0, successfulSubmissions: 0,
     outputBasedCompletedProblems: 0, verifiedCompletedProblems: 0, lifetimeCompletedByDifficulty: difficultyCounts(),
   };
   const difficulty = new Map(difficulties.map((value) => [value, {
-    difficulty: value, availableProblems: 0, attemptedProblems: 0, completedProblems: 0,
+    difficulty: value, availableProblems: availableDifficulty.get(value).count, attemptedProblems: 0, completedProblems: 0,
     eligibleSubmissions: 0, successfulSubmissions: 0,
   }]));
   const topicTotals = new Map(problemTopics.map(({ id, label }) => [id, {
-    topic: id, label, availableProblems: 0, attemptedProblems: 0, completedProblems: 0, publishedCompletedProblems: 0,
+    topic: id, label, availableProblems: availableTopics.get(id), attemptedProblems: 0, completedProblems: 0, publishedCompletedProblems: 0,
     eligibleSubmissions: 0, successfulSubmissions: 0, recentAttempts: 0, recentSuccesses: 0, lastPracticedDate: null,
     attemptsToFirstSuccess: 0, firstAttemptSuccesses: 0, publishedCompletedByDifficulty: difficultyCounts(),
   }]));
   const recentDays = new Set();
   const facts = new Map(rows.map((row) => [String(row._id), row]));
 
-  for (const problem of catalog) {
+  for (const [problemId, fact] of facts) {
+    const problem = byId.get(problemId);
+    if (!problem) continue;
     const bucket = difficulty.get(problem.difficulty);
-    const fact = facts.get(String(problem._id));
-    bucket.availableProblems += 1;
-    if (fact) {
-      bucket.attemptedProblems += 1;
-      bucket.eligibleSubmissions += fact.attempts;
-      bucket.successfulSubmissions += fact.successes;
-      if (fact.successes) bucket.completedProblems += 1;
-    }
-    for (const tag of problem.topics) {
-      const topic = topicTotals.get(tag);
-      if (!topic) continue;
-      topic.availableProblems += 1;
-      if (fact?.successes) {
+    bucket.attemptedProblems += 1;
+    bucket.eligibleSubmissions += fact.attempts;
+    bucket.successfulSubmissions += fact.successes;
+    if (fact.successes) {
+      bucket.completedProblems += 1;
+      for (const tag of problem.topics) {
+        const topic = topicTotals.get(tag);
+        if (!topic) continue;
         topic.publishedCompletedProblems += 1;
         topic.publishedCompletedByDifficulty[problem.difficulty] += 1;
       }
@@ -98,8 +113,8 @@ export function aggregateOverview(catalog, rows) {
 
 export async function readAnalyticsBreakdown(userId, now = new Date()) {
   const recentStart = shiftCalendarDay(practiceDay(now), 1 - policy.recentDays);
-  const [catalog, rows] = await Promise.all([readPublishedCatalog(), readProblemFacts(userId, now, recentStart)]);
-  const breakdown = aggregateOverview(catalog, rows);
+  const [catalog, rows] = await Promise.all([readPublishedCatalog(), readProblemFacts(userId, now, recentStart, { includeTopics: false })]);
+  const breakdown = aggregateOverview(catalog, await attachFactTopics(rows, factTopicMap(catalog)));
   const topicAssessment = {
     ...summarizeTopics(breakdown.topics), evidence: policy.topicEvidence, recentDays: policy.recentDays,
     weights: policy.topicWeights, methodologyVersion: policy.version,

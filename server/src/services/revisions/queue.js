@@ -19,12 +19,12 @@ export function revisionWindow(now) {
   return { start: startOfCalendarDay(day, policy.timezone), end: startOfCalendarDay(shiftCalendarDay(day, 1), policy.timezone) };
 }
 
-function withAvailability() {
+function withAvailability(scheduleFields = scheduleProjection, problemFields = publicProblemProjection) {
   return [
-    { $project: scheduleProjection },
+    { $project: scheduleFields },
     { $lookup: {
       from: Problem.collection.name, localField: 'problemId', foreignField: '_id', as: 'publicProblem',
-      pipeline: [{ $match: availableProblemMatch }, { $project: publicProblemProjection }],
+      pipeline: [{ $match: availableProblemMatch }, { $project: problemFields }],
     } },
     { $set: { problem: { $ifNull: [{ $first: '$publicProblem' }, null] } } },
     { $unset: 'publicProblem' },
@@ -59,6 +59,11 @@ export function dueCandidatesPipeline(studentId, window) {
   return [...orderedAvailable(studentId, { $lt: window.end }), { $limit: policy.rankingCandidateLimit }];
 }
 
+export function dueCountPipeline(studentId, window) {
+  return [{ $match: { studentId, nextReviewAt: { $lt: window.end } } },
+    ...withAvailability({ problemId: 1 }, { _id: 1 }), { $match: { problem: { $ne: null } } }, { $count: 'count' }];
+}
+
 export async function listRevisionSchedules(userId, { category, page, limit }, now = new Date()) {
   const student = await User.collection.findOne({ _id: new mongoose.Types.ObjectId(userId) }, { projection: { practicePreferences: 1, planningCalendar: 1 }, ...revisionReadOptions });
   const calendar = resolveCalendar(student ?? {}, now);
@@ -68,9 +73,8 @@ export async function listRevisionSchedules(userId, { category, page, limit }, n
   return paginated((result?.items ?? []).map((item) => scheduleDto(item, item.problem, now)), result?.count[0]?.total ?? 0, page, limit);
 }
 
-export async function overviewCounts(studentId, window) {
-  const [counts] = await RevisionSchedule.collection.aggregate([
-    { $match: { studentId } }, ...withAvailability(),
+function overviewCountStages(window) {
+  return [
     { $group: {
       _id: null,
       overdueCount: { $sum: { $cond: [{ $and: [{ $ne: ['$problem', null] }, { $lt: ['$nextReviewAt', window.start] }] }, 1, 0] } },
@@ -80,15 +84,31 @@ export async function overviewCounts(studentId, window) {
       unavailableCount: { $sum: { $cond: [{ $eq: ['$problem', null] }, 1, 0] } },
     } },
     { $project: { _id: 0 } },
-  ], aggregateOptions).toArray();
-  return counts ?? { overdueCount: 0, dueTodayCount: 0, upcomingCount: 0, unavailableCount: 0 };
+  ];
 }
 
-async function reconciliationStatus(studentId, now) {
-  const student = await User.collection.findOne({ _id: studentId }, {
-    ...revisionReadOptions, projection: { revisionReconciliation: 1 },
-  });
-  const marker = student?.revisionReconciliation;
+export async function overviewCounts(studentId, window) {
+  const [counts] = await RevisionSchedule.collection.aggregate([
+    { $match: { studentId } }, ...withAvailability({ problemId: 1, nextReviewAt: 1 }, { _id: 1 }),
+    ...overviewCountStages(window),
+  ], aggregateOptions).toArray();
+  return counts ?? emptyOverviewCounts();
+}
+
+const emptyOverviewCounts = () => ({ overdueCount: 0, dueTodayCount: 0, upcomingCount: 0, unavailableCount: 0 });
+
+export function revisionOverviewPipeline(studentId, window) {
+  // All three views share the same owner-scoped availability join and due order.
+  return [{ $match: { studentId } }, { $sort: dueOrder }, ...withAvailability(),
+    { $facet: {
+      counts: overviewCountStages(window),
+      upcoming: [{ $match: { nextReviewAt: { $gte: window.end }, problem: { $ne: null } } }, { $limit: policy.upcomingPreviewLimit }],
+      candidates: [{ $match: { nextReviewAt: { $lt: window.end }, problem: { $ne: null } } }, { $limit: policy.rankingCandidateLimit }],
+    } },
+  ];
+}
+
+async function reconciliationStatus(studentId, now, marker) {
   if (marker) return { state: marker.state, nextSweepAt: marker.nextSweepAt ?? null };
   const upper = await readSweepUpperBound(studentId, now);
   return { state: upper ? 'in-progress' : 'caught-up', nextSweepAt: null };
@@ -96,20 +116,20 @@ async function reconciliationStatus(studentId, now) {
 
 export async function revisionOverview(userId, { now = new Date(), logger = console } = {}) {
   const studentId = new mongoose.Types.ObjectId(userId);
-  const student = await User.collection.findOne({ _id: studentId }, { projection: { practicePreferences: 1, planningCalendar: 1 }, ...revisionReadOptions });
+  const student = await User.collection.findOne({ _id: studentId }, { projection: { practicePreferences: 1, planningCalendar: 1, revisionReconciliation: 1 }, ...revisionReadOptions });
   const calendar = resolveCalendar(student ?? {}, now);
   const preferences = effectivePreferences(student ?? {}, calendar);
   const window = { start: calendar.windowStartAt, end: calendar.windowEndAt };
-  const [counts, todayReviews, reconciliation, upcoming] = await Promise.all([
-    overviewCounts(studentId, window), reviewedToday(studentId, window), reconciliationStatus(studentId, now),
-    RevisionSchedule.collection.aggregate([
-      ...orderedAvailable(studentId, { $gte: window.end }), { $limit: policy.upcomingPreviewLimit },
-    ], aggregateOptions).toArray(),
+  const [[rows], todayReviews, reconciliation] = await Promise.all([
+    RevisionSchedule.collection.aggregate(revisionOverviewPipeline(studentId, window), aggregateOptions).toArray(),
+    reviewedToday(studentId, window), reconciliationStatus(studentId, now, student?.revisionReconciliation),
   ]);
+  const counts = rows?.counts[0] ?? emptyOverviewCounts();
+  const candidates = rows?.candidates ?? [];
+  const upcoming = rows?.upcoming ?? [];
   const remaining = Math.max(0, preferences.revisions - todayReviews.total);
   let recommendedQueue = [];
   if (remaining && counts.overdueCount + counts.dueTodayCount > 0) {
-    const candidates = await RevisionSchedule.collection.aggregate(dueCandidatesPipeline(studentId, window), aggregateOptions).toArray();
     if (candidates.length) {
       let topics = [];
       try {

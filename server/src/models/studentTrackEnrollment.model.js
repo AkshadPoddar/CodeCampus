@@ -26,6 +26,7 @@ const enrollmentSchema = new mongoose.Schema({
 }, { collection: 'studentTrackEnrollments', timestamps: true, autoCreate: false, autoIndex: false });
 enrollmentSchema.index({ studentId: 1, trackId: 1 }, { unique: true });
 enrollmentSchema.index({ studentId: 1, status: 1, enrolledAt: -1, _id: -1 });
+enrollmentSchema.index({ studentId: 1, enrolledAt: -1, _id: -1 });
 // Mongoose's immutable parent option alone does not protect dot-path updates into a subdocument.
 enrollmentSchema.pre('save', function () {
   if (!this.isNew && this.isModified('curriculum')) throw new Error('Enrollment curriculum is immutable');

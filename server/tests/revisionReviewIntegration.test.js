@@ -12,7 +12,8 @@ import { RevisionSchedule } from '../src/models/revisionSchedule.model.js';
 import { User } from '../src/models/user.model.js';
 import { initializeJudge } from '../src/services/judge/queue.js';
 import { ensureProblemIndexes } from '../src/services/problem.service.js';
-import { revisionListPipeline, dueCandidatesPipeline, listRevisionSchedules, revisionOverview, revisionWindow } from '../src/services/revisions/queue.js';
+import { revisionListPipeline, dueCandidatesPipeline, dueCountPipeline, listRevisionSchedules, revisionOverview, revisionOverviewPipeline, revisionWindow } from '../src/services/revisions/queue.js';
+import { dueRevisionCount } from '../src/services/planning/plans.js';
 import { revisionHistoryPipeline } from '../src/services/revisions/history.js';
 import { ensureReviewIndexes, recordRevisionReview } from '../src/services/revisions/reviews.js';
 import { ensureRevisionIndexes, initializeRevisionSchedule } from '../src/services/revisions/schedules.js';
@@ -341,6 +342,11 @@ describe.skipIf(!port)('Phase 6.3 isolated transactional review and queue APIs',
 
   it('classifies available due ranges and unavailable problems, returns stable pages and safe projections', async () => {
     const window = revisionWindow(now);
+    const overviewPipeline = revisionOverviewPipeline(actors.alice._id, window);
+    expect(overviewPipeline.filter((stage) => '$lookup' in stage)).toHaveLength(1);
+    expect(overviewPipeline.at(-1).$facet.candidates.at(-1)).toEqual({ $limit: 100 });
+    expect(overviewPipeline.at(-1).$facet.upcoming.at(-1)).toEqual({ $limit: 10 });
+    expect(dueCountPipeline(actors.alice._id, window).some((stage) => '$sort' in stage)).toBe(false);
     const overdue = await makeSchedule(catalog[0]);
     const tie = await makeSchedule(catalog[1]);
     const today = await makeSchedule(catalog[2], 'alice', { nextReviewAt: window.start });
@@ -535,6 +541,7 @@ describe.skipIf(!port)('Phase 6.3 isolated transactional review and queue APIs',
     } finally { client.off('commandStarted', count); }
     expect(overview.overdueCount).toBe(1200);
     expect(overview.recommendedQueue).toHaveLength(3);
+    expect(await dueRevisionCount(actors.alice.id, { windowEndAt: window.end })).toBe(1200);
     for (const result of [candidates, list, history, filteredHistory]) {
       expect(result.indexes.length).toBeGreaterThan(0);
       expect(result.docs).toBeLessThanOrEqual(1200);

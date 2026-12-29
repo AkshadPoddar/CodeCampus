@@ -133,8 +133,22 @@ export function startJudgeWorker(config, { databaseReady, logger = console, prov
   const active = new Set();
   let timer;
   let tick;
+  let polling = false;
+  let wakePending = false;
+  let nextIdlePollAt = 0;
   let nextUsageCheck = 0;
   let lastUsageWindow;
+
+  function schedule(delay, wake = false) {
+    clearTimeout(timer);
+    timer = setTimeout(() => { tick = poll(wake); }, delay);
+  }
+
+  function wakeAfterSettlement() {
+    if (shutdown.signal.aborted) return;
+    if (polling) wakePending = true;
+    else schedule(0, true);
+  }
 
   async function checkUsage() {
     try {
@@ -144,7 +158,9 @@ export function startJudgeWorker(config, { databaseReady, logger = console, prov
     }
   }
 
-  async function poll() {
+  async function poll(wake = false) {
+    polling = true;
+    wakePending = false;
     try {
       if (shutdown.signal.aborted || !databaseReady()) return;
       const now = new Date();
@@ -155,17 +171,30 @@ export function startJudgeWorker(config, { databaseReady, logger = console, prov
         await checkUsage();
       }
       while (!shutdown.signal.aborted && active.size < config.concurrent) {
+        // This claim services any settlement that completed before it began.
+        wakePending = false;
         const job = await claimExecution(config);
         if (!job) break;
+        let settled = false;
         const work = judgeExecution(job, config, provider, shutdown.signal, logger)
+          .then((result) => { settled = result === true; })
           .catch(() => logger.error('[judge] Execution interrupted. The lease will be reconciled.', { id: String(job._id) }))
-          .finally(() => active.delete(work));
+          .finally(() => {
+            active.delete(work);
+            if (settled) wakeAfterSettlement();
+          });
         active.add(work);
       }
     } catch {
       if (!shutdown.signal.aborted) logger.warn('[judge] Queue unavailable. Polling will resume.');
     } finally {
-      if (!shutdown.signal.aborted) timer = setTimeout(() => { tick = poll(); }, config.pollMs);
+      polling = false;
+      if (!shutdown.signal.aborted) {
+        // An empty wake must not postpone the regular idle poll for later admissions.
+        if (!wake) nextIdlePollAt = performance.now() + config.pollMs;
+        if (wakePending) schedule(0, true);
+        else schedule(Math.max(0, nextIdlePollAt - performance.now()));
+      }
     }
   }
 
