@@ -146,6 +146,40 @@ try {
   assert.match(isolated.output, /JWT_ACCESS_SECRET/);
   console.log('Production and test configuration reject absent or insecure settings.');
 
+  const occupied = createServer((socket) => socket.end('occupied'));
+  // Match the application's wildcard bind, including Windows dual-stack behavior.
+  occupied.listen(0);
+  await once(occupied, 'listening');
+  try {
+    for (let attempt = 0; attempt < 3; attempt++) {
+      const started = performance.now();
+      const runtime = launch({ ...secrets, PORT: String(occupied.address().port),
+        MONGODB_URI: `mongodb://127.0.0.1:${mongoPort}/${dbName}?directConnection=true`,
+        JUDGE_ENABLED: 'true', JUDGE_PROVIDER: 'mock' });
+      let forced = false;
+      const deadline = setTimeout(() => { forced = true; runtime.child.kill('SIGKILL'); }, 12500);
+      const result = await runtime.done.finally(() => clearTimeout(deadline));
+      const elapsedMs = Math.round(performance.now() - started);
+      console.log(`Occupied port attempt ${attempt + 1}: exit=${result.code}, signal=${result.signal}, elapsed=${elapsedMs}ms, forced=${forced}`);
+      console.log(result.output.trim());
+      assert.equal(forced, false);
+      assert.equal(result.code, 1);
+      assert.equal(result.signal, null);
+      assert.match(result.output, /Port is already in use/);
+      assert.match(result.output, /Shutdown complete/);
+      assert.doesNotMatch(result.output, /is listening|Connected successfully|Index provisioning complete|Worker started/);
+      assert.deepEqual(await client.db(dbName).listCollections().toArray(), []);
+      const response = await new Promise((resolve, reject) => {
+        const socket = connect(occupied.address().port, '127.0.0.1');
+        socket.once('data', (chunk) => { socket.destroy(); resolve(chunk.toString()); });
+        socket.once('error', reject);
+      });
+      assert.equal(response, 'occupied');
+    }
+  } finally {
+    await new Promise((resolve) => occupied.close(resolve));
+  }
+
   const port = await freePort();
   const unavailable = launch({ ...secrets, PORT: String(port), MONGODB_URI: '' }, true);
   await waitForRuntime(unavailable, async () => await status(port, 'health') === 200, 'No-database liveness unavailable');

@@ -4,6 +4,8 @@
 
 Use the portable configuration in [production configuration](PRODUCTION_CONFIGURATION.md). Start the single backend process with npm start and an explicit production environment. Each start logs the HTTP listener, attempts the bounded database connection, provisions declared collections and indexes additively and starts the judge worker if the provider and worker are enabled. Treat ready as the gate for routing traffic. Index provisioning does not drop or synchronize indexes. Review the [8.3 index migration and rollback instructions](BACKEND_PERFORMANCE.md) before any intentional index change.
 
+An HTTP listener bind failure is fatal. The process reports the bind error, prevents further startup, cleans up any acquired resources and exits nonzero. Resolve the conflicting port or listener error before restarting. Only a successful listening event can begin database and worker initialization.
+
 | Check | Expected | Operator response |
 | --- | --- | --- |
 | GET /api/v1/health | 200, CodeCampus API is running | If unavailable, check process/port and restart events. |

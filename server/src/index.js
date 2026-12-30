@@ -1,4 +1,5 @@
 import dotenv from 'dotenv';
+import { createServer } from 'node:http';
 import { createApp } from './app.js';
 import { readConfig } from './config/env.js';
 import { connectDatabase, disconnectDatabase, isDatabaseReady, provisionDatabaseIndexes } from './config/database.js';
@@ -19,9 +20,12 @@ try {
   let startup;
   const databaseReady = () => !shuttingDown && indexesReady && isDatabaseReady();
   const app = createApp({ config, databaseReady });
-  const server = app.listen(config.port, () => {
-    console.info(`[api] CodeCampus is listening on port ${config.port} (${config.nodeEnv}).`);
+  const server = createServer(app);
+  // Express's listen callback also receives bind errors. Only the actual
+  // listening event may start database and worker initialization.
+  server.once('listening', () => {
     if (shuttingDown) return;
+    console.info(`[api] CodeCampus is listening on port ${config.port} (${config.nodeEnv}).`);
     startup = initialize();
   });
 
@@ -47,6 +51,7 @@ try {
       ? '[api] Port is already in use. Stop the other process or change PORT.'
       : '[api] HTTP server failed to start.');
     process.exitCode = 1;
+    void shutdown();
   });
 
   async function shutdown() {
@@ -56,10 +61,16 @@ try {
     const deadline = setTimeout(() => process.exit(1), 10000);
     deadline.unref();
     try {
-      const listenerClosed = new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      const listenerClosed = new Promise((resolve, reject) => server.close((error) => {
+        if (error && error.code !== 'ERR_SERVER_NOT_RUNNING') reject(error);
+        else resolve();
+      }));
       // A connection or index operation already in progress must settle before disconnecting.
-      await Promise.all([listenerClosed, startup, stopWorker?.()]);
+      const settled = await Promise.allSettled([listenerClosed, startup, Promise.resolve().then(() => stopWorker?.())]);
       await disconnectDatabase();
+      if (settled.some((result) => result.status === 'rejected')) {
+        throw new Error('Shutdown resource cleanup failed.');
+      }
       console.info('[api] Shutdown complete.');
       clearTimeout(deadline);
     } catch {
@@ -70,6 +81,7 @@ try {
 
   process.once('SIGINT', shutdown);
   process.once('SIGTERM', shutdown);
+  server.listen(config.port);
 } catch (error) {
   console.error(error.message);
   process.exitCode = 1;
