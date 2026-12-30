@@ -3,7 +3,7 @@ import { createRequire } from 'node:module';
 import { randomBytes } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { once } from 'node:events';
-import { chromium } from '../../../.cache/qa/node_modules/playwright/index.mjs';
+import { chromium, browserOptions } from './browserRuntime.js';
 import { createApp } from '../../../server/src/app.js';
 import { readConfig } from '../../../server/src/config/env.js';
 import { connectDatabase, disconnectDatabase, isDatabaseReady } from '../../../server/src/config/database.js';
@@ -86,11 +86,11 @@ try {
   assert.equal((await fetch(api + '/health/ready')).status, 200);
 
   process.env.VITE_API_BASE_URL = api;
-  const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: '../.cache/phase4/phase68-diagnostic-dist', emptyOutDir: true } };
+  const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: `../.cache/phase68-browser-${randomBytes(8).toString('hex')}`, emptyOutDir: true } };
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: 'localhost', port: 5194, strictPort: true } });
 
-  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });
+  browser = await chromium.launch(browserOptions);
   const page = await browser.newPage({ viewport: { width: 1280, height: 960 } });
   page.on('pageerror', (error) => appErrors.push(error.message));
   page.on('request', (request) => {

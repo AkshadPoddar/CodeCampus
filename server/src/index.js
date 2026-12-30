@@ -1,24 +1,46 @@
 import dotenv from 'dotenv';
 import { createApp } from './app.js';
 import { readConfig } from './config/env.js';
-import { connectDatabase, disconnectDatabase, isDatabaseReady } from './config/database.js';
+import { connectDatabase, disconnectDatabase, isDatabaseReady, provisionDatabaseIndexes } from './config/database.js';
 import { configureDns } from './config/dns.js';
 import { startJudgeWorker } from './workers/judge.worker.js';
 
-dotenv.config({ path: new URL('../.env', import.meta.url), quiet: true });
+// Hosted and test processes receive their entire configuration from the launching environment.
+if (!process.env.NODE_ENV || process.env.NODE_ENV === 'development') {
+  dotenv.config({ path: new URL('../.env', import.meta.url), quiet: true });
+}
 
 try {
   const config = readConfig();
   configureDns(config);
-  const app = createApp({ config });
+  let indexesReady = false;
   let stopWorker;
   let shuttingDown = false;
+  let startup;
+  const databaseReady = () => !shuttingDown && indexesReady && isDatabaseReady();
+  const app = createApp({ config, databaseReady });
   const server = app.listen(config.port, () => {
     console.info(`[api] CodeCampus is listening on port ${config.port} (${config.nodeEnv}).`);
-    void connectDatabase(config.mongodbUri, console, { nodeEnv: config.nodeEnv }).then((connected) => {
-      if (connected && !shuttingDown) stopWorker = startJudgeWorker(config.judge, { databaseReady: isDatabaseReady });
-    });
+    if (shuttingDown) return;
+    startup = initialize();
   });
+
+  async function initialize() {
+    try {
+      const connected = await connectDatabase(config.mongodbUri, console, { nodeEnv: config.nodeEnv });
+      if (!connected || shuttingDown) return;
+      await provisionDatabaseIndexes({ requireReplicaSet: config.nodeEnv === 'production' });
+      if (shuttingDown) return;
+      indexesReady = true;
+      console.info('[database] Index provisioning complete.');
+      stopWorker = startJudgeWorker(config.judge, { databaseReady });
+      console.info(config.judge.provider !== 'disabled' && config.judge.worker
+        ? '[judge] Worker started.' : '[judge] Worker disabled.');
+    } catch {
+      indexesReady = false;
+      console.error('[api] Startup initialization failed. Check database topology and indexes, then restart.');
+    }
+  }
 
   server.on('error', (error) => {
     console.error(error.code === 'EADDRINUSE'
@@ -34,11 +56,11 @@ try {
     const deadline = setTimeout(() => process.exit(1), 10000);
     deadline.unref();
     try {
-      await Promise.all([
-        stopWorker?.(),
-        new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve())),
-      ]);
+      const listenerClosed = new Promise((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));
+      // A connection or index operation already in progress must settle before disconnecting.
+      await Promise.all([listenerClosed, startup, stopWorker?.()]);
       await disconnectDatabase();
+      console.info('[api] Shutdown complete.');
       clearTimeout(deadline);
     } catch {
       console.error('[api] Shutdown could not complete cleanly.');

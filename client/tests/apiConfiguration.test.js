@@ -56,6 +56,26 @@ test('local configurations preserve HTTP development and explicit loopback previ
   assert.throws(() => resolveApiBaseUrl('http://remote.example.test/api/v1', 'local-preview'), ApiConfigurationError);
 });
 
+test('release rejects unexpected public Vite variables without revealing their values', () => {
+  const api = process.env.VITE_API_BASE_URL;
+  const secret = process.env.VITE_JWT_ACCESS_SECRET;
+  try {
+    process.env.VITE_API_BASE_URL = '/api/v1';
+    process.env.VITE_JWT_ACCESS_SECRET = 'synthetic-private-value';
+    assert.throws(() => viteConfig({ command: 'build', mode: 'production' }),
+      { message: 'Unexpected public Vite environment variable. Only VITE_API_BASE_URL is supported.' });
+    delete process.env.VITE_JWT_ACCESS_SECRET;
+    const config = viteConfig({ command: 'build', mode: 'production' });
+    assert.deepEqual(config.envPrefix, []);
+    assert.equal(config.define.__CODECAMPUS_API_BASE_URL__, '"/api/v1"');
+  } finally {
+    if (api === undefined) delete process.env.VITE_API_BASE_URL;
+    else process.env.VITE_API_BASE_URL = api;
+    if (secret === undefined) delete process.env.VITE_JWT_ACCESS_SECRET;
+    else process.env.VITE_JWT_ACCESS_SECRET = secret;
+  }
+});
+
 for (const value of [crossOrigin, '/api/v1']) {
   test(`release API supports authentication and protected requests using ${value}`, async () => {
     const client = createApiClient(value, 'release', () => site);

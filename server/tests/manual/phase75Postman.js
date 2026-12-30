@@ -177,6 +177,10 @@ try {
   const explain = await AssessmentResult.find({ assessmentId: event.id, evidenceStatus: 'assessable' }).sort({ rank: 1, _id: 1 }).explain('executionStats');
   console.info('Result leaderboard explain', JSON.stringify({ returned: explain.executionStats.nReturned, examined: explain.executionStats.totalDocsExamined }));
   console.info('Verified 1 finalized/released assessment, 3 frozen rosters/attempts/results/jobs, 1 snapshot, ranks 1/1/3, scores 100/100/0, 6 held = 5 consumed + 1 released, 4 zero-reserved daily ledgers, 4 assessment audits, zero live calls.');
+  if (process.argv.includes('--rehearse-recovery')) {
+    const { rehearseRecovery } = await import('../../../scripts/ci/recovery.mjs');
+    await rehearseRecovery({ dbName, port, student: actors.student, password, attemptId: attempts.student.id });
+  }
 } finally {
   if (server) await new Promise((resolve) => server.close(resolve));
   if (disposable && mongoose.connection.name === dbName) await mongoose.connection.dropDatabase();

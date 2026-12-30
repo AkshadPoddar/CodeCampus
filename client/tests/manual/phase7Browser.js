@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { build, preview } from 'vite';
-import { chromium } from '../../../.cache/qa/node_modules/playwright/index.mjs';
+import { chromium, browserOptions } from './browserRuntime.js';
 import mongoose from '../../../server/node_modules/mongoose/index.js';
 import { createApp } from '../../../server/src/app.js';
 import { readConfig } from '../../../server/src/config/env.js';
@@ -131,7 +131,9 @@ try {
   await mkdir(output, { recursive: true });
   await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 5000 });
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
-  assert.ok(hello.setName === 'phase77qa' && hello.isWritablePrimary && hello.hosts.every((host) => host === `127.0.0.1:${port}`));
+  const expectedReplica = process.env.CODECAMPUS_TEST_REPLICA_SET || 'phase77qa';
+  assert.ok(hello.setName === expectedReplica && hello.isWritablePrimary && hello.hosts.length === 1
+    && hello.hosts[0] === `127.0.0.1:${port}`);
   disposable = true;
   await Promise.all([ensureInstitutionIndexes(), ensureAssessmentIndexes(), initializeJudge(), Problem.createIndexes(), TestCase.createIndexes()]);
   const actors = {};
@@ -156,7 +158,7 @@ try {
   const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: `../${output}/dist`, emptyOutDir: true } };
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: '127.0.0.1', port: 5197, strictPort: true } });
-  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });
+  browser = await chromium.launch(browserOptions);
   for (const [path, chunk, heading] of [
     ['/login', '**/assets/LoginPage-*.js', 'Sign in'],
     ['/register', '**/assets/RegisterPage-*.js', 'Create your student account'],
@@ -391,9 +393,11 @@ try {
   await go(coordinator, '/coordinator/dashboard');
   await click(coordinator, 'Foreign institution');
   await coordinator.getByText('As of', { exact: false }).first().waitFor();
+  await coordinator.waitForFunction(() => document.querySelector('.p7-metrics')?.innerText.includes('Approved Students\n0'));
   assert.ok((await coordinator.locator('.p7-metrics').first().innerText()).includes('Approved Students\n0'));
   await click(coordinator, 'Browser institution');
   await coordinator.getByText('As of', { exact: false }).first().waitFor();
+  await coordinator.waitForFunction(() => document.querySelector('.p7-metrics')?.innerText.includes('Approved Students\n1'));
   assert.ok((await coordinator.locator('.p7-metrics').first().innerText()).includes('Approved Students\n1'));
   await click(admin, 'Revoke');
   await confirm(admin, 'Revoke Browser coordinator', 'Synthetic assignment revocation');

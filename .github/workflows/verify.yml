@@ -1,0 +1,179 @@
+name: Verify and prepare release
+
+on:
+  pull_request:
+  push:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: verify-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  backend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      CODECAMPUS_TEST_MONGO_PORT: '27017'
+      CODECAMPUS_TEST_REPLICA_SET: codecampus-ci
+      NODE_ENV: test
+      JUDGE_PROVIDER: disabled
+      JUDGE_ENABLED: 'false'
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: |
+            server/package-lock.json
+            client/package-lock.json
+            scripts/ci/package-lock.json
+      - name: Install locked dependencies
+        run: |
+          npm ci --prefix server
+          npm ci --prefix client
+          npm ci --prefix scripts/ci
+          mkdir -p reports
+      - name: Start disposable MongoDB replica
+        run: |
+          docker run --detach --name codecampus-ci-mongo --publish 127.0.0.1:27017:27017 mongo:8.0.40 --replSet codecampus-ci --bind_ip_all
+          node scripts/ci/replica.mjs initialize | tee reports/replica.log
+      - name: Backend tests and runtime lifecycle
+        run: |
+          npm --prefix server test -- --maxWorkers=1 | tee reports/backend.log
+          node scripts/ci/runtime.mjs | tee reports/runtime.log
+      - name: Newman integration
+        env:
+          CODECAMPUS_NEWMAN_MODULE: ${{ github.workspace }}/scripts/ci/node_modules/newman
+        run: |
+          for suite in phase6 phase72 phase73 phase74 phase75 phase76; do
+            node "server/tests/manual/${suite}Postman.js" | tee "reports/${suite}-newman.log"
+          done
+      - name: Install browser
+        run: npm --prefix scripts/ci exec -- playwright install --with-deps chromium
+      - name: Browser integration
+        env:
+          CODECAMPUS_PLAYWRIGHT_MODULE: ${{ github.workspace }}/scripts/ci/node_modules/playwright
+          CODECAMPUS_BROWSER_CHANNEL: chromium
+        run: |
+          unset NODE_ENV
+          for suite in phase6Browser phase6JudgeRegression phase7Browser; do
+            node "client/tests/manual/${suite}.js" | tee "reports/${suite}.log"
+          done
+      - name: Confirm synthetic database cleanup
+        run: node scripts/ci/replica.mjs check | tee reports/cleanup.log
+      - name: Remove disposable replica
+        if: always()
+        run: |
+          if docker container inspect codecampus-ci-mongo >/dev/null 2>&1; then
+            docker rm --force --volumes codecampus-ci-mongo
+          fi
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: backend-verification-${{ github.sha }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  frontend:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --prefix client
+      - run: |
+          mkdir -p reports
+          npm --prefix client test | tee reports/client-test.log
+          npm --prefix client run lint | tee reports/client-lint.log
+          node scripts/validate-postman.mjs | tee reports/postman.log
+          node scripts/ci/verify-source.mjs | tee reports/source-scan.log
+      - name: Verify secure build
+        env:
+          VITE_API_BASE_URL: /api/v1
+        run: |
+          npm --prefix client run build | tee reports/build.log
+          node scripts/ci/verify-build.mjs client/dist reports/release-sha256.txt
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: frontend-verification-${{ github.sha }}
+          path: reports/
+          if-no-files-found: warn
+          retention-days: 14
+
+  advisories:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version-file: .node-version
+      - name: Audit all lockfiles
+        run: |
+          mkdir -p reports
+          result=0
+          for project in server client scripts/ci; do
+            label="${project//\//-}"
+            npm --prefix "$project" audit --json > "reports/$label-audit.json" || result=1
+            npm --prefix "$project" audit --omit=dev --json > "reports/$label-production-audit.json" || result=1
+          done
+          exit "$result"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: advisories-${{ github.sha }}
+          path: reports/
+          retention-days: 14
+
+  release:
+    needs: [backend, frontend, advisories]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      VITE_API_BASE_URL: /api/v1
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8 # v5.0.0
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@2028fbc5c25fe9cf00d9f06a71cc4710d4507903 # v6.0.0
+        with:
+          node-version-file: .node-version
+          cache: npm
+          cache-dependency-path: client/package-lock.json
+      - run: npm ci --prefix client
+      - name: Secure release and integrity manifest
+        run: |
+          npm --prefix client run build
+          mkdir release
+          node scripts/ci/verify-build.mjs client/dist release/sha256.txt
+          printf '%s\n' "$GITHUB_SHA" > release/commit.txt
+          tar -czf release/frontend.tar.gz -C client/dist .
+          tar -czf release/backend-source.tar.gz -C "$GITHUB_WORKSPACE/server" package.json package-lock.json src
+          (cd release && sha256sum frontend.tar.gz backend-source.tar.gz > archives-sha256.txt)
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: release-${{ github.sha }}
+          path: release/
+          if-no-files-found: error
+          retention-days: 30

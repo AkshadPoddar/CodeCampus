@@ -8,6 +8,20 @@ export function isDatabaseReady() {
   return mongoose.connection.readyState === 1;
 }
 
+export async function provisionDatabaseIndexes({ requireReplicaSet = false } = {}) {
+  if (requireReplicaSet) {
+    const hello = await mongoose.connection.db.admin().command({ hello: 1 });
+    if (!hello.setName || !hello.isWritablePrimary) {
+      throw new Error('A writable replica-set primary is required.');
+    }
+  }
+  // Index creation is additive and must finish before the runtime accepts protected traffic.
+  for (const model of Object.values(mongoose.connection.models)) {
+    await model.createCollection();
+    await model.createIndexes();
+  }
+}
+
 export async function connectDatabase(uri, logger = console, { nodeEnv = process.env.NODE_ENV } = {}) {
   if (nodeEnv === 'production') {
     if (process.env.NODE_TLS_REJECT_UNAUTHORIZED === '0') {

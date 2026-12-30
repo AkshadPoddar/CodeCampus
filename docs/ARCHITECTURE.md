@@ -32,13 +32,13 @@ Health controllers do not need a service or model. Add those layers when actual 
 | `server/src/workers` | Background judge and adapter orchestration |
 
 ## Backend startup and shutdown
-1. `index.js` loads `server/.env` using a path relative to its own file, regardless of the shell's working directory.
+1. `index.js` loads `server/.env` relative to its own file for the default/development mode. An explicit test or production mode uses injected process configuration and never loads the development file.
 2. Zod validates configuration including two independent JWT signing keys. Invalid fields stop startup and logs name the fields.
    An optional `DNS_SERVERS` list is validated as IP literals. In development only, `configureDns()` applies it through `node:dns` before the listener or MongoDB connection starts. Blank settings make no resolver changes; production/test ignore a configured list. This process-only override does not change OS-backed lookup, Windows settings, TLS, or authentication.
 3. `createApp()` configures Express. It does not start a listener or connect to the database, so Supertest can test it independently.
 4. The HTTP listener starts, then Mongoose attempts a connection with a five-second server-selection timeout.
 5. Blank development URI produces a warning. A failed connection leaves HTTP alive and readiness unavailable. Correct an initial connection failure and restart. Mongoose can reconnect after losing a previously established connection.
-6. After MongoDB connects, enabled judge modes start the worker if its configuration permits. On shutdown, the server stops accepting requests, cancels judge polling and outbound calls, then closes MongoDB. Shutdown has a ten-second upper bound. Port conflicts produce a useful error.
+6. After MongoDB connects, production verifies a writable replica-set primary. The entry process provisions collections and declared indexes additively before becoming ready. Enabled judge modes then start the worker if its configuration permits. On shutdown, readiness is withdrawn, the listener closes, and judge polling/outbound calls are cancelled. In-progress startup and worker settlement are awaited before disconnecting MongoDB. Shutdown has a ten-second upper bound. Port conflicts produce a useful error.
 
 Production requires `MONGODB_URI` with validated TLS and an explicit HTTPS frontend origin. A production deployment must use readiness for database-dependent traffic and monitor failures. HTTP liveness is independent of database readiness.
 
@@ -53,14 +53,14 @@ Express 5 already forwards promise rejections from async route handlers. The sma
 
 ## Liveness versus readiness
 - `GET /api/v1/health`: Can this HTTP application respond? It does not query MongoDB.
-- `GET /api/v1/health/ready`: Is Mongoose currently connected? Returns 503 while disconnected, connecting, or disconnecting.
+- `GET /api/v1/health/ready`: Is Mongoose connected and runtime index provisioning complete? Returns 503 while disconnected, connecting, provisioning or shutting down.
 - Both use `Cache-Control: no-store` so a cached response cannot imply a fresh check.
 - The client indicator checks API liveness only. It is never a database connection badge.
 
 ## Frontend flow
 React Router chooses a page inside the shared layout. The status hook calls the Axios health service on mount and 30 seconds after each completed check. Requests time out after five seconds. Cleanup aborts in-flight requests and removes timers; manual retry starts a new check.
 
-`VITE_API_BASE_URL` is public browser configuration. Server secrets must never use `VITE_` names. Requests go directly to the backend. CORS permits the configured frontend origin. Authentication and role checks run independently on the server.
+`VITE_API_BASE_URL` is the sole public browser configuration. Release builds fail on unexpected VITE_ variables. Requests use the configured API via same-origin ingress routing or an explicit HTTPS API origin. CORS permits the configured frontend origin. Authentication and role checks run independently on the server. See [production configuration](PRODUCTION_CONFIGURATION.md) and [operational runbook](OPERATIONS_RUNBOOK.md).
 
 ## Problem library and authoring
 

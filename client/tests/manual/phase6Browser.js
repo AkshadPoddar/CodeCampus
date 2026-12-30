@@ -3,7 +3,7 @@ import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { mkdir } from 'node:fs/promises';
 import { build, preview } from 'vite';
-import { chromium } from '../../../.cache/qa/node_modules/playwright/index.mjs';
+import { chromium, browserOptions } from './browserRuntime.js';
 import mongoose from '../../../server/node_modules/mongoose/index.js';
 import { createApp } from '../../../server/src/app.js';
 import { readConfig } from '../../../server/src/config/env.js';
@@ -27,7 +27,7 @@ const port = process.env.CODECAMPUS_TEST_MONGO_PORT;
 if (!/^\d{4,5}$/.test(port ?? '') || Number(port) > 65535) throw new Error('Set CODECAMPUS_TEST_MONGO_PORT to an isolated loopback replica-set primary.');
 const dbName = `codecampus_phase67_browser_${randomBytes(5).toString('hex')}`;
 const uri = `mongodb://127.0.0.1:${port}/?directConnection=true`;
-const output = '.cache/phase67-browser-evidence';
+const output = `.cache/phase67-browser-${randomBytes(8).toString('hex')}`;
 const site = 'http://127.0.0.1:5197';
 const api = 'http://127.0.0.1:5097/api/v1';
 const config = readConfig({ ...authEnvironment, NODE_ENV: 'test', MONGODB_URI: uri, CORS_ORIGIN: site, BCRYPT_SALT_ROUNDS: '10', JUDGE_PROVIDER: 'disabled', JUDGE_ENABLED: 'false' });
@@ -116,7 +116,7 @@ try {
   const viteConfig = { root: 'client', mode: 'local-preview', build: { outDir: `../${output}/dist`, emptyOutDir: true } };
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: '127.0.0.1', port: 5197, strictPort: true } });
-  browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });
+  browser = await chromium.launch(browserOptions);
   const page = watch(await browser.newPage({ viewport: { width: 1440, height: 850 } }));
   let generations = 0;
   page.on('request', (request) => { if (request.url() === `${api}/student/study-plan/today/generate` && request.method() === 'POST') generations++; });
@@ -369,6 +369,7 @@ try {
   assert.equal(await JudgeUsage.countDocuments(), 0);
   assert.equal(errors.length, 0, `Browser exceptions: ${errors.join('; ')}`);
   console.info(JSON.stringify({ checks: trace, browserExceptions: errors.length, judgeUsageRecords: 0 }, null, 2));
+  console.info(`Evidence: ${output}`);
 } finally {
   await browser?.close();
   if (frontend?.httpServer) await new Promise((resolve) => frontend.httpServer.close(resolve));
