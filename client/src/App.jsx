@@ -1,25 +1,31 @@
 import { Route, Routes, useLocation } from 'react-router-dom';
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense } from 'react';
 import { AppLayout } from './layouts/AppLayout.jsx';
 import { LandingPage } from './pages/LandingPage.jsx';
 import { NotFoundPage } from './pages/NotFoundPage.jsx';
 import { AuthProvider } from './context/AuthProvider.jsx';
 import { GuestRoute, ProtectedRoute } from './components/AuthRoutes.jsx';
 import { RouteLoading } from './components/RouteBoundary.jsx';
+import { deferredComponent } from './components/deferredComponent.js';
 import { useAuth } from './hooks/useAuth.js';
 import { UnauthorizedPage } from './pages/UnauthorizedPage.jsx';
+import { ProblemDetailsPage } from './pages/ProblemDetailsPage.jsx';
 
-const RoadmapPage = lazy(() => import('./pages/RoadmapPage.jsx').then((module) => ({ default: module.RoadmapPage })));
-const LoginPage = lazy(() => import('./pages/LoginPage.jsx').then((module) => ({ default: module.LoginPage })));
-const RegisterPage = lazy(() => import('./pages/RegisterPage.jsx').then((module) => ({ default: module.RegisterPage })));
-const StudentDashboardPage = lazy(() => import('./pages/StudentDashboardPage.jsx').then((module) => ({ default: module.StudentDashboardPage })));
-const DashboardPage = lazy(() => import('./pages/DashboardPage.jsx').then((module) => ({ default: module.DashboardPage })));
-const ProblemsPage = lazy(() => import('./pages/ProblemsPage.jsx').then((module) => ({ default: module.ProblemsPage })));
-const AdminProblemEditor = lazy(() => import('./pages/AdminProblemPages.jsx').then((module) => ({ default: module.AdminProblemEditor })));
-const ManageTestCasesPage = lazy(() => import('./pages/AdminProblemPages.jsx').then((module) => ({ default: module.ManageTestCasesPage })));
-const SubmissionsPage = lazy(() => import('./pages/JudgePages.jsx').then((module) => ({ default: module.SubmissionsPage })));
-const SubmissionDetailsPage = lazy(() => import('./pages/JudgePages.jsx').then((module) => ({ default: module.SubmissionDetailsPage })));
-const JudgeUsagePage = lazy(() => import('./pages/JudgeUsagePage.jsx').then((module) => ({ default: module.JudgeUsagePage })));
+function deferredPage(load, exportName) {
+  return deferredComponent(load, RouteLoading, exportName);
+}
+
+const RoadmapPage = deferredPage(() => import('./pages/RoadmapPage.jsx'), 'RoadmapPage');
+const LoginPage = deferredPage(() => import('./pages/LoginPage.jsx'), 'LoginPage');
+const RegisterPage = deferredPage(() => import('./pages/RegisterPage.jsx'), 'RegisterPage');
+const StudentDashboardPage = deferredPage(() => import('./pages/StudentDashboardPage.jsx'), 'StudentDashboardPage');
+const DashboardPage = deferredPage(() => import('./pages/DashboardPage.jsx'), 'DashboardPage');
+const ProblemsPage = deferredPage(() => import('./pages/ProblemsPage.jsx'), 'ProblemsPage');
+const AdminProblemEditor = deferredPage(() => import('./pages/AdminProblemPages.jsx'), 'AdminProblemEditor');
+const ManageTestCasesPage = deferredPage(() => import('./pages/AdminProblemPages.jsx'), 'ManageTestCasesPage');
+const SubmissionsPage = deferredPage(() => import('./pages/JudgePages.jsx'), 'SubmissionsPage');
+const SubmissionDetailsPage = deferredPage(() => import('./pages/JudgePages.jsx'), 'SubmissionDetailsPage');
+const JudgeUsagePage = deferredPage(() => import('./pages/JudgeUsagePage.jsx'), 'JudgeUsagePage');
 
 const StudentRevisionsPage = lazy(() => import('./pages/StudentRevisionsPage.jsx').then((module) => ({ default: module.StudentRevisionsPage })));
 const StudentTracksPage = lazy(() => import('./pages/StudentTracksPage.jsx').then((module) => ({ default: module.StudentTracksPage })));
@@ -48,23 +54,6 @@ function StudentDashboardRoute() {
   return <StudentDashboardPage key={user.id} user={user} />;
 }
 
-function ProblemDetailsRoute({ preview = false }) {
-  const [page, setPage] = useState(null);
-  useEffect(() => {
-    let active = true;
-    // Begin the protected page's data-loading lifecycle as soon as its module is ready,
-    // without waiting for a nested Suspense reveal before the editor can initialize.
-    import('./pages/ProblemDetailsPage.jsx').then(({ ProblemDetailsPage }) => {
-      if (active) setPage({ Component: ProblemDetailsPage });
-    }, () => {
-      if (active) setPage({ failed: true });
-    });
-    return () => { active = false; };
-  }, []);
-  if (page?.failed) throw new Error('Problem page could not load.');
-  if (!page) return <RouteLoading />;
-  return <page.Component preview={preview} />;
-}
 function Phase7Route({ children, coordinatorScope = false }) {
   const { pathname } = useLocation();
   return <Suspense key={pathname} fallback={<RouteLoading />}>
@@ -89,7 +78,7 @@ export function App() {
           <Route element={<ProtectedRoute />}>
             <Route path="unauthorized" element={<UnauthorizedPage />} />
             <Route path="problems" element={<ProblemsPage />} />
-            <Route path="problems/:slug" element={<ProblemDetailsRoute />} />
+            <Route path="problems/:slug" element={<ProblemDetailsPage />} />
           </Route>
           <Route element={<ProtectedRoute role="student" />}>
             <Route path="student/dashboard" element={<StudentDashboardRoute />} />
@@ -126,7 +115,7 @@ export function App() {
             <Route path="admin/problems/new" element={<AdminProblemEditor create />} />
             <Route path="admin/problems/:id/edit" element={<AdminProblemEditor />} />
             <Route path="admin/problems/:id/test-cases" element={<ManageTestCasesPage />} />
-            <Route path="admin/problems/:id/preview" element={<ProblemDetailsRoute preview />} />
+            <Route path="admin/problems/:id/preview" element={<ProblemDetailsPage preview />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

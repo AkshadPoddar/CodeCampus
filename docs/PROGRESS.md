@@ -1,5 +1,10 @@
 # CodeCampus progress
 
+## Milestone 8.4 Stage E - regression remediation and re-verification (December 30, 2026)
+
+**Stage E re-verification PASS. Stage F awaits separate authorization.** Entry `2be4820` on `feature/phase-8-production-readiness` preserved the original E FAIL. [Remediation report](MILESTONE_8_4_REMEDIATION.md) and [Stage E history](MILESTONE_8_4_STAGE_E.md) record the confirmed 300ms React Suspense retry bottleneck, explicit deferred loading, practice Monaco correction, justified eager practice shell and frozen-clock failure/pass. 280 formal observations plus 20 final target and 26 SPA, all seven material direct regressions resolved. Monaco formal cold/warm 483/312 -> 408/313ms; dashboard 931/928 -> 240/222ms. Entry 420741 -> 381249 bytes (-9.39%), Node gzip 131199 -> 121534 (-7.37%); chart isolation and Monaco lazy loading preserved.
+
+Fresh 141/141 client, lint, secure build, Postman 397, three browser workflows, 40/40 privacy/membership/draft, three frozen-clock probes, 63 resize assertions, 1963 responsive observations zero overflow, five widths, targeted accessibility and CSP PASS. Original 604/2784/1724 hashes verified with historical snapshots; unchanged accepted backend evidence reused. Recovery reran only incomplete Phase 6, judge distribution and draft checks. Owned replicas and junctions cleaned, 56 listener probes closed. No Atlas/live JDoodle, commit, push, merge, deployment or Stage F/independent audit/8.5 work. Evidence `.cache/phase84-remediation/`.
 ## Milestone 8.4 Stage E - matched comparative verification (December 30, 2026)
 
 **Stage E FAIL. Stage F BLOCKED. Combined E + F FAIL.** Clean entry `9c530184d5fc6ea6c3b62e29f9556bd525308797` on `feature/phase-8-production-readiness`, Stage A `0dc9058`, accepted 8.2 `b537198`, 8.3 `9fb7725`. [Stage E report](MILESTONE_8_4_STAGE_E.md) contains requirement traceability, matched build and route metrics, regression, accessibility, findings and reproduction. 604/604 Stage A and 2784/2784 B-D evidence hashes verified, with original progress snapshots preserved. Application and dependency sources unchanged.

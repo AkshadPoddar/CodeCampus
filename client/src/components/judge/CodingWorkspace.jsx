@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useSearchParams } from 'react-router-dom';
 import { Play, RotateCcw, Send } from 'lucide-react';
 import { useCodeDraft } from '../../hooks/useCodeDraft.js';
@@ -8,6 +8,7 @@ import { byteSize, executionPending, requestExecution, retryKey, runUrl, submiss
 import { CaseContent } from '../problems/ProblemContent.jsx';
 import { ProblemError } from '../problems/ProblemUi.jsx';
 import { ExecutionResult } from './ExecutionResult.jsx';
+import { deferredComponent } from '../deferredComponent.js';
 
 function EditorFallback({ code, changeCode }) {
   return <>
@@ -16,7 +17,12 @@ function EditorFallback({ code, changeCode }) {
   </>;
 }
 
-const MonacoEditor = lazy(() => import('./MonacoEditor.jsx').catch(() => ({ default: EditorFallback })));
+function EditorLoading() {
+  return <p role="status" className="judge-editor-state">Loading Java editor…</p>;
+}
+
+const MonacoEditor = deferredComponent(() => import('./MonacoEditor.jsx')
+  .catch(() => ({ default: EditorFallback })), EditorLoading);
 
 export function JudgeCredits({ credits, live, runCost, submissionCost }) {
   return <section className="judge-credits" aria-label="Execution credits">
@@ -124,10 +130,8 @@ export function CodingWorkspace({ problem, draftKey }) {
       <button className="problem-link" type="button" onClick={closeImport}>Dismiss</button>
     </div>}
     <div className="judge-editor">
-      <Suspense fallback={<p role="status" className="judge-editor-state">Loading Java editor…</p>}>
-        <MonacoEditor code={code} fontSize={fontSize} changeCode={changeCode}
-          run={() => void execute('run')} submit={() => void execute('submit')} />
-      </Suspense>
+      <MonacoEditor code={code} fontSize={fontSize} changeCode={changeCode}
+        run={() => void execute('run')} submit={() => void execute('submit')} />
     </div>
     <div className="judge-inline judge-actions">
       <button className="problem-button" type="button" disabled={runDisabled} onClick={() => void execute('run')}>

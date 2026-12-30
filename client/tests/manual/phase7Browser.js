@@ -23,6 +23,7 @@ import { createMockProvider, executionResult } from '../../../server/src/service
 import { judgeExecution } from '../../../server/src/workers/judge.worker.js';
 import { authEnvironment } from '../../../server/tests/helpers/authConfig.js';
 import { istInput } from '../../src/utils/phase7.js';
+import { verifyDeferredRoute } from './routeLoading.js';
 
 const port = process.env.CODECAMPUS_TEST_MONGO_PORT;
 assert.match(port ?? '', /^\d{4,5}$/);
@@ -156,6 +157,26 @@ try {
   await build(viteConfig);
   frontend = await preview({ ...viteConfig, preview: { host: '127.0.0.1', port: 5197, strictPort: true } });
   browser = await chromium.launch({ channel: 'msedge', headless: true, args: ['--no-first-run'] });
+  for (const [path, chunk, heading] of [
+    ['/login', '**/assets/LoginPage-*.js', 'Sign in'],
+    ['/register', '**/assets/RegisterPage-*.js', 'Create your student account'],
+  ]) {
+    const probe = await newPage();
+    try {
+      await verifyDeferredRoute(probe, site, path, chunk, heading);
+      record(`Deferred route ${path} revealed with browser timers frozen`);
+    } finally {
+      await probe.close();
+    }
+  }
+  const protectedProbe = await newPage();
+  try {
+    await signedIn(protectedProbe, 'other', 'student');
+    await verifyDeferredRoute(protectedProbe, site, '/problems', '**/assets/ProblemsPage-*.js', 'Problem Library');
+    record('Protected library revealed with browser timers frozen');
+  } finally {
+    await protectedProbe.close();
+  }
   const admin = await newPage(), coordinator = await newPage(), student = await newPage();
   await signedIn(admin, 'admin', 'admin');
   const favicon = await admin.request.get(`${site}/favicon.svg`);
