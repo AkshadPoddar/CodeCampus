@@ -52,12 +52,11 @@ jobs:
         run: |
           npm --prefix server test -- --maxWorkers=1 | tee reports/backend.log
           node scripts/ci/runtime.mjs | tee reports/runtime.log
-      - name: Newman integration
-        env:
-          CODECAMPUS_NEWMAN_MODULE: ${{ github.workspace }}/scripts/ci/node_modules/newman
+      - name: Collection runner and Postman integration
         run: |
+          node --test scripts/ci/collection-runner.test.mjs | tee reports/collection-runner.log
           for suite in phase6 phase72 phase73 phase74 phase75 phase76; do
-            node "server/tests/manual/${suite}Postman.js" | tee "reports/${suite}-newman.log"
+            node "server/tests/manual/${suite}Postman.js" | tee "reports/${suite}-collection.log"
           done
       - name: Install browser
         run: npm --prefix scripts/ci exec -- playwright install --with-deps chromium

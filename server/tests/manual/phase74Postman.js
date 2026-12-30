@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { runCollection } from '../../../scripts/ci/collection-runner.mjs';
 import mongoose from 'mongoose';
 import { createApp } from '../../src/app.js';
 import { readConfig } from '../../src/config/env.js';
@@ -28,8 +28,6 @@ import { createMockProvider, executionResult } from '../../src/services/judge/pr
 import { judgeExecution } from '../../src/workers/judge.worker.js';
 import { authEnvironment } from '../helpers/authConfig.js';
 
-const require = createRequire(import.meta.url);
-const newman = require(process.env.CODECAMPUS_NEWMAN_MODULE || '../../../.cache/phase4/postman-runner/node_modules/newman');
 const port = process.env.CODECAMPUS_TEST_MONGO_PORT;
 assert.ok(/^\d{4,5}$/.test(port ?? '') && Number(port) <= 65535, 'Select disposable loopback port');
 const dbName = 'codecampus_phase74_postman_' + randomBytes(8).toString('hex');
@@ -108,10 +106,7 @@ try {
   }
   const stats = Object.fromEntries(['requests', 'assertions', 'testScripts', 'prerequestScripts'].map((name) => [name, { total: 0, failed: 0, pending: 0 }]));
   async function run(folder) {
-    const summary = await new Promise((resolve, reject) => {
-      newman.run({ collection, environment, folder: [folder.name], reporters: [], timeoutRequest: 15000, timeoutScript: 15000 },
-        (error, result) => error ? reject(error) : resolve(result));
-    });
+    const summary = await runCollection({ collection, environment, folder: folder.name });
     const failures = summary.run.failures.map(({ source, error }) => ({ request: source?.name, message: error.message }));
     console.info(folder.name, JSON.stringify({ requests: summary.run.stats.requests, assertions: summary.run.stats.assertions, failures }));
     assert.equal(summary.run.stats.requests.total, folder.item.length);
@@ -122,7 +117,7 @@ try {
       for (const metric of Object.keys(stats[name])) stats[name][metric] += actual[metric];
     }
     assert.equal(failures.length, 0);
-    environment = summary.environment.toJSON();
+    environment = summary.environment;
   }
   let simulatedCalls = 0;
   const provider = createMockProvider(({ stdin }) => {
@@ -148,7 +143,7 @@ try {
   await settle('submission');
   await run(settlement);
   assert.equal(await claimExecution(config.judge, { clock: () => now }), null);
-  console.info('Combined Newman results', JSON.stringify(stats, null, 2));
+  console.info('Combined collection results', JSON.stringify(stats, null, 2));
 
   const attempt = await AssessmentAttempt.findOne().lean();
   const roster = await AssessmentRoster.findOne().select('+holdInitial +holdRemaining +budgetKey').lean();

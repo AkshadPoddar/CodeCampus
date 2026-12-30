@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { runCollection } from '../../../scripts/ci/collection-runner.mjs';
 import mongoose from 'mongoose';
 import { createApp } from '../../src/app.js';
 import { readConfig } from '../../src/config/env.js';
@@ -23,8 +23,6 @@ import { initializeJudge } from '../../src/services/judge/queue.js';
 import { seedStarterProblems } from '../../scripts/data/seed-starter.js';
 import { authEnvironment } from '../helpers/authConfig.js';
 
-const require = createRequire(import.meta.url);
-const newman = require(process.env.CODECAMPUS_NEWMAN_MODULE || '../../../.cache/phase4/postman-runner/node_modules/newman');
 const port = process.env.CODECAMPUS_TEST_MONGO_PORT;
 assert.ok(/^\d{4,5}$/.test(port ?? '') && Number(port) <= 65535, 'Select a disposable loopback replica-set port');
 const dbName = 'codecampus_phase68_postman_' + randomBytes(8).toString('hex');
@@ -50,13 +48,6 @@ async function solve(student, problem, when) {
 async function readJson(path) {
   return JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 }
-function runNewman(collection, environment) {
-  return new Promise((resolve, reject) => {
-    newman.run({ collection, environment, folder: ['Phase 6'], reporters: [], timeoutRequest: 15000, timeoutScript: 75000 },
-      (error, summary) => error ? reject(error) : resolve(summary));
-  });
-}
-
 try {
   await mongoose.connect(uri, { dbName, serverSelectionTimeoutMS: 4000 });
   const hello = await mongoose.connection.db.admin().command({ hello: 1 });
@@ -98,7 +89,7 @@ try {
     assert.ok(variable, 'Missing fixture environment variable ' + key);
     variable.value = value;
   }
-  const summary = await runNewman(collection, environment);
+  const summary = await runCollection({ collection, environment, folder: 'Phase 6', timeoutScript: 75000 });
   const { requests, assertions, testScripts, prerequestScripts } = summary.run.stats;
   const failures = summary.run.failures.map(({ source, error }) => ({ request: source?.name, message: error.message }));
   console.info(JSON.stringify({ requests, assertions, testScripts, prerequestScripts, failures }, null, 2));

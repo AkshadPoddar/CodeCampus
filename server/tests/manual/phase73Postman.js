@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { once } from 'node:events';
 import { readFile } from 'node:fs/promises';
-import { createRequire } from 'node:module';
+import { runCollection } from '../../../scripts/ci/collection-runner.mjs';
 import mongoose from 'mongoose';
 import { createApp } from '../../src/app.js';
 import { readConfig } from '../../src/config/env.js';
@@ -22,8 +22,6 @@ import { ensureInstitutionIndexes } from '../../src/services/institutions/scope.
 import { ensureAssessmentIndexes } from '../../src/services/assessments/authoring.js';
 import { authEnvironment } from '../helpers/authConfig.js';
 
-const require = createRequire(import.meta.url);
-const newman = require(process.env.CODECAMPUS_NEWMAN_MODULE || '../../../.cache/phase4/postman-runner/node_modules/newman');
 const port = process.env.CODECAMPUS_TEST_MONGO_PORT;
 assert.ok(/^\d{4,5}$/.test(port ?? '') && Number(port) <= 65535, 'Select a disposable loopback replica-set port');
 const dbName = 'codecampus_phase73_postman_' + randomBytes(8).toString('hex');
@@ -96,10 +94,7 @@ try {
     console.info('Use your temporary synthetic password for all five fixture accounts. Press Ctrl+C after inspection to clean up.');
     await new Promise((resolve) => process.once('SIGINT', resolve));
   } else {
-    const summary = await new Promise((resolve, reject) => {
-      newman.run({ collection, environment, folder: ['Assessment Management'], reporters: [], timeoutRequest: 15000, timeoutScript: 15000 },
-        (error, result) => error ? reject(error) : resolve(result));
-    });
+    const summary = await runCollection({ collection, environment, folder: 'Assessment Management' });
     const { requests, assertions, testScripts, prerequestScripts } = summary.run.stats;
     const failures = summary.run.failures.map(({ source, error }) => ({ request: source?.name, message: error.message }));
     console.info(JSON.stringify({ requests, assertions, testScripts, prerequestScripts, failures }, null, 2));

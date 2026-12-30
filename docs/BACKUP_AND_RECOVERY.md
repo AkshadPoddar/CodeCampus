@@ -17,17 +17,18 @@ Choose an approved provider-consistent snapshot or a quiesced logical dump. For 
 
 ## Reproduce the isolated rehearsal
 
-The optional Phase 7.5 Newman recovery hook uses a fully populated synthetic assessment fixture, real MongoDB Database Tools and a distinct randomly named destination. Run on the owned loopback primary with the variables in [CI guide](CI_CD.md). Obtain MongoDB Database Tools from the [official distribution](https://www.mongodb.com/try/download/database-tools), then set CODECAMPUS_DATABASE_TOOLS_DIR to its bin directory. Prepare an isolated previous release source archive from the previously accepted commit without switching branches or copying local .env files, then use locked npm ci for its server/client. Set CODECAMPUS_PREVIOUS_ENTRY to its absolute server/src/index.js. In PowerShell:
+The optional Phase 7.5 collection recovery hook uses a fully populated synthetic assessment fixture, real MongoDB Database Tools and a distinct randomly named destination. Install the isolated collection runner using npm ci --prefix scripts/ci and run on the owned loopback primary with the variables in [CI guide](CI_CD.md). Obtain MongoDB Database Tools from the [official distribution](https://www.mongodb.com/try/download/database-tools), then set CODECAMPUS_DATABASE_TOOLS_DIR to its bin directory. Prepare an isolated previous release source archive from the previously accepted commit without switching branches or copying local .env files, then use locked npm ci for its server/client. Set CODECAMPUS_PREVIOUS_ENTRY to its absolute server/src/index.js. In PowerShell:
 
 ```powershell
 $env:CODECAMPUS_TEST_MONGO_PORT = '27985'
 $env:CODECAMPUS_TEST_REPLICA_SET = 'phase85'
-$env:CODECAMPUS_NEWMAN_MODULE = (Resolve-Path scripts/ci/node_modules/newman).Path
 node server/tests/manual/phase75Postman.js --rehearse-recovery
 node scripts/ci/replica.mjs check
 ```
 
 The hook asserts the owned replica identity, dumps only the generated fixture namespace, restores to its empty distinct namespace and compares ordered complete BSON hashes and index definitions. It starts the current and previous backend on separate disposable ports, compares own released result payloads excluding only the independently validated current server clocks, and checks immutable records and credit ledgers afterward. The fixture and restore DB are dropped in finally, and the synthetic archive is removed after hashing.
+
+The 8.5 dependency remediation repeated this rehearsal with Mongoose 9.13.5 and an isolated previous checkpoint with 9.13.2. The previous backend was used only to verify data compatibility with synthetic fixtures. A known vulnerable previous artifact must satisfy current release security requirements before an actual rollback is authorized.
 
 ## Versioned application rollback
 
